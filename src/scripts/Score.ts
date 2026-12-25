@@ -1,5 +1,5 @@
-import { $, getReadableDate, getSortedScore } from "./util";
 import { __LEADERBOARD_KEY__ } from "./constants";
+import { $, getReadableDate, getSortedScore } from "./util";
 
 export default class Score {
   private topScores: Array<ITopScore>;
@@ -14,15 +14,14 @@ export default class Score {
     const topScoreElem = $("#tScore") as HTMLElement;
     const leaderboard = $("#leaderboard") as HTMLElement;
 
-    const scores: Array<ITopScore> =
-      this.topScores && this.topScores.length
-        ? this.topScores
-        : (JSON.parse(localStorage.getItem(__LEADERBOARD_KEY__) || "[]") as Array<ITopScore>);
+    const scores: Array<ITopScore> = this.topScores?.length
+      ? this.topScores
+      : (JSON.parse(localStorage.getItem(__LEADERBOARD_KEY__) || "[]") as Array<ITopScore>);
 
     if (scores.length) {
       // Sorting array in descending order
       this.topScores = getSortedScore(scores);
-      topScoreElem.innerText = `${Object.values(this.topScores[0])[0]}`;
+      topScoreElem.textContent = `${Object.values(this.topScores[0])[0]}`;
       this.lowestScore = Object.values(this.topScores[this.topScores.length - 1])[0];
 
       const listItems = this.topScores.reduce((acc, _score) => {
@@ -30,14 +29,14 @@ export default class Score {
         const scoreVal = _score[timestamp];
         let date = getReadableDate(timestamp);
         date = date.padStart(50 - (`${scoreVal}`.length + date.length), ".");
-        acc = acc + `<li class="lbScore"><span>${scoreVal}</span>${date}</li>`;
+        acc = `${acc}<li class="lbScore"><span>${scoreVal}</span>${date}</li>`;
         return acc;
       }, "");
 
       leaderboard.innerHTML = listItems;
     } else {
       leaderboard.innerHTML = "";
-      topScoreElem.innerText = "";
+      topScoreElem.textContent = "";
       this.lowestScore = 0;
     }
   }
@@ -52,7 +51,7 @@ export default class Score {
 
   save(score: number): void {
     if (
-      !isNaN(score) &&
+      !Number.isNaN(score) &&
       (this.topScores.length < 5 || (score > this.lowestScore && this.lowestScore !== 0)) &&
       score !== 0
     ) {

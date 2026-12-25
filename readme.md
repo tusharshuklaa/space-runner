@@ -37,7 +37,10 @@ Currently the game is not much optimized to be played on mobile (haven't tested 
 
 ## Built With
 
-* [Typescript](https://www.typescriptlang.org/) - Typed JavaScript at Any Scale
+* [Bun](https://bun.com/) - Package manager, bundler, dev server, and test runner
+* [TypeScript](https://www.typescriptlang.org/) - Typed JavaScript at Any Scale
+* [Biome](https://biomejs.dev/) - Formatter and linter
+* [Fallow](https://fallow.tools/) - Dead-code, duplication, and complexity analysis
 
 ## Disclaimer
 

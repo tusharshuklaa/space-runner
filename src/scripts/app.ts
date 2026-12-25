@@ -1,10 +1,10 @@
-import Sound from "./sound";
-import { $ } from "./util";
+import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
 import Obstacles from "./obstacles";
-import Character from "./character";
 import Score from "./Score";
 import AddStars from "./StarryBg";
+import Sound from "./sound";
+import { $ } from "./util";
 
 const playBtn = $("#startGameBtn") as HTMLElement;
 const overlay = $("#overlay") as HTMLElement;
@@ -161,7 +161,7 @@ const gameOver = () => {
 
   scoreSystem.save(obsts.score);
   showGameOverInfo();
-  lastScore.innerText = `${obsts.score}`;
+  lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");
   lastScore.classList.add("highlight");
 
@@ -171,10 +171,10 @@ const gameOver = () => {
 
   obsts.score = 0;
   obsts.pause();
-  playBtn.innerText = "Play Again";
+  playBtn.textContent = "Play Again";
 };
 
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", () => {
   // Initialize the game!
   init();
 });

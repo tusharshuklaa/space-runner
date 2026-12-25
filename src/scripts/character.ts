@@ -1,5 +1,5 @@
-import { $, getStyle } from "./util";
 import { headerHeight } from "./constants";
+import { $, getStyle } from "./util";
 
 export default class Character {
   player: HTMLElement;
@@ -70,14 +70,7 @@ export default class Character {
     }
   }
 
-  getDimensions(): ICharacterDimensions {
-    return {
-      height: this.height,
-      width: this.width,
-      left: this.left,
-    };
-  }
-
+  // fallow-ignore-next-line complexity -- existing 2D collision logic; replaced by the 3D rewrite
   isHit(screenHeight: number, obstacle: IObstacleMeasurements): boolean {
     const characterTop = this.getTop();
     const characterZone = this.left + this.width;

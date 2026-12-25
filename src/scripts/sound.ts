@@ -22,8 +22,4 @@ export default class Sound {
   loopOn(): void {
     this.sound.loop = true;
   }
-
-  loopOff(): void {
-    this.sound.loop = false;
-  }
 }

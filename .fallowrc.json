@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  "entry": ["src/scripts/app.ts"],
+  "supportEntry": ["scripts/dev.ts"],
+  "ignorePatterns": [".*/**"]
+}

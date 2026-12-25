@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, test } from "bun:test";
+import Score from "../Score";
+
+const elements = new Map<string, { textContent: string; innerHTML: string }>();
+const storage = new Map<string, string>();
+
+beforeEach(() => {
+  elements.clear();
+  elements.set("#tScore", { textContent: "", innerHTML: "" });
+  elements.set("#leaderboard", { textContent: "", innerHTML: "" });
+  storage.clear();
+
+  Object.assign(globalThis, {
+    document: {
+      querySelectorAll: (selector: string) => {
+        const el = elements.get(selector);
+        return el ? [el] : [];
+      },
+    },
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        storage.set(key, value);
+      },
+      removeItem: (key: string) => {
+        storage.delete(key);
+      },
+    },
+  });
+});
+
+const scoresFromStorage = () =>
+  (JSON.parse(storage.get("tsSRLB") || "[]") as Array<Record<string, number>>).map(
+    (score) => Object.values(score)[0],
+  );
+
+describe("Score", () => {
+  test("keeps only the top five scores in descending order", () => {
+    const score = new Score();
+
+    for (const value of [10, 30, 20, 60, 50, 40, 5]) {
+      score.save(value);
+    }
+
+    expect(scoresFromStorage()).toEqual([60, 50, 40, 30, 20]);
+    expect(elements.get("#tScore")?.textContent).toBe("60");
+  });
+
+  test("ignores zero and non-numeric scores", () => {
+    const score = new Score();
+
+    score.save(0);
+    score.save(Number.NaN);
+
+    expect(storage.has("tsSRLB")).toBe(false);
+  });
+
+  test("renders a leaderboard loaded from storage", () => {
+    storage.set("tsSRLB", JSON.stringify([{ "1": 10 }, { "2": 50 }, { "3": 30 }]));
+    const score = new Score();
+
+    score.updateLeaderboard();
+
+    expect(elements.get("#tScore")?.textContent).toBe("50");
+    expect(elements.get("#leaderboard")?.innerHTML).toContain("<span>50</span>");
+  });
+});
