@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pixelfx trial 03 — Boost + score pop, palette-recolored</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; text-align: center; }
+  canvas { image-rendering: pixelated; background: transparent; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "pixelfx": "./node_modules/pixelfx/src/core/index.js",
+    "pixelfx/fx/": "./node_modules/pixelfx/src/fx/"
+} }
+</script>
+</head>
+<body>
+<h1>pixelfx trial 03 — Boost + score pop (TRIAL_RAMP recolor)</h1>
+<p>Headless-verified in __tests__; this page is for human browser check only (no browser in CI env).</p>
+<select id="pick"></select>
+<canvas id="c"></canvas>
+<p id="status"></p>
+<button id="replay">Replay</button>
+<script type="module">
+import { CANDIDATES } from "./effects.js";
+import { createPlayer } from "./player.js";
+
+const entries = [...CANDIDATES, {
+  id: "ui/crit-number (+5 Debris)", mod: CANDIDATES.find((c) => c.id === "ui/crit-number").mod,
+  moment: "Score pop (+5 Debris)", options: { text: "+5", label: "DEBRIS" },
+}];
+const pick = document.getElementById("pick");
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+for (const [i, e] of entries.entries()) {
+  const opt = document.createElement("option");
+  opt.value = i; opt.textContent = `${e.id} — ${e.moment}`;
+  pick.appendChild(opt);
+}
+let player, img, acc = 0, last = performance.now(), frames = 0;
+function restart() {
+  const e = entries[Number(pick.value)];
+  player = createPlayer(e.mod, { seed: 1, ...e.options });
+  canvas.width = player.w; canvas.height = player.h;
+  canvas.style.width = `${player.w * 4}px`; canvas.style.height = `${player.h * 4}px`;
+  img = new ImageData(player.w, player.h);
+  acc = 0; frames = 0;
+}
+pick.addEventListener("change", restart);
+document.getElementById("replay").addEventListener("click", restart);
+restart();
+function tick(now) {
+  acc += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const step = 1 / player.meta.fps;
+  while (acc >= step && !player.done()) { player.step(img.data, step); acc -= step; frames++; }
+  ctx.putImageData(img, 0, 0);
+  status.textContent = `${player.meta.name} — frame ${frames} / t=${player.fx.t.toFixed(2)}s / ${player.done() ? "done" : "playing"} (loop=${player.meta.loop})`;
+  if (player.done()) setTimeout(restart, 500);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
