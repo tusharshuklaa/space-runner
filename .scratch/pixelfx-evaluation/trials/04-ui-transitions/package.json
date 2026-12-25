@@ -1,0 +1,8 @@
+{
+  "name": "pixelfx-trial-04-ui-transitions",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}
