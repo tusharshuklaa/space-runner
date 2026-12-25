@@ -1,5 +1,5 @@
-import Star from "./Stars";
 import { starColors } from "./constants";
+import Star from "./Stars";
 
 export default function AddStars(canvasEl: HTMLCanvasElement): void {
   const canvas = canvasEl;

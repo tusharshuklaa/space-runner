@@ -9,7 +9,7 @@ export const getStyle = (el: HTMLElement, prop: string): number => {
     throw new Error("Element and property name must be passed");
   }
 
-  return parseInt(window.getComputedStyle(el).getPropertyValue(prop));
+  return parseInt(window.getComputedStyle(el).getPropertyValue(prop), 10);
 };
 
 export const getTranslateX = (el: HTMLElement): number => {
@@ -19,7 +19,7 @@ export const getTranslateX = (el: HTMLElement): number => {
 };
 
 export const getReadableDate = (timestamp: number): string => {
-  if (!isNaN(timestamp)) {
+  if (!Number.isNaN(timestamp)) {
     const dt = new Date(timestamp);
     return dt.toLocaleDateString();
   }

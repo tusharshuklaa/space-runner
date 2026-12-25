@@ -1,5 +1,5 @@
+import { headerHeight, pipeColorPalette } from "./constants";
 import { $, getStyle, getTranslateX } from "./util";
-import { pipeColorPalette, headerHeight } from "./constants";
 
 export default class Obstacles {
   obstacles: NodeListOf<HTMLElement>;
@@ -54,7 +54,7 @@ export default class Obstacles {
 
   updateScore(): void {
     this.score += 10;
-    this.currentScore.innerText = this.score.toString();
+    this.currentScore.textContent = this.score.toString();
   }
 
   resetPosition(): void {
@@ -66,7 +66,7 @@ export default class Obstacles {
   }
 
   pause(): void {
-    this.currentScore.innerText = "0";
+    this.currentScore.textContent = "0";
     this.obstacles.forEach((o) => {
       const pipeLeft = getTranslateX(o) + 3;
       o.classList.remove("moving");

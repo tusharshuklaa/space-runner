@@ -15,3 +15,7 @@ node_modules/
 .localhistory/
 
 .DS_Store
+
+graphify-out/
+
+.dev.html
