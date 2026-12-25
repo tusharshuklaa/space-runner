@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pixelfx harness — impacts/hit-flash</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; text-align: center; }
+  canvas { image-rendering: pixelated; width: 480px; height: 384px; background: transparent; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "pixelfx": "./node_modules/pixelfx/src/core/index.js",
+    "pixelfx/fx/": "./node_modules/pixelfx/src/fx/"
+} }
+</script>
+</head>
+<body>
+<h1>impacts/hit-flash (unmodified)</h1>
+<canvas id="c" width="80" height="64"></canvas>
+<p id="status"></p>
+<button id="replay">Replay</button>
+<script type="module">
+import * as hitFlash from "pixelfx/fx/impacts/hit-flash.js";
+import { createPlayer } from "./frame.js";
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+let player = createPlayer(hitFlash, { seed: 1 });
+let img = new ImageData(player.w, player.h);
+let acc = 0, last = performance.now(), frames = 0;
+
+function restart() {
+  player = createPlayer(hitFlash, { seed: 1 });
+  img = new ImageData(player.w, player.h);
+  acc = 0; frames = 0;
+}
+document.getElementById("replay").addEventListener("click", restart);
+
+function tick(now) {
+  acc += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const step = 1 / player.meta.fps;
+  while (acc >= step && !player.done()) {
+    player.step(img.data, step);
+    acc -= step;
+    frames++;
+  }
+  ctx.putImageData(img, 0, 0);
+  status.textContent = `${player.meta.name} — frame ${frames} / t=${player.fx.t.toFixed(2)}s / ${player.done() ? "done, replaying…" : "playing"}`;
+  if (player.done()) setTimeout(restart, 500);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
