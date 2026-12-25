@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pixelfx x three.js — impacts/hit-flash on a Sprite</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; text-align: center; }
+  canvas { background: #0b0a10; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "pixelfx": "./node_modules/pixelfx/src/core/index.js",
+    "pixelfx/fx/": "./node_modules/pixelfx/src/fx/",
+    "three": "./node_modules/three/build/three.module.js"
+} }
+</script>
+</head>
+<body>
+<h1>impacts/hit-flash (80x64, 0.5s, 30 fps) as THREE.CanvasTexture on a Sprite</h1>
+<canvas id="gl" width="960" height="640"></canvas>
+<p id="status"></p>
+<button id="replay">Replay</button>
+<script type="module">
+import * as THREE from "three";
+import * as hitFlash from "pixelfx/fx/impacts/hit-flash.js";
+import { createFxSprite } from "./fx-sprite.js";
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("gl") });
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b0a10);
+const camera = new THREE.PerspectiveCamera(50, 960 / 640, 0.1, 100);
+camera.position.z = 6;
+
+// Hidden 2D canvas: pixelfx frame -> putImageData -> CanvasTexture upload.
+const fxCanvas = document.createElement("canvas");
+fxCanvas.width = hitFlash.meta.size[0];
+fxCanvas.height = hitFlash.meta.size[1];
+const ctx = fxCanvas.getContext("2d");
+
+let player = createFxSprite(hitFlash, { canvas: fxCanvas, ctx, seed: 1, scale: 4 });
+scene.add(player.sprite);
+const status = document.getElementById("status");
+
+function restart() {
+  player.restart();
+  status.textContent = "playing";
+}
+document.getElementById("replay").addEventListener("click", restart);
+
+let last = performance.now();
+function tick(now) {
+  player.advance(Math.min((now - last) / 1000, 0.1));
+  last = now;
+  renderer.render(scene, camera);
+  status.textContent = `${player.meta.name} — t=${player.fx.t.toFixed(2)}s / ${player.done() ? "done, replaying…" : "playing"}`;
+  if (player.done()) setTimeout(restart, 500);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
