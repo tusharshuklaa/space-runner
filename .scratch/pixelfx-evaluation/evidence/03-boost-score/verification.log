@@ -1,0 +1,27 @@
+$ bun --version
+1.4.4
+$ rm -rf node_modules && bun install
+bun install v1.4.4 (5d9cc0f4f)
+
++ pixelfx@github:patch-gg/pixelfx#5294518
+
+1 package installed [17.00ms]
+$ bun test
+bun test v1.4.4 (5d9cc0f4f)
+
+ 18 pass
+ 0 fail
+ 202 expect() calls
+Ran 18 tests across 2 files. [2.54s]
+$ bun run probe.ts
+scifi/force-field	184x104	2.4s	loop=true	actor=2	kind=draw	first=0	peak=50.6%	mean=39.7%	ms/frame@120Hz=0.846	done=false
+scifi/jetpack	96x116	2s	loop=true	actor=-	kind=draw	first=0	peak=37.9%	mean=36.6%	ms/frame@120Hz=0.691	done=false
+scifi/emp-blast	152x116	3.2s	loop=false	actor=-	kind=create	first=0	peak=78.4%	mean=18.9%	ms/frame@120Hz=0.267	done=false
+scifi/glitch	88x64	2.4s	loop=true	actor=2	kind=draw	first=0	peak=32.8%	mean=15.1%	ms/frame@120Hz=0.056	done=false
+scifi/hologram	112x104	4s	loop=true	actor=-	kind=draw	first=0	peak=35.4%	mean=35.0%	ms/frame@120Hz=0.202	done=false
+ui/coin-collect	176x116	2.45s	loop=false	actor=-	kind=create	first=0	peak=32.7%	mean=13.0%	ms/frame@120Hz=0.205	done=false
+pickups/collect-burst	112x108	1.35s	loop=false	actor=-	kind=create	first=0	peak=28.2%	mean=8.5%	ms/frame@120Hz=0.072	done=false
+ui/crit-number	152x120	1.5s	loop=false	actor=-	kind=create	first=0	peak=68.4%	mean=29.2%	ms/frame@120Hz=1.087	done=false
+$ pixelfx installed
+  "version": "0.3.1",
+  "license": "MIT",
