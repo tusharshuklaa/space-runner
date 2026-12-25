@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "lmstudio/meta/muse-glimmer-1.5",
+  "plugins": [
+    {
+      "package": "@omniroute/opencode-plugin-v2@0.1.1",
+      "options": {
+        "providerId": "omniroute",
+        "baseURL": "http://localhost:20128",
+        "combosSource": "models"
+      }
+    }
+  ]
+}
