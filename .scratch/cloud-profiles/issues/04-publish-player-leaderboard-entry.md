@@ -15,7 +15,7 @@
 ## Answer
 
 Public `leaderboard/{publicId}` entry per Player with random ID claimed through `publicIds/`; rules allow only rising, plausible Scores.
-Commits: 01d04f1 (merge 026af13); review fixes e4cadf3, 601b121 (merge 0641238).
+Commits: 2275993 (merge e7c99d4); review fixes 37a36a7, 93b62d3 (merge b412601).
 
 ## Comments
 

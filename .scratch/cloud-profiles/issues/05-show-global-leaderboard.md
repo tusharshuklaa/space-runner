@@ -15,4 +15,4 @@
 ## Answer
 
 Global top 10 beside the local board on game over, refreshed after the pending best write and after sign-in, with loading/error/empty states.
-Commits: 0a4ea90 (merge 5f9c17f); review fixes e4cadf3, 601b121 (merge 0641238).
+Commits: 44a7e0f (merge 6e5abaf); review fixes 37a36a7, 93b62d3 (merge b412601).

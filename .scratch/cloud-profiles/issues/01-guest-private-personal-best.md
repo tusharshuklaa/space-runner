@@ -14,4 +14,4 @@
 ## Answer
 
 Anonymous sign-in and private `players/{uid}` Personal Best sync, loaded only when Firebase is configured; rules, emulator tests and `firebase-setup.md`.
-Commits: 62ba46f (merge 324487d); review fixes e4cadf3, 601b121 (merge 0641238).
+Commits: 07ba8fd (merge a7dd2ed); review fixes 37a36a7, 93b62d3 (merge b412601).

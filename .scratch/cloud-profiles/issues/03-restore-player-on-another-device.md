@@ -15,4 +15,4 @@
 ## Answer
 
 Sign-in with a used credential switches to that Player; Guest and local bests merge upward and survive a failed save.
-Commits: a42db78 (merge 9ecb1b6); review fixes e4cadf3, 601b121 (merge 0641238).
+Commits: b1db448 (merge dd69f73); review fixes 37a36a7, 93b62d3 (merge b412601).
