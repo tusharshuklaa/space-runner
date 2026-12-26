@@ -7,7 +7,7 @@ type FetchScores = () => Promise<{ score: number }[]>;
 // Only the newest refresh may draw, so a late answer never replaces a fresher one.
 let latest = 0;
 
-const fetchFromCloud: FetchScores = async () => (await loadCloud())!.fetchTopScores();
+const fetchFromCloud: FetchScores = async () => (await loadCloud())!.fetchLeaderboard();
 
 // Refreshes the global board once `saved` (a pending Personal Best write) settles.
 export default async function showGlobalLeaderboard(

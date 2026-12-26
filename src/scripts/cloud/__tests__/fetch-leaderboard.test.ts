@@ -47,7 +47,7 @@ describe.skipIf(!emulated)("reading the global top 10", () => {
     const entries = Array.from({ length: 12 }, (_, i) => [`id-${i}`, (i + 1) * 10]);
     await publish(Object.fromEntries(entries));
 
-    const scores = (await cloud.fetchTopScores()).map((entry) => entry.score);
+    const scores = (await cloud.fetchLeaderboard()).map((entry) => entry.score);
 
     expect(scores).toEqual([120, 110, 100, 90, 80, 70, 60, 50, 40, 30]);
   });
@@ -55,9 +55,9 @@ describe.skipIf(!emulated)("reading the global top 10", () => {
   test("keeps equal Scores in the same order on every refresh", async () => {
     await publish({ bravo: 50, delta: 50, alpha: 50, charlie: 90 });
 
-    const first = (await cloud.fetchTopScores()).map((entry) => entry.id);
+    const first = (await cloud.fetchLeaderboard()).map((entry) => entry.id);
     await publish({ alpha: 50, delta: 50 });
-    const second = (await cloud.fetchTopScores()).map((entry) => entry.id);
+    const second = (await cloud.fetchLeaderboard()).map((entry) => entry.id);
 
     expect(first).toEqual(["charlie", "delta", "bravo", "alpha"]);
     expect(second).toEqual(first);
@@ -65,16 +65,16 @@ describe.skipIf(!emulated)("reading the global top 10", () => {
 
   test("reflects a Score published since the last read", async () => {
     await publish({ alpha: 10 });
-    await cloud.fetchTopScores();
+    await cloud.fetchLeaderboard();
 
     await publish({ alpha: 30 });
 
-    expect(await cloud.fetchTopScores()).toEqual([{ id: "alpha", score: 30 }]);
+    expect(await cloud.fetchLeaderboard()).toEqual([{ id: "alpha", score: 30 }]);
   });
 
   test("drops values that are not a plausible Score", async () => {
     await publish({ text: "<img src=x>", huge: 100_001, half: 1.5, zero: 0, good: 20 });
 
-    expect(await cloud.fetchTopScores()).toEqual([{ id: "good", score: 20 }]);
+    expect(await cloud.fetchLeaderboard()).toEqual([{ id: "good", score: 20 }]);
   });
 });

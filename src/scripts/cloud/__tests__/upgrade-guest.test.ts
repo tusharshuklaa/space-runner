@@ -1,6 +1,7 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { deleteApp, type FirebaseApp } from "firebase/app";
-import { GoogleAuthProvider, linkWithCredential } from "firebase/auth";
+import { GoogleAuthProvider, linkWithCredential, signInWithEmailAndPassword } from "firebase/auth";
+import { terminate } from "firebase/firestore/lite";
 import connectCloud from "../connect-cloud";
 import upgradeGuest from "../upgrade-guest";
 
@@ -14,7 +15,23 @@ const config = {
 
 describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
   const apps: FirebaseApp[] = [];
+  const storage = new Map<string, string>();
   let count = 0;
+
+  beforeEach(() => {
+    storage.clear();
+    Object.assign(globalThis, {
+      localStorage: {
+        getItem: (key: string) => storage.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          storage.set(key, value);
+        },
+        removeItem: (key: string) => {
+          storage.delete(key);
+        },
+      },
+    });
+  });
 
   // Emulator accounts outlive a test run unless every identity is unique.
   const unique = () => `${Date.now()}-${count++}`;
@@ -113,20 +130,13 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     const cloud = openBrowser();
     await cloud.savePersonalBest(80);
     const uid = cloud.auth.currentUser?.uid;
-    const writes: unknown[] = [];
-    Object.assign(globalThis, {
-      localStorage: {
-        getItem: () => '[{"1":80}]',
-        setItem: (...args: unknown[]) => writes.push(args),
-        removeItem: (...args: unknown[]) => writes.push(args),
-      },
-    });
+    storage.set("tsSRLB", '[{"1":80}]');
 
     await expect(cloud.upgradeWithEmail(email, "wrong-pass", 80)).rejects.toMatchObject({
       code: expect.stringMatching(/^auth\/(wrong-password|invalid-credential)$/),
     });
 
-    expect(writes).toEqual([]);
+    expect(storage.get("tsSRLB")).toBe('[{"1":80}]');
     expect(cloud.auth.currentUser?.uid).toBe(uid);
     expect(cloud.auth.currentUser?.isAnonymous).toBe(true);
     expect(await cloud.savePersonalBest(0)).toBe(80);
@@ -177,7 +187,26 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     expect(cloud.auth.currentUser?.uid).toBe(player.uid);
   });
 
-  test("a signed-in Player never gets a second account", async () => {
+  test("a Guest's cloud best survives a save that fails after switching Player", async () => {
+    const player = await existingPlayer(50);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(130);
+    // Dropping the database client at the switch stands in for a closed tab.
+    const stop = cloud.watchUser((user) => {
+      if (user?.uid === player.uid) terminate(cloud.db);
+    });
+
+    await expect(cloud.upgradeWithEmail(player.email, "hunter22", 0)).rejects.toThrow();
+    stop();
+    // The next visit: same browser storage, restored Player, empty local board.
+    const reopened = openBrowser();
+    await signInWithEmailAndPassword(reopened.auth, player.email, "hunter22");
+
+    expect(await reopened.savePersonalBest(0)).toBe(130);
+    expect([...storage]).toEqual([]);
+  });
+
+  test("a signed-in Player never gets a second Player", async () => {
     const player = await existingPlayer(60);
     const cloud = openBrowser();
     await cloud.savePersonalBest(0);

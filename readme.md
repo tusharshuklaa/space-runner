@@ -44,18 +44,18 @@ Currently the game is not much optimized to be played on mobile (haven't tested 
 
 ## Privacy
 
-Scores, music preference and the local Leaderboard are stored in your browser. Playing never requires an account.
+Scores, music preference and the local Leaderboard are stored in your browser. Playing never requires signing in.
 
 When cloud save is enabled, the game stores the following in Firebase (Google):
 
-* **Guest** (no sign-in): an anonymous account ID, your Personal Best and when it was last updated (`updatedAt`).
+* **Guest** (no sign-in): an anonymous ID, your Personal Best and when it was last updated (`updatedAt`).
 * **Player** (only if you choose to sign in): additionally your email address and, for Google sign-in, your Google identity (such as name and profile picture) as provided by Google. Email sign-in passwords are handled by Firebase Authentication; the game never stores them.
 
 No other personal data is collected by the game.
 
 ### Public Leaderboard
 
-Signing in publishes your Personal Best to the global Leaderboard. Anyone can read an entry, which holds only the Score, when it was last updated and a random ID. It never holds your account ID, email or name. A private record links that random ID to your account. Guests are not published.
+Signing in publishes your Personal Best to the global Leaderboard. Anyone can read an entry, which holds only the Score, when it was last updated and a random ID. It never holds your sign-in ID, email or name. A private record links that random ID to your Profile. Guests are not published.
 
 Scores are sent by your browser and cannot be verified, so they can be spoofed. Treat the Leaderboard as a friendly, hobby-grade ranking.
 

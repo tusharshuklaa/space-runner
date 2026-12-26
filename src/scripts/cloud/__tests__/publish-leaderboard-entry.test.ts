@@ -1,6 +1,8 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, type FirebaseApp } from "firebase/app";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore/lite";
+import { collection, type Firestore, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore/lite";
 import connectCloud from "../connect-cloud";
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
@@ -22,11 +24,18 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     return cloud;
   };
   type Cloud = ReturnType<typeof connectCloud>;
+  let env: RulesTestEnvironment;
 
-  // What anyone, signed in or not, can see.
+  // Every stored entry; the public may only list the top 10.
   const leaderboard = async () => {
-    const snapshot = await getDocs(collection(openBrowser().db, "leaderboard"));
-    return new Map(snapshot.docs.map((entry) => [entry.id, entry.data()]));
+    const entries = new Map<string, Record<string, unknown>>();
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      for (const entry of (await getDocs(collection(db, "leaderboard"))).docs) {
+        entries.set(entry.id, entry.data());
+      }
+    });
+    return entries;
   };
   const publicId = async (cloud: Cloud): Promise<string> => {
     const uid = cloud.auth.currentUser?.uid ?? "";
@@ -41,7 +50,23 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     return { cloud, email };
   };
 
+  beforeAll(async () => {
+    env = await initializeTestEnvironment({
+      projectId: config.projectId,
+      firestore: {
+        rules: await Bun.file(new URL("../../../../firestore.rules", import.meta.url)).text(),
+      },
+    });
+  });
+
+  beforeEach(() => {
+    Object.assign(globalThis, {
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    });
+  });
+
   afterAll(async () => {
+    await env.cleanup();
     await Promise.all(apps.map(deleteApp));
   });
 

@@ -1,5 +1,6 @@
 import { type Auth, type AuthCredential, signInWithCredential, type User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore/lite";
+import pendingBest from "./pending-best";
 import savePersonalBest from "./save-personal-best";
 
 const TAKEN = ["auth/email-already-in-use", "auth/credential-already-in-use"];
@@ -9,13 +10,12 @@ export default async function upgradeGuest(
   auth: Auth,
   db: Firestore,
   link: (guest: User) => Promise<unknown>,
-  existing: (error: unknown) => AuthCredential | null,
+  credentialForExistingPlayer: (error: unknown) => AuthCredential | null,
   localBest: number,
 ): Promise<number> {
   const user = auth.currentUser;
   if (!user) throw new Error("No Guest to upgrade yet.");
 
-  let best = localBest;
   // A Player who signs in again only merges.
   if (user.isAnonymous) {
     try {
@@ -24,14 +24,13 @@ export default async function upgradeGuest(
       await user.getIdToken(true);
     } catch (error) {
       const taken = TAKEN.includes((error as { code?: string }).code ?? "");
-      const credential = taken ? existing(error) : null;
+      const credential = taken ? credentialForExistingPlayer(error) : null;
       if (!credential) throw error;
 
-      // The rules hide the Guest's Profile after the switch, so read it now.
-      // shortcut: if the merge below fails, a Guest best above the local board is lost; persist it if seen.
-      best = await savePersonalBest(auth, db, localBest);
+      // The rules hide the Guest's Profile after the switch, so hold its best on this device.
+      pendingBest.keep(await savePersonalBest(auth, db, localBest));
       await signInWithCredential(auth, credential);
     }
   }
-  return savePersonalBest(auth, db, best);
+  return savePersonalBest(auth, db, localBest);
 }

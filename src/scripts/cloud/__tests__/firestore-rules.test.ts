@@ -12,6 +12,8 @@ import {
   type Firestore,
   getDoc,
   getDocs,
+  limit,
+  query,
   serverTimestamp,
   setDoc,
   writeBatch,
@@ -135,7 +137,14 @@ describe.skipIf(!emulated)("firestore rules", () => {
           .commit(),
       );
       await assertSucceeds(getDoc(entry(signedOut())));
-      await assertSucceeds(getDocs(collection(signedOut(), "leaderboard")));
+    });
+
+    test("anyone can list at most the top 10", async () => {
+      const board = collection(signedOut(), "leaderboard");
+
+      await assertSucceeds(getDocs(query(board, limit(10))));
+      await assertFails(getDocs(query(board, limit(11))));
+      await assertFails(getDocs(board));
     });
 
     test("Guests and signed-out clients cannot publish", async () => {

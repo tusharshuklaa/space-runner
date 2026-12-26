@@ -6,13 +6,13 @@ import {
   orderBy,
   query,
 } from "firebase/firestore/lite";
-import { __MAX_SCORE__ } from "../constants";
+import isScore from "../is-score";
 
 // Firestore breaks ties by document ID, so refreshes never shuffle equal Scores.
-export default async function fetchTopScores(db: Firestore) {
+export default async function fetchLeaderboard(db: Firestore) {
   const top = query(collection(db, "leaderboard"), orderBy("score", "desc"), limit(10));
 
   return (await getDocs(top)).docs
     .map((entry) => ({ id: entry.id, score: entry.data().score as number }))
-    .filter(({ score }) => Number.isInteger(score) && score > 0 && score <= __MAX_SCORE__);
+    .filter(({ score }) => isScore(score));
 }
