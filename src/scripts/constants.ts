@@ -6,6 +6,9 @@ export const __MUSIC_PREF_KEY__ = "tsSRMP";
 
 export const __SIGN_IN_HINT_KEY__ = "tsSRSH";
 
+// Same ceiling as firestore.rules.
+export const __MAX_SCORE__ = 100_000;
+
 export const pipeColorPalette = [
   "#f2002c", // red
   "#fcf242", // yellow

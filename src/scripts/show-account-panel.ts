@@ -1,5 +1,6 @@
 import loadCloud from "./load-cloud";
 import readLocalBest from "./read-local-best";
+import showGlobalLeaderboard from "./show-global-leaderboard";
 import signInErrorMessage from "./sign-in-error-message";
 import { $ } from "./util";
 
@@ -50,6 +51,10 @@ export default async function showAccountPanel(): Promise<void> {
     }
     busy = false;
     render();
+    // Signing in publishes the Personal Best; refresh a board that is already on screen.
+    if (!failed && !($("#globalBoard") as HTMLElement).classList.contains("hidden")) {
+      showGlobalLeaderboard(Promise.resolve());
+    }
     if (failed) trigger.focus();
     status.scrollIntoView({ block: "nearest" });
   };
