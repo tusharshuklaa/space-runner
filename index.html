@@ -54,9 +54,33 @@
       </div>
       <ol id="leaderboard" class="scoreList"></ol>
       <button class="spaceBtn btn-shiny" id="startGameBtn">Play</button>
+      <div class="signInHintRegion" role="status">
+        <div class="signInHint hidden" id="signInHint">
+          <p>Sign in to save your progress.</p>
+          <button type="button" class="spaceBtn btn-mini" id="openSignIn">Sign in</button>
+          <button type="button" class="spaceBtn btn-mini" id="dismissSignInHint">Dismiss</button>
+        </div>
+      </div>
       <button aria-label="Settings button" class="cogWheel animated" id="toggleSettings"></button>
       <section class="settingsModal animated hidden" id="settingsModal">
         <div class="info">
+          <section class="account hidden" id="account" aria-labelledby="accountTitle">
+            <h2 id="accountTitle">ACCOUNT</h2>
+            <p class="accountChip" id="accountChip"></p>
+            <div class="signInOptions" id="signInOptions">
+              <p>Sign in to keep your Personal Best.</p>
+              <button type="button" class="spaceBtn btn-mini" id="googleSignIn" disabled>Sign in with Google</button>
+              <form class="emailSignIn" id="emailSignIn">
+                <label for="signInEmail">Email</label>
+                <input id="signInEmail" type="email" autocomplete="email" required>
+                <label for="signInPassword">New password</label>
+                <input id="signInPassword" type="password" autocomplete="new-password" minlength="6" required>
+                <button type="submit" class="spaceBtn btn-mini" id="emailSubmit" disabled>Sign up with email</button>
+              </form>
+            </div>
+            <p class="accountStatus" id="accountStatus" role="status"></p>
+          </section>
+
           <div class="gameInstructions">
             <h2>HOW TO PLAY?</h2>
             <p class="howToPlay">
