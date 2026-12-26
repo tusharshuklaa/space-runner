@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private Profile. Anything not matched here is denied.
+    match /players/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['personalBest', 'updatedAt'])
+        && request.resource.data.personalBest is int
+        && request.resource.data.personalBest > 0
+        && request.resource.data.personalBest <= 100000
+        && (resource == null || request.resource.data.personalBest >= resource.data.personalBest)
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

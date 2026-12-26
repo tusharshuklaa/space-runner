@@ -1,6 +1,8 @@
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
+import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
+import readLocalBest from "./read-local-best";
 import Score from "./Score";
 import AddStars from "./StarryBg";
 import Sound from "./sound";
@@ -49,6 +51,13 @@ const init = () => {
   window.onresize = () => {
     init();
   };
+};
+
+// Never awaited: the game must not wait for the network.
+const syncCloudBest = () => {
+  loadCloud()
+    .then((cloud) => cloud?.savePersonalBest(readLocalBest()))
+    .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
 };
 
 const toggleSettings = (e: MouseEvent) => {
@@ -160,6 +169,7 @@ const gameOver = () => {
   }
 
   scoreSystem.save(obsts.score);
+  syncCloudBest();
   showGameOverInfo();
   lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");
@@ -177,4 +187,6 @@ const gameOver = () => {
 document.addEventListener("DOMContentLoaded", () => {
   // Initialize the game!
   init();
+  // Outside init(), which runs again on every resize.
+  syncCloudBest();
 });
