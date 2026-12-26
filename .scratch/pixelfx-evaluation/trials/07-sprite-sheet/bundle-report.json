@@ -1,0 +1,185 @@
+{
+  "tool": "bun 1.4.4",
+  "pixelfx": "0.3.1",
+  "selected": [
+    "impacts/hit-flash",
+    "spawn/disintegrate",
+    "spawn/poof",
+    "scifi/force-field",
+    "scifi/jetpack",
+    "ui/coin-collect",
+    "pickups/collect-burst",
+    "ui/crit-number",
+    "ui/achievement",
+    "ui/combo-counter",
+    "ui/countdown",
+    "transitions/crt-off",
+    "transitions/glitch-wipe",
+    "transitions/diamond-wipe"
+  ],
+  "vendor": {
+    "description": "All src/core files + selected effect files + only _lib.js files imported by selected effects",
+    "files": [
+      {
+        "file": "vendor/pixelfx/core/index.js",
+        "bytes": 908
+      },
+      {
+        "file": "vendor/pixelfx/core/math.js",
+        "bytes": 6102
+      },
+      {
+        "file": "vendor/pixelfx/core/color.js",
+        "bytes": 5283
+      },
+      {
+        "file": "vendor/pixelfx/core/particles.js",
+        "bytes": 3242
+      },
+      {
+        "file": "vendor/pixelfx/core/shapes.js",
+        "bytes": 2225
+      },
+      {
+        "file": "vendor/pixelfx/core/sim.js",
+        "bytes": 19530
+      },
+      {
+        "file": "vendor/pixelfx/core/painter.js",
+        "bytes": 16717
+      },
+      {
+        "file": "vendor/pixelfx/core/font.js",
+        "bytes": 5399
+      },
+      {
+        "file": "vendor/pixelfx/core/fx.js",
+        "bytes": 5107
+      },
+      {
+        "file": "vendor/pixelfx/core/actor.js",
+        "bytes": 4375
+      },
+      {
+        "file": "vendor/pixelfx/core/scene.js",
+        "bytes": 1683
+      },
+      {
+        "file": "vendor/pixelfx/core/act.js",
+        "bytes": 24016
+      },
+      {
+        "file": "vendor/pixelfx/core/rig.js",
+        "bytes": 28452
+      },
+      {
+        "file": "vendor/pixelfx/core/poses.js",
+        "bytes": 2236
+      },
+      {
+        "file": "vendor/pixelfx/core/chain.js",
+        "bytes": 2137
+      },
+      {
+        "file": "vendor/pixelfx/fx/impacts/hit-flash.js",
+        "bytes": 4762
+      },
+      {
+        "file": "vendor/pixelfx/fx/spawn/disintegrate.js",
+        "bytes": 9699
+      },
+      {
+        "file": "vendor/pixelfx/fx/spawn/poof.js",
+        "bytes": 6963
+      },
+      {
+        "file": "vendor/pixelfx/fx/scifi/force-field.js",
+        "bytes": 14715
+      },
+      {
+        "file": "vendor/pixelfx/fx/scifi/jetpack.js",
+        "bytes": 5782
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/coin-collect.js",
+        "bytes": 9740
+      },
+      {
+        "file": "vendor/pixelfx/fx/pickups/collect-burst.js",
+        "bytes": 4255
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/crit-number.js",
+        "bytes": 11666
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/achievement.js",
+        "bytes": 6442
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/combo-counter.js",
+        "bytes": 7012
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/countdown.js",
+        "bytes": 9860
+      },
+      {
+        "file": "vendor/pixelfx/fx/transitions/crt-off.js",
+        "bytes": 5074
+      },
+      {
+        "file": "vendor/pixelfx/fx/transitions/glitch-wipe.js",
+        "bytes": 6455
+      },
+      {
+        "file": "vendor/pixelfx/fx/transitions/diamond-wipe.js",
+        "bytes": 4905
+      },
+      {
+        "file": "vendor/pixelfx/fx/pickups/_lib.js",
+        "bytes": 20925
+      },
+      {
+        "file": "vendor/pixelfx/fx/scifi/_lib.js",
+        "bytes": 7000
+      },
+      {
+        "file": "vendor/pixelfx/fx/spawn/_lib.js",
+        "bytes": 1848
+      },
+      {
+        "file": "vendor/pixelfx/fx/transitions/_lib.js",
+        "bytes": 8190
+      },
+      {
+        "file": "vendor/pixelfx/fx/ui/_lib.js",
+        "bytes": 9311
+      }
+    ],
+    "sourceBytes": 282016
+  },
+  "variants": [
+    {
+      "name": "depend-per-effect",
+      "entry": "entries/depend-per-effect.js",
+      "command": "bun build entries/depend-per-effect.js --target browser [--minify] --outfile dist/depend-per-effect.[raw|min].js",
+      "rawBytes": 173495,
+      "minifiedBytes": 104974
+    },
+    {
+      "name": "depend-barrel",
+      "entry": "entries/depend-barrel.js",
+      "command": "bun build entries/depend-barrel.js --target browser [--minify] --outfile dist/depend-barrel.[raw|min].js",
+      "rawBytes": 1909564,
+      "minifiedBytes": 1149960
+    },
+    {
+      "name": "vendored",
+      "entry": "entries/vendored.js",
+      "command": "bun build entries/vendored.js --target browser [--minify] --outfile dist/vendored.[raw|min].js",
+      "rawBytes": 173036,
+      "minifiedBytes": 104974
+    }
+  ]
+}
