@@ -1,0 +1,821 @@
+{
+  "device": {
+    "arch": "arm64",
+    "os": "Darwin 27.2.0",
+    "cpu": "Apple M6",
+    "cores": "12",
+    "bun": "1.4.4",
+    "node": "v26.3.0",
+    "pixelfx": "0.3.1",
+    "three": "0.188.0"
+  },
+  "reps": 5,
+  "budgetsMs": {
+    "render60Ms": 16.666666666666668,
+    "substep120Ms": 8.333333333333334
+  },
+  "canvas2d": [
+    {
+      "id": "impacts/hit-flash",
+      "mode": "canvas-2d",
+      "duration": 0.5,
+      "loop": false,
+      "fps": 30,
+      "steps": 60,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.14125000000000001,
+        0.07452846666666665,
+        0.05352083333333333,
+        0.04762984999999998,
+        0.04615833333333334
+      ],
+      "medianMsPerStep": 0.05352083333333333,
+      "minMsPerStep": 0.04615833333333334,
+      "maxMsPerStep": 0.14125000000000001,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.21408333333333332,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "spawn/disintegrate",
+      "mode": "canvas-2d",
+      "duration": 3.4,
+      "loop": false,
+      "fps": 30,
+      "steps": 408,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.12231689215686276,
+        0.09858792892156865,
+        0.09421885294117648,
+        0.09295200245098041,
+        0.09223182107843138
+      ],
+      "medianMsPerStep": 0.09421885294117648,
+      "minMsPerStep": 0.09223182107843138,
+      "maxMsPerStep": 0.12231689215686276,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.3768754117647059,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "spawn/poof",
+      "mode": "canvas-2d",
+      "duration": 1.6,
+      "loop": false,
+      "fps": 30,
+      "steps": 192,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.15553124999999982,
+        0.14564539583333325,
+        0.13674804687500006,
+        0.13149544270833324,
+        0.13596419270833326
+      ],
+      "medianMsPerStep": 0.13674804687500006,
+      "minMsPerStep": 0.13149544270833324,
+      "maxMsPerStep": 0.15553124999999982,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.5469921875000002,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "scifi/force-field",
+      "mode": "canvas-2d",
+      "duration": 2.4,
+      "loop": true,
+      "fps": 30,
+      "steps": 288,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.7119366319444445,
+        0.43914380902777794,
+        0.4288343472222221,
+        0.42570847916666643,
+        0.42746845833333325
+      ],
+      "medianMsPerStep": 0.4288343472222221,
+      "minMsPerStep": 0.42570847916666643,
+      "maxMsPerStep": 0.7119366319444445,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 1.7153373888888883,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "scifi/jetpack",
+      "mode": "canvas-2d",
+      "duration": 2,
+      "loop": true,
+      "fps": 30,
+      "steps": 240,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.6161388875,
+        0.5627921874999998,
+        0.5478217000000001,
+        0.5529081583333332,
+        0.5755562500000005
+      ],
+      "medianMsPerStep": 0.5627921874999998,
+      "minMsPerStep": 0.5478217000000001,
+      "maxMsPerStep": 0.6161388875,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 2.2511687499999993,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "ui/coin-collect",
+      "mode": "canvas-2d",
+      "duration": 2.45,
+      "loop": false,
+      "fps": 30,
+      "steps": 294,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.18504081632653,
+        0.1700994897959186,
+        0.17080697278911539,
+        0.17247293197278912,
+        0.1634394829931968
+      ],
+      "medianMsPerStep": 0.17080697278911539,
+      "minMsPerStep": 0.1634394829931968,
+      "maxMsPerStep": 0.18504081632653,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.6832278911564615,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "pickups/collect-burst",
+      "mode": "canvas-2d",
+      "duration": 1.35,
+      "loop": false,
+      "fps": 30,
+      "steps": 162,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.06035467901234583,
+        0.05693724074074082,
+        0.057045271604937185,
+        0.056199333333333254,
+        0.0541304012345695
+      ],
+      "medianMsPerStep": 0.05693724074074082,
+      "minMsPerStep": 0.0541304012345695,
+      "maxMsPerStep": 0.06035467901234583,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.2277489629629633,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "ui/crit-number",
+      "mode": "canvas-2d",
+      "duration": 1.5,
+      "loop": false,
+      "fps": 30,
+      "steps": 180,
+      "reps": 5,
+      "runsMsPerStep": [
+        1.050896527777776,
+        0.993136805555557,
+        0.9884689833333318,
+        0.9838310166666664,
+        0.967109027777777
+      ],
+      "medianMsPerStep": 0.9884689833333318,
+      "minMsPerStep": 0.967109027777777,
+      "maxMsPerStep": 1.050896527777776,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 3.953875933333327,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "ui/achievement",
+      "mode": "canvas-2d",
+      "duration": 2.4,
+      "loop": false,
+      "fps": 30,
+      "steps": 288,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.3186796874999989,
+        0.30148799305555624,
+        0.29485923263888797,
+        0.29097092013888926,
+        0.2884178263888894
+      ],
+      "medianMsPerStep": 0.29485923263888797,
+      "minMsPerStep": 0.2884178263888894,
+      "maxMsPerStep": 0.3186796874999989,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 1.1794369305555519,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "ui/combo-counter",
+      "mode": "canvas-2d",
+      "duration": 1.45,
+      "loop": false,
+      "fps": 30,
+      "steps": 174,
+      "reps": 5,
+      "runsMsPerStep": [
+        1.2321144655172416,
+        1.2061099137931026,
+        1.2015052701149425,
+        1.2115852528735631,
+        1.198818729885057
+      ],
+      "medianMsPerStep": 1.2061099137931026,
+      "minMsPerStep": 1.198818729885057,
+      "maxMsPerStep": 1.2321144655172416,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 4.8244396551724105,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "ui/countdown",
+      "mode": "canvas-2d",
+      "duration": 3.1,
+      "loop": false,
+      "fps": 30,
+      "steps": 372,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.658915209677418,
+        0.6425972231182807,
+        0.6392831559139771,
+        0.6386786532258054,
+        0.6395056021505375
+      ],
+      "medianMsPerStep": 0.6395056021505375,
+      "minMsPerStep": 0.6386786532258054,
+      "maxMsPerStep": 0.658915209677418,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 2.55802240860215,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "transitions/crt-off",
+      "mode": "canvas-2d",
+      "duration": 2,
+      "loop": false,
+      "fps": 30,
+      "steps": 240,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.47362291666666656,
+        0.3320939208333319,
+        0.2829852416666654,
+        0.28240277916666706,
+        0.2823824666666648
+      ],
+      "medianMsPerStep": 0.2829852416666654,
+      "minMsPerStep": 0.2823824666666648,
+      "maxMsPerStep": 0.47362291666666656,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 1.1319409666666616,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "transitions/glitch-wipe",
+      "mode": "canvas-2d",
+      "duration": 1.8,
+      "loop": false,
+      "fps": 30,
+      "steps": 216,
+      "reps": 5,
+      "runsMsPerStep": [
+        0.24163464351851485,
+        0.23399865277777585,
+        0.23685436111111358,
+        0.22149594907407139,
+        0.22040759722222414
+      ],
+      "medianMsPerStep": 0.23399865277777585,
+      "minMsPerStep": 0.22040759722222414,
+      "maxMsPerStep": 0.24163464351851485,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 0.9359946111111034,
+        "verdict": "within-budget"
+      }
+    },
+    {
+      "id": "transitions/diamond-wipe",
+      "mode": "canvas-2d",
+      "duration": 2,
+      "loop": false,
+      "fps": 30,
+      "steps": 240,
+      "reps": 5,
+      "runsMsPerStep": [
+        1.0347189250000004,
+        1.008247395833333,
+        1.1814899291666658,
+        1.2363057291666677,
+        1.1628105874999999
+      ],
+      "medianMsPerStep": 1.1628105874999999,
+      "minMsPerStep": 1.008247395833333,
+      "maxMsPerStep": 1.2363057291666677,
+      "verdictSubstep120": "within-budget",
+      "verdictRender60": "within-budget",
+      "mobileProxy": {
+        "status": "not-measured",
+        "label": "proxy",
+        "factor": 4,
+        "proxyMs": 4.6512423499999995,
+        "verdict": "within-budget"
+      }
+    }
+  ],
+  "threejs": [
+    {
+      "id": "impacts/hit-flash",
+      "mode": "threejs",
+      "duration": 0.5,
+      "loop": false,
+      "fps": 30,
+      "steps": 15,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.10999999999997574,
+        0.10208613333331111,
+        0.0959888666666302,
+        0.09485833333334691,
+        0.09584446666667645
+      ],
+      "medianMsPerTick": 0.0959888666666302,
+      "minMsPerTick": 0.09485833333334691,
+      "maxMsPerTick": 0.10999999999997574,
+      "putImageDataCalls": 15,
+      "textureVersionBumps": 15,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "spawn/disintegrate",
+      "mode": "threejs",
+      "duration": 3.4,
+      "loop": false,
+      "fps": 30,
+      "steps": 102,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.1807818627450936,
+        0.14341789215686554,
+        0.14590441176470254,
+        0.14286723529412307,
+        0.14769199019608148
+      ],
+      "medianMsPerTick": 0.14590441176470254,
+      "minMsPerTick": 0.14286723529412307,
+      "maxMsPerTick": 0.1807818627450936,
+      "putImageDataCalls": 102,
+      "textureVersionBumps": 102,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "spawn/poof",
+      "mode": "threejs",
+      "duration": 1.6,
+      "loop": false,
+      "fps": 30,
+      "steps": 48,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.14765104166667697,
+        0.13937239583333394,
+        0.14292102083332262,
+        0.15244356250000615,
+        0.13449827083333807
+      ],
+      "medianMsPerTick": 0.14292102083332262,
+      "minMsPerTick": 0.13449827083333807,
+      "maxMsPerTick": 0.15244356250000615,
+      "putImageDataCalls": 48,
+      "textureVersionBumps": 48,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "scifi/force-field",
+      "mode": "threejs",
+      "duration": 2.4,
+      "loop": true,
+      "fps": 30,
+      "steps": 72,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.5839832083333426,
+        0.5613773055555511,
+        0.5610578749999983,
+        0.573326388888884,
+        0.5657552083333334
+      ],
+      "medianMsPerTick": 0.5657552083333334,
+      "minMsPerTick": 0.5610578749999983,
+      "maxMsPerTick": 0.5839832083333426,
+      "putImageDataCalls": 72,
+      "textureVersionBumps": 72,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "scifi/jetpack",
+      "mode": "threejs",
+      "duration": 2,
+      "loop": true,
+      "fps": 30,
+      "steps": 60,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.6326645833333411,
+        0.5936208333333222,
+        0.5947437499999978,
+        0.5945604166666726,
+        0.5900201500000094
+      ],
+      "medianMsPerTick": 0.5945604166666726,
+      "minMsPerTick": 0.5900201500000094,
+      "maxMsPerTick": 0.6326645833333411,
+      "putImageDataCalls": 60,
+      "textureVersionBumps": 60,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "ui/coin-collect",
+      "mode": "threejs",
+      "duration": 2.45,
+      "loop": false,
+      "fps": 30,
+      "steps": 74,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.19229504054053265,
+        0.18559854054052954,
+        0.18693187837837016,
+        0.19364302702701566,
+        0.18689020270269524
+      ],
+      "medianMsPerTick": 0.18693187837837016,
+      "minMsPerTick": 0.18559854054052954,
+      "maxMsPerTick": 0.19364302702701566,
+      "putImageDataCalls": 74,
+      "textureVersionBumps": 74,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "pickups/collect-burst",
+      "mode": "threejs",
+      "duration": 1.35,
+      "loop": false,
+      "fps": 30,
+      "steps": 41,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.06592480487806159,
+        0.06752236585364188,
+        0.06319207317072852,
+        0.0598160731707339,
+        0.06034553658537334
+      ],
+      "medianMsPerTick": 0.06319207317072852,
+      "minMsPerTick": 0.0598160731707339,
+      "maxMsPerTick": 0.06752236585364188,
+      "putImageDataCalls": 41,
+      "textureVersionBumps": 41,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "ui/crit-number",
+      "mode": "threejs",
+      "duration": 1.5,
+      "loop": false,
+      "fps": 30,
+      "steps": 45,
+      "reps": 5,
+      "runsMsPerTick": [
+        1.0221925777778071,
+        0.996540755555543,
+        0.9890666666666624,
+        0.9725898000000194,
+        0.9910759333333166
+      ],
+      "medianMsPerTick": 0.9910759333333166,
+      "minMsPerTick": 0.9725898000000194,
+      "maxMsPerTick": 1.0221925777778071,
+      "putImageDataCalls": 45,
+      "textureVersionBumps": 45,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "ui/achievement",
+      "mode": "threejs",
+      "duration": 2.4,
+      "loop": false,
+      "fps": 30,
+      "steps": 72,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.29825173611112,
+        0.2882401666666586,
+        0.29135880555557175,
+        0.293196180555545,
+        0.29433680555555636
+      ],
+      "medianMsPerTick": 0.293196180555545,
+      "minMsPerTick": 0.2882401666666586,
+      "maxMsPerTick": 0.29825173611112,
+      "putImageDataCalls": 72,
+      "textureVersionBumps": 72,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "ui/combo-counter",
+      "mode": "threejs",
+      "duration": 1.45,
+      "loop": false,
+      "fps": 30,
+      "steps": 44,
+      "reps": 5,
+      "runsMsPerTick": [
+        1.263688454545445,
+        1.2555198863636343,
+        1.2410037954545756,
+        1.2352859772727243,
+        1.4750123181818047
+      ],
+      "medianMsPerTick": 1.2555198863636343,
+      "minMsPerTick": 1.2352859772727243,
+      "maxMsPerTick": 1.4750123181818047,
+      "putImageDataCalls": 44,
+      "textureVersionBumps": 44,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "ui/countdown",
+      "mode": "threejs",
+      "duration": 3.1,
+      "loop": false,
+      "fps": 30,
+      "steps": 93,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.7511697956989113,
+        0.7056648709677448,
+        0.7079036666666696,
+        0.707169354838717,
+        0.7047105806451591
+      ],
+      "medianMsPerTick": 0.707169354838717,
+      "minMsPerTick": 0.7047105806451591,
+      "maxMsPerTick": 0.7511697956989113,
+      "putImageDataCalls": 93,
+      "textureVersionBumps": 93,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "transitions/crt-off",
+      "mode": "threejs",
+      "duration": 2,
+      "loop": false,
+      "fps": 30,
+      "steps": 60,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.27493194999997284,
+        0.2757076333333316,
+        0.2715687500000058,
+        0.26807429999998933,
+        0.2761791666666795
+      ],
+      "medianMsPerTick": 0.27493194999997284,
+      "minMsPerTick": 0.26807429999998933,
+      "maxMsPerTick": 0.2761791666666795,
+      "putImageDataCalls": 60,
+      "textureVersionBumps": 60,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "transitions/glitch-wipe",
+      "mode": "threejs",
+      "duration": 1.8,
+      "loop": false,
+      "fps": 30,
+      "steps": 54,
+      "reps": 5,
+      "runsMsPerTick": [
+        0.23934566666668144,
+        0.23796527777775972,
+        0.24359412962961938,
+        0.24615509259257562,
+        0.23731018518517683
+      ],
+      "medianMsPerTick": 0.23934566666668144,
+      "minMsPerTick": 0.23731018518517683,
+      "maxMsPerTick": 0.24615509259257562,
+      "putImageDataCalls": 54,
+      "textureVersionBumps": 54,
+      "verdictRender60": "within-budget"
+    },
+    {
+      "id": "transitions/diamond-wipe",
+      "mode": "threejs",
+      "duration": 2,
+      "loop": false,
+      "fps": 30,
+      "steps": 60,
+      "reps": 5,
+      "runsMsPerTick": [
+        1.3714020833333356,
+        1.3853847166666735,
+        1.370804849999998,
+        1.3825562499999857,
+        1.3922479166666561
+      ],
+      "medianMsPerTick": 1.3825562499999857,
+      "minMsPerTick": 1.370804849999998,
+      "maxMsPerTick": 1.3922479166666561,
+      "putImageDataCalls": 60,
+      "textureVersionBumps": 60,
+      "verdictRender60": "within-budget"
+    }
+  ],
+  "acting": [
+    {
+      "id": "impacts/hit-flash",
+      "loop": false,
+      "duration": 0.5,
+      "stepsRun": 180,
+      "window": "duration+1.0s",
+      "actWindupSec": 0.26,
+      "actRecoverySec": 0.36,
+      "actHits": [
+        {
+          "t": 0,
+          "freeze": 0.07,
+          "shake": 0.14,
+          "amp": 2,
+          "push": 1.2,
+          "freezeFrames120": 8
+        }
+      ],
+      "firstInkStep": 0,
+      "firstInkSec": 0,
+      "lastInkStep": 42,
+      "lastInkSec": 0.35,
+      "firstTransparentAfterInkStep": 43,
+      "firstTransparentAfterInkSec": 0.35833333333333334,
+      "doneStep": 59,
+      "doneSec": 0.49166666666666664
+    },
+    {
+      "id": "spawn/disintegrate",
+      "loop": false,
+      "duration": 3.4,
+      "stepsRun": 528,
+      "window": "duration+1.0s",
+      "actWindupSec": 0.2,
+      "actRecoverySec": 0,
+      "actHits": [],
+      "firstInkStep": 0,
+      "firstInkSec": 0,
+      "lastInkStep": 355,
+      "lastInkSec": 2.9583333333333335,
+      "firstTransparentAfterInkStep": 356,
+      "firstTransparentAfterInkSec": 2.966666666666667,
+      "doneStep": 408,
+      "doneSec": 3.4
+    },
+    {
+      "id": "spawn/poof",
+      "loop": false,
+      "duration": 1.6,
+      "stepsRun": 312,
+      "window": "duration+1.0s",
+      "actWindupSec": null,
+      "actRecoverySec": null,
+      "actHits": [],
+      "firstInkStep": 0,
+      "firstInkSec": 0,
+      "lastInkStep": 172,
+      "lastInkSec": 1.4333333333333333,
+      "firstTransparentAfterInkStep": 173,
+      "firstTransparentAfterInkSec": 1.4416666666666667,
+      "doneStep": 192,
+      "doneSec": 1.6
+    },
+    {
+      "id": "scifi/force-field",
+      "loop": true,
+      "duration": 2.4,
+      "stepsRun": 288,
+      "window": "one-loop-period",
+      "actWindupSec": 0,
+      "actRecoverySec": 0,
+      "actHits": [
+        {
+          "t": 0.42,
+          "freeze": 0.07,
+          "shake": 0.16,
+          "amp": 2,
+          "push": 1.2,
+          "freezeFrames120": 8
+        },
+        {
+          "t": 1.5,
+          "freeze": 0.03,
+          "shake": 0.08,
+          "amp": 1,
+          "push": 1.2,
+          "freezeFrames120": 4
+        }
+      ],
+      "firstInkStep": 0,
+      "firstInkSec": 0,
+      "lastInkStep": 287,
+      "lastInkSec": 2.3916666666666666,
+      "firstTransparentAfterInkStep": null,
+      "firstTransparentAfterInkSec": null,
+      "doneStep": null,
+      "doneSec": null
+    }
+  ]
+}
