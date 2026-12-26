@@ -51,13 +51,22 @@ When cloud save is enabled, the game stores the following in Firebase (Google):
 * **Guest** (no sign-in): an anonymous ID, your Personal Best and when it was last updated (`updatedAt`).
 * **Player** (only if you choose to sign in): additionally your email address and, for Google sign-in, your Google identity (such as name and profile picture) as provided by Google. Email sign-in passwords are handled by Firebase Authentication; the game never stores them.
 
-No other personal data is collected by the game.
+No other personal data is collected by the game. If the site has Firebase App Check turned on, Google reCAPTCHA also checks your browser to block abuse, under Google's [Privacy Policy](https://policies.google.com/privacy) and [Terms](https://policies.google.com/terms).
 
 ### Public Leaderboard
 
-Signing in publishes your Personal Best to the global Leaderboard. Anyone can read an entry, which holds only the Score, when it was last updated and a random ID. It never holds your sign-in ID, email or name. A private record links that random ID to your Profile. Guests are not published.
+Signing in publishes your Personal Best to the global Leaderboard. Email sign-ups are published only after you open the verification link sent to you. Anyone can read an entry, which holds only the Score, when it was last updated and a random ID. It never holds your sign-in ID, email or name. A private record links that random ID to your Profile. Guests are not published.
 
 Scores are sent by your browser and cannot be verified, so they can be spoofed. Treat the Leaderboard as a friendly, hobby-grade ranking.
+
+### Signing out and deleting your account
+
+Both are in Settings once you are signed in.
+
+* **Sign out** makes you a new Guest. Scores on this device stay on the local Leaderboard but are not saved to the new Guest.
+* **Delete account** asks you to confirm with your password or Google sign-in, then removes your account, Profile and public Leaderboard entry. Scores on this device stay. One record remains: your deleted sign-in ID and the deletion time, readable by no player, so that an old session cannot bring the data back.
+
+If deletion stops half way, press **Delete account** again. A Guest record holds no email or name and cannot be deleted from the game.
 
 ## Authors
 

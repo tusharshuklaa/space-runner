@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';
+    script-src 'self' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
+    connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/;
+    frame-src https://space-runner-6017e.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/;
+    object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
   <title>Space Runner</title>
   <meta name='referrer' content='strict-origin'></meta>
@@ -81,7 +86,9 @@
             <p class="profileChip" id="profileChip"></p>
             <p class="profileBest" id="profileBest"></p>
             <div class="signInOptions" id="signInOptions">
-              <p>Sign in to keep your Personal Best. New here? Signing in creates your Player.</p>
+              <p>Sign in to keep your Personal Best. New here? Signing in creates your Player, with a password of 8 characters or more.</p>
+              <p>Your best Score then shows on the public Leaderboard (email sign-ups: once verified), without your name or email.
+                <a class="textLink" href="https://github.com/tusharshuklaa/space-runner#privacy" target="_blank" rel="noopener">Privacy</a></p>
               <button type="button" class="spaceBtn btn-mini" id="googleSignIn" disabled>Sign in with Google</button>
               <form class="emailSignIn" id="emailSignIn">
                 <label for="signInEmail">Email</label>
@@ -89,6 +96,25 @@
                 <label for="signInPassword">Password</label>
                 <input id="signInPassword" type="password" autocomplete="current-password" minlength="6" required>
                 <button type="submit" class="spaceBtn btn-mini" id="emailSubmit" disabled>Sign in with email</button>
+                <button type="button" class="textLink" id="forgotPassword" disabled>Forgot password?</button>
+              </form>
+            </div>
+            <div class="signInOptions hidden" id="playerOptions">
+              <div class="verifyEmail hidden" id="verifyEmail">
+                <p>Your Score is not public yet. Open the link emailed to you to verify your address.</p>
+                <button type="button" class="spaceBtn btn-mini" id="checkVerified" disabled>I have verified</button>
+                <button type="button" class="spaceBtn btn-mini" id="resendVerification" disabled>Resend email</button>
+              </div>
+              <button type="button" class="spaceBtn btn-mini" id="signOut" disabled>Sign out</button>
+              <button type="button" class="textLink" id="deleteAccount" disabled>Delete account</button>
+              <form class="emailSignIn hidden" id="deleteForm" aria-labelledby="deleteWarning">
+                <p id="deleteWarning">Delete your account, Profile and public Score for good? Scores on this device stay.</p>
+                <div class="emailSignIn" id="deletePasswordField">
+                  <label for="deletePassword">Password</label>
+                  <input id="deletePassword" type="password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="spaceBtn btn-mini" id="confirmDelete" disabled>Delete for good</button>
+                <button type="button" class="textLink" id="cancelDelete">Cancel</button>
               </form>
             </div>
             <p class="profileStatus" id="profileStatus" role="status"></p>

@@ -20,12 +20,21 @@ Stays on Spark: never add a billing account.
 
 Empty config = game runs local-only and loads no Firebase code.
 
+## Harden the project (console, free)
+
+- **Redeploy rules** after any change to `firestore.rules` (step 5), before publishing the matching build. Entries published earlier by unverified emails stay; delete them in the console if unwanted.
+- **API key**: [Google Cloud console](https://console.cloud.google.com/apis/credentials) → the Firebase browser key → Application restrictions → Websites: `https://tusharshuklaa.github.io/*`, `https://<project-id>.firebaseapp.com/*` (authDomain: Google popup, verification and reset pages), `http://localhost:3000/*`. Then check Google sign-in and a reset link.
+- **Password policy**: Authentication → Settings → Password policy → minimum 8, enforcement **Require**. Leave "force upgrade on sign-in" off so older passwords still work.
+- **Email enumeration protection**: Authentication → Settings → User actions → turn on.
+- **App Check** (optional): create a reCAPTCHA **v3** key for `tusharshuklaa.github.io`; App Check → register the web app with its secret key; put the site key in `appCheckSiteKey` and rebuild. Watch the metrics, then **Enforce** for Cloud Firestore. Empty key = off; emulators never use it. Running the real project from `localhost` then needs a debug token.
+- **Shared origin**: every page under `tusharshuklaa.github.io` shares this origin, so any of them can read this game's local Scores and sign-in tokens. Host only trusted code there, or give the game its own domain.
+
 ## Emulators (local, free)
 
 Needs Node 22+ and Java 25+ on `PATH`.
 
 - Tests: `bun run test:emulator` (ports 8080 and 9099 must be free). Plain `bun test` skips emulator tests.
-- Play against emulators: set the config to `apiKey: "demo-key"`, `authDomain: "demo-space-runner.firebaseapp.com"`, `projectId: "demo-space-runner"`, `appId: "demo-app"` (do not commit), then run:
+- Play against emulators: set the config to `apiKey: "demo-key"`, `authDomain: "demo-space-runner.firebaseapp.com"`, `projectId: "demo-space-runner"`, `appId: "demo-app"`, `appCheckSiteKey: ""` (do not commit), then run the commands below. Use `bun run dev`: it drops the Content-Security-Policy, which blocks local emulators on the built page. Verification and reset links appear in the emulator terminal.
 
   ```sh
   npx -y firebase-tools@16.0.1 emulators:start --only auth,firestore --project demo-space-runner

@@ -1,9 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { deleteApp, type FirebaseApp } from "firebase/app";
+import { GoogleAuthProvider, linkWithCredential } from "firebase/auth";
 import { collection, type Firestore, getDocs } from "firebase/firestore";
 import { doc, getDoc } from "firebase/firestore/lite";
 import connectCloud from "../connect-cloud";
+import upgradeGuest from "../upgrade-guest";
+import sentEmails from "./sent-emails";
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 const config = {
@@ -47,7 +50,13 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     const cloud = openBrowser();
     await cloud.savePersonalBest(best);
     await cloud.upgradeWithEmail(email, "hunter22", best);
+    await verify(email);
+    await cloud.savePersonalBest(0);
     return { cloud, email };
+  };
+  const verify = async (email: string) => {
+    const [sent] = await sentEmails(email);
+    await fetch(sent.oobLink);
   };
 
   beforeAll(async () => {
@@ -80,6 +89,73 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     expect(id).not.toBe(cloud.auth.currentUser?.uid);
     expect(Object.keys(entry ?? {}).sort()).toEqual(["score", "updatedAt"]);
     expect(entry?.score).toBe(70);
+  });
+
+  test("an unverified Player is published only once their email is verified", async () => {
+    const email = `${unique()}@example.com`;
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(70);
+
+    expect(await cloud.upgradeWithEmail(email, "hunter22", 70)).toBe(70);
+    expect(await publicId(cloud)).toBeUndefined();
+
+    await verify(email);
+    await cloud.savePersonalBest(0);
+
+    expect((await leaderboard()).get(await publicId(cloud))?.score).toBe(70);
+  });
+
+  test("an email verified in an earlier session publishes with a stale token", async () => {
+    const email = `${unique()}@example.com`;
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(70);
+    await cloud.upgradeWithEmail(email, "hunter22", 70);
+    await verify(email);
+    // As on a later visit: the user record knows, the cached token does not.
+    await cloud.auth.currentUser?.reload();
+
+    await cloud.savePersonalBest(0);
+
+    expect((await leaderboard()).get(await publicId(cloud))?.score).toBe(70);
+  });
+
+  test("sign-up sends one verification email and it can be sent again", async () => {
+    const email = `${unique()}@example.com`;
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(0);
+
+    await cloud.upgradeWithEmail(email, "hunter22", 0);
+    expect((await sentEmails(email)).map((sent) => sent.requestType)).toEqual(["VERIFY_EMAIL"]);
+
+    await cloud.resendVerification();
+    expect(await sentEmails(email)).toHaveLength(2);
+
+    // Signing in again elsewhere sends nothing.
+    const other = openBrowser();
+    await other.savePersonalBest(0);
+    await other.upgradeWithEmail(email, "hunter22", 0);
+    expect(await sentEmails(email)).toHaveLength(2);
+  });
+
+  test("a Guest who links Google is published without a verification email", async () => {
+    const email = `${unique()}@example.com`;
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(70);
+    const credential = GoogleAuthProvider.credential(
+      JSON.stringify({ sub: unique(), email, email_verified: true }),
+    );
+
+    await upgradeGuest(
+      cloud.auth,
+      cloud.db,
+      (guest) => linkWithCredential(guest, credential),
+      () => credential,
+      70,
+      10_000,
+    );
+
+    expect((await leaderboard()).get(await publicId(cloud))?.score).toBe(70);
+    expect(await sentEmails(email)).toEqual([]);
   });
 
   test("a Guest is never published", async () => {

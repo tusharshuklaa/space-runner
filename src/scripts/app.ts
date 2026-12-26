@@ -56,9 +56,10 @@ const init = () => {
 };
 
 // Never awaited: the game must not wait for the network.
-const syncCloudBest = () =>
+// The Run's Score is passed too: it can be below the local board, which may hold another Player's.
+const syncCloudBest = (score: number) =>
   loadCloud()
-    .then((cloud) => cloud?.savePersonalBest(readLocalBest()))
+    .then((cloud) => cloud?.savePersonalBest(Math.max(score, readLocalBest())))
     .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
 
 const toggleSettings = (e: MouseEvent) => {
@@ -172,7 +173,7 @@ const gameOver = () => {
   }
 
   scoreSystem.save(obsts.score);
-  showGlobalLeaderboard(syncCloudBest());
+  showGlobalLeaderboard(syncCloudBest(obsts.score));
   showGameOverInfo();
   lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");

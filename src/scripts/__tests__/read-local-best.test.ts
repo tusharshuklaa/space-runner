@@ -14,6 +14,17 @@ describe("readLocalBest", () => {
     expect(readLocalBest()).toBe(120);
   });
 
+  test("skips Scores made before the last Player left this device", () => {
+    Object.assign(globalThis, {
+      localStorage: {
+        getItem: (key: string) =>
+          key === "tsSRLB" ? '[{"100":900},{"200":800},{"300":40}]' : "200",
+      },
+    });
+
+    expect(readLocalBest()).toBe(40);
+  });
+
   test("returns 0 when there is no usable local data", () => {
     for (const raw of [null, "not json", "{}", "null", "[]", "[null]"]) {
       storeLeaderboard(raw);

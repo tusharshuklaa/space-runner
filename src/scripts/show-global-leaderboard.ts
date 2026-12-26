@@ -1,6 +1,7 @@
 import { firebaseConfig } from "./firebase-config";
 import loadCloud from "./load-cloud";
 import { $ } from "./util";
+import withTimeout from "./with-timeout";
 
 type FetchScores = () => Promise<{ score: number }[]>;
 
@@ -26,13 +27,9 @@ export default async function showGlobalLeaderboard(
   list.replaceChildren();
   status.textContent = "Loading...";
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("Timed out")), timeoutMs);
-    });
     // The write can fail after storing the best, so read either way.
-    const scores = await Promise.race([saved.catch(() => {}).then(fetchScores), timeout]);
+    const scores = await withTimeout(saved.catch(() => {}).then(fetchScores), timeoutMs);
     if (run !== latest) return;
 
     list.replaceChildren(
@@ -47,7 +44,5 @@ export default async function showGlobalLeaderboard(
     if (run !== latest) return;
     console.warn("Global Leaderboard unavailable.", error);
     status.textContent = "Global scores unavailable.";
-  } finally {
-    clearTimeout(timer);
   }
 }

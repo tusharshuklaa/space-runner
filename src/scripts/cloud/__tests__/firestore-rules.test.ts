@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import {
   assertFails,
   assertSucceeds,
@@ -105,9 +105,12 @@ describe.skipIf(!emulated)("firestore rules", () => {
     const SPARE = "B".repeat(20);
     const THEIRS = "C".repeat(20);
 
-    const asPlayer = (uid = "player-a") =>
+    const asPlayer = (uid = "player-a", verified = true) =>
       env
-        .authenticatedContext(uid, { firebase: { sign_in_provider: "password" } })
+        .authenticatedContext(uid, {
+          email_verified: verified,
+          firebase: { sign_in_provider: "password" },
+        })
         .firestore() as unknown as Firestore;
     const signedOut = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
     const entry = (db: Firestore, id = MINE) => doc(db, "leaderboard", id);
@@ -170,6 +173,140 @@ describe.skipIf(!emulated)("firestore rules", () => {
       await assertFails(deleteDoc(owner(db, THEIRS)));
       await assertFails(getDoc(owner(db, THEIRS)));
       await assertFails(getDocs(collection(db, "publicIds")));
+    });
+
+    test("a Player with an unverified email saves privately but cannot publish", async () => {
+      const unverified = asPlayer("player-a", false);
+
+      await assertSucceeds(setDoc(profile(unverified, "player-a"), best(60)));
+      await assertFails(claim(unverified));
+      await assertFails(setDoc(owner(unverified), { uid: "player-a" }));
+
+      // Published while verified: the token losing the claim stops further raises.
+      await assertSucceeds(claim(asPlayer()));
+      await assertFails(
+        writeBatch(unverified)
+          .set(profile(unverified, "player-a"), best(90), { merge: true })
+          .set(entry(unverified), score(90))
+          .commit(),
+      );
+    });
+
+    describe("account deletion", () => {
+      const mark = (db: Firestore, uid = "player-a") => doc(db, "deletedPlayers", uid);
+      const marked = () => ({ deletedAt: serverTimestamp() });
+      const erase = (db: Firestore, id = MINE, uid = "player-a") =>
+        writeBatch(db)
+          .delete(entry(db, id))
+          .delete(owner(db, id))
+          .delete(profile(db, uid))
+          .set(mark(db, uid), marked())
+          .commit();
+
+      beforeEach(async () => {
+        await assertSucceeds(claim(asPlayer()));
+      });
+
+      test("the owner removes entry, ID record and Profile together, verified or not", async () => {
+        const db = asPlayer("player-a", false);
+
+        await assertSucceeds(erase(db));
+        // Again, as a retry after a failed account removal does.
+        await assertSucceeds(setDoc(mark(db), marked()));
+        await env.withSecurityRulesDisabled(async (context) => {
+          const stored = context.firestore() as unknown as Firestore;
+          for (const ref of [entry(stored), owner(stored), profile(stored, "player-a")]) {
+            expect((await getDoc(ref)).exists()).toBe(false);
+          }
+        });
+      });
+
+      test("a Player without a public ID deletes just the Profile", async () => {
+        const db = asPlayer("player-c");
+        await assertSucceeds(setDoc(profile(db, "player-c"), best(10)));
+
+        await assertSucceeds(
+          writeBatch(db)
+            .delete(profile(db, "player-c"))
+            .set(mark(db, "player-c"), marked())
+            .commit(),
+        );
+      });
+
+      test("no part can be deleted on its own, so there is never a second entry", async () => {
+        const db = asPlayer();
+        const batch = () => writeBatch(db);
+
+        await assertFails(deleteDoc(entry(db)));
+        await assertFails(deleteDoc(owner(db)));
+        await assertFails(deleteDoc(profile(db, "player-a")));
+        await assertFails(setDoc(mark(db), marked()));
+        await assertFails(batch().delete(profile(db, "player-a")).set(mark(db), marked()).commit());
+        await assertFails(
+          batch()
+            .delete(profile(db, "player-a"))
+            .delete(owner(db))
+            .set(mark(db), marked())
+            .commit(),
+        );
+        await assertFails(
+          batch()
+            .delete(profile(db, "player-a"))
+            .delete(entry(db))
+            .set(mark(db), marked())
+            .commit(),
+        );
+        await assertFails(batch().delete(entry(db)).delete(owner(db)).commit());
+        await assertFails(
+          batch().delete(entry(db)).delete(owner(db)).delete(profile(db, "player-a")).commit(),
+        );
+      });
+
+      test("nothing can be written again once the account is deleted", async () => {
+        const db = asPlayer();
+        await assertSucceeds(erase(db));
+
+        await assertFails(setDoc(profile(db, "player-a"), best(90)));
+        await assertFails(claim(db));
+        await assertFails(claim(db, SPARE));
+        await assertFails(setDoc(entry(db), score(60)));
+        await assertFails(deleteDoc(mark(db)));
+        await assertFails(getDoc(mark(db)));
+      });
+
+      test("nobody else can delete or block a Player", async () => {
+        const stranger = asPlayer("player-b");
+
+        for (const db of [stranger, asGuest("player-a"), signedOut()]) {
+          await assertFails(erase(db));
+          await assertFails(setDoc(mark(db), marked()));
+          await assertFails(deleteDoc(entry(db)));
+        }
+        // The stranger's own deletion cannot carry someone else's records along.
+        await assertFails(
+          writeBatch(stranger)
+            .delete(entry(stranger, THEIRS))
+            .delete(owner(stranger, THEIRS))
+            .delete(profile(stranger, "player-b"))
+            .delete(entry(stranger))
+            .set(mark(stranger, "player-b"), marked())
+            .commit(),
+        );
+        await assertFails(
+          writeBatch(stranger)
+            .delete(owner(stranger))
+            .set(mark(stranger, "player-b"), marked())
+            .commit(),
+        );
+      });
+
+      test("a mark holds nothing but its time", async () => {
+        const db = asPlayer("player-c");
+
+        await assertFails(setDoc(mark(db, "player-c"), {}));
+        await assertFails(setDoc(mark(db, "player-c"), { deletedAt: new Date(0) }));
+        await assertFails(setDoc(mark(db, "player-c"), { ...marked(), email: "a@example.com" }));
+      });
     });
 
     test("a Player cannot hold a second public ID or drop the first", async () => {

@@ -1,7 +1,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { deleteApp, type FirebaseApp } from "firebase/app";
-import { GoogleAuthProvider, linkWithCredential, signInWithEmailAndPassword } from "firebase/auth";
-import { terminate } from "firebase/firestore/lite";
+import {
+  createUserWithEmailAndPassword,
+  GoogleAuthProvider,
+  linkWithCredential,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+} from "firebase/auth";
+import { connectFirestoreEmulator, terminate } from "firebase/firestore/lite";
 import connectCloud from "../connect-cloud";
 import upgradeGuest from "../upgrade-guest";
 
@@ -15,6 +21,7 @@ const config = {
 
 describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
   const apps: FirebaseApp[] = [];
+  const servers: ReturnType<typeof Bun.serve>[] = [];
   const storage = new Map<string, string>();
   let count = 0;
 
@@ -56,10 +63,12 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
       (guest) => linkWithCredential(guest, credential),
       () => credential,
       localBest,
+      10_000,
     );
   };
 
   afterAll(async () => {
+    for (const server of servers) server.stop(true);
     await Promise.all(apps.map(deleteApp));
   });
 
@@ -74,6 +83,69 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     expect(cloud.auth.currentUser?.uid).toBe(uid);
     expect(cloud.auth.currentUser?.isAnonymous).toBe(false);
     expect(await cloud.savePersonalBest(0)).toBe(60);
+  });
+
+  test("a password under 8 characters creates no Player", async () => {
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(60);
+    const uid = cloud.auth.currentUser?.uid;
+
+    await expect(cloud.upgradeWithEmail(`${unique()}@example.com`, "seven77", 60)).rejects.toThrow(
+      "auth/",
+    );
+
+    expect(cloud.auth.currentUser?.uid).toBe(uid);
+    expect(cloud.auth.currentUser?.isAnonymous).toBe(true);
+    expect(await cloud.savePersonalBest(0)).toBe(60);
+  });
+
+  test("an existing Player with a shorter password can still sign in", async () => {
+    const email = `${unique()}@example.com`;
+    const owner = openBrowser();
+    await createUserWithEmailAndPassword(owner.auth, email, "six666");
+    await owner.savePersonalBest(80);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(0);
+
+    expect(await cloud.upgradeWithEmail(email, "six666", 0)).toBe(80);
+    expect(cloud.auth.currentUser?.uid).toBe(owner.auth.currentUser?.uid);
+  });
+
+  // A Firestore that accepts requests and never answers them.
+  const openHungBrowser = () => {
+    const silent = Bun.serve({ port: 0, fetch: () => new Promise<Response>(() => {}) });
+    servers.push(silent);
+    const cloud = connectCloud(config, `upgrade-${unique()}`, 200);
+    apps.push(cloud.auth.app);
+    connectFirestoreEmulator(cloud.db, "127.0.0.1", silent.port!);
+    return cloud;
+  };
+
+  test("a hung cloud ends signing in to a Player, keeping the Guest and pending best", async () => {
+    const player = await existingPlayer(50);
+    const cloud = openHungBrowser();
+    await signInAnonymously(cloud.auth);
+    storage.set("tsSRPB", "130");
+
+    await expect(cloud.upgradeWithEmail(player.email, "hunter22", 90)).rejects.toMatchObject({
+      code: "cloud/timeout",
+    });
+
+    expect(cloud.auth.currentUser?.isAnonymous).toBe(true);
+    expect(storage.get("tsSRPB")).toBe("130");
+  });
+
+  test("a hung cloud ends the save after creating a Player", async () => {
+    const cloud = openHungBrowser();
+    await signInAnonymously(cloud.auth);
+    storage.set("tsSRPB", "130");
+
+    await expect(
+      cloud.upgradeWithEmail(`${unique()}@example.com`, "hunter22", 90),
+    ).rejects.toMatchObject({ code: "cloud/timeout" });
+
+    expect(cloud.auth.currentUser?.isAnonymous).toBe(false);
+    expect(storage.get("tsSRPB")).toBe("130");
   });
 
   test("linking Google keeps the UID and raises the cloud Personal Best", async () => {

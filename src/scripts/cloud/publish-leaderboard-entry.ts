@@ -6,11 +6,13 @@ import {
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore/lite";
+import hasVerifiedEmail from "./has-verified-email";
 import retryIfDenied from "./retry-if-denied";
 
-// Publishes the stored Personal Best under the Player's public ID. Guests are never published.
+// Publishes the stored Personal Best under the Player's public ID. Guests and unverified emails are
+// never published.
 export default async function publishLeaderboardEntry(db: Firestore, user: User): Promise<void> {
-  if (user.isAnonymous) return;
+  if (user.isAnonymous || !(await hasVerifiedEmail(user))) return;
   const profile = doc(db, "players", user.uid);
 
   return retryIfDenied(() =>

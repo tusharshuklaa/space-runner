@@ -11,7 +11,9 @@ describe("signInErrorMessage", () => {
       ["auth/account-exists-with-different-credential", "method you used before"],
       ["auth/popup-closed-by-user", "cancelled"],
       ["auth/popup-blocked", "Allow popups"],
-      ["auth/weak-password", "6 characters"],
+      ["auth/weak-password", "8 characters"],
+      ["auth/user-not-found", "Wrong email or password"],
+      ["cloud/timeout", "not answering"],
       ["auth/network-request-failed", "No connection"],
       ["auth/something-new", "Sign-in failed"],
     ]) {

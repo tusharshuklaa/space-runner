@@ -1,4 +1,5 @@
 import type connectCloud from "./cloud/connect-cloud";
+import deleteErrorMessage from "./delete-error-message";
 import { firebaseConfig } from "./firebase-config";
 import loadCloud from "./load-cloud";
 import readLocalBest from "./read-local-best";
@@ -26,6 +27,28 @@ export default async function showProfilePanel(
   const hint = $("#signInHint") as HTMLElement;
   const modal = $("#settingsModal") as HTMLElement;
   const toggle = $("#toggleSettings") as HTMLElement;
+  const forgot = $("#forgotPassword") as HTMLButtonElement;
+  const playerOptions = $("#playerOptions") as HTMLElement;
+  const verifyNotice = $("#verifyEmail") as HTMLElement;
+  const checkVerified = $("#checkVerified") as HTMLButtonElement;
+  const resend = $("#resendVerification") as HTMLButtonElement;
+  const signOut = $("#signOut") as HTMLButtonElement;
+  const askDelete = $("#deleteAccount") as HTMLButtonElement;
+  const deleteForm = $("#deleteForm") as HTMLFormElement;
+  const deletePasswordField = $("#deletePasswordField") as HTMLElement;
+  const deletePassword = $("#deletePassword") as HTMLInputElement;
+  const confirmDelete = $("#confirmDelete") as HTMLButtonElement;
+  const cancelDelete = $("#cancelDelete") as HTMLButtonElement;
+  const needUser = [
+    google,
+    submit,
+    forgot,
+    checkVerified,
+    resend,
+    signOut,
+    askDelete,
+    confirmDelete,
+  ];
   let cloud: Cloud | undefined;
   let personalBest: number | undefined;
   let busy = false;
@@ -39,6 +62,12 @@ export default async function showProfilePanel(
     return `Player: ${user.email ?? user.providerData[0]?.email ?? "signed in"}`;
   };
 
+  const closeDelete = () => {
+    deleteForm.classList.add("hidden");
+    askDelete.classList.remove("hidden");
+    deleteForm.reset();
+  };
+
   const render = () => {
     const user = cloud?.auth.currentUser;
     const isPlayer = user?.isAnonymous === false;
@@ -46,15 +75,20 @@ export default async function showProfilePanel(
     chip.textContent = describeUser(user);
     best.textContent = isPlayer ? `Personal Best: ${personalBest ?? "-"}` : "";
     options.classList.toggle("hidden", isPlayer);
-    google.disabled = submit.disabled = busy || !user;
+    playerOptions.classList.toggle("hidden", !isPlayer);
+    verifyNotice.classList.toggle("hidden", !isPlayer || user.emailVerified);
+    for (const button of needUser) button.disabled = busy || !user;
     if (isPlayer) hint.classList.add("hidden");
+    else closeDelete();
   };
 
-  const sync = async () => {
-    if (busy) return;
+  // Shows `done` once the cloud has answered; false when it did not.
+  const sync = async (done = "") => {
+    if (busy) return false;
     const run = ++latest;
     offline = false;
     render();
+    let synced = false;
     try {
       if (!cloud) {
         const connected = (await load())!;
@@ -65,47 +99,105 @@ export default async function showProfilePanel(
       }
       // Signs in a Guest if there is none, and returns the stored Personal Best.
       const stored = await cloud.savePersonalBest(readLocalBest());
-      if (run !== latest) return;
+      if (run !== latest) return false;
       personalBest = stored;
-      status.textContent = "";
+      status.textContent = done;
+      synced = true;
     } catch (error) {
-      if (run !== latest) return;
+      if (run !== latest) return false;
       console.warn("Cloud sync failed; scores stay on this device.", error);
       offline = true;
-      status.textContent = "Cannot reach the cloud. Reopen Settings to try again.";
+      // The rules refuse every save from an account whose data was deleted.
+      const refused =
+        (error as { code?: string }).code === "permission-denied" &&
+        cloud?.auth.currentUser?.isAnonymous === false;
+      status.textContent = refused
+        ? "The cloud refused to save. If you were deleting this account, press Delete account."
+        : "Cannot reach the cloud. Reopen Settings to try again.";
     }
     render();
+    return synced;
   };
 
-  const upgrade = async (trigger: HTMLButtonElement, signIn: () => Promise<number>) => {
+  // Signing in, verifying and deleting all change what a board already on screen should show.
+  const refreshBoard = () => {
+    if (!($("#globalBoard") as HTMLElement).classList.contains("hidden")) {
+      showGlobalLeaderboard(Promise.resolve());
+    }
+  };
+
+  // One account action with the buttons off. `action` must start any popup before it awaits.
+  const act = async (
+    trigger: HTMLButtonElement,
+    working: string,
+    action: () => Promise<string>,
+    explain: (error: unknown) => string,
+  ) => {
     busy = true;
     latest++;
     offline = false;
-    personalBest = undefined;
-    status.textContent = "Signing in...";
-    let failed = false;
+    status.textContent = working;
+    let message = "";
+    let done = false;
     try {
-      // Called before any await, so the popup opens from the click.
-      const pending = signIn();
+      const pending = action();
       render();
-      personalBest = await pending;
-      status.textContent = "Signed in.";
-      form.reset();
+      message = await pending;
+      done = true;
     } catch (error) {
-      console.warn("Sign-in did not complete.", error);
-      failed = cloud?.auth.currentUser?.isAnonymous !== false;
-      status.textContent = failed
-        ? signInErrorMessage(error)
-        : "Signed in. Your Personal Best will sync after your next Run.";
+      console.warn("Account action did not complete.", error);
+      message = explain(error);
     }
     busy = false;
+    status.textContent = message;
     render();
-    // Signing in publishes the Personal Best; refresh a board that is already on screen.
-    if (!failed && !($("#globalBoard") as HTMLElement).classList.contains("hidden")) {
-      showGlobalLeaderboard(Promise.resolve());
-    }
-    if (failed) trigger.focus();
+    if (!done) trigger.focus();
     status.scrollIntoView({ block: "nearest" });
+    return done;
+  };
+
+  const upgrade = async (trigger: HTMLButtonElement, signIn: () => Promise<number>) => {
+    personalBest = undefined;
+    await act(
+      trigger,
+      "Signing in...",
+      async () => {
+        personalBest = await signIn();
+        form.reset();
+        return cloud!.auth.currentUser?.emailVerified
+          ? "Signed in."
+          : "Signed in. Verify your email to make your Score public.";
+      },
+      (error) =>
+        cloud?.auth.currentUser?.isAnonymous === false
+          ? "Signed in. Your Personal Best will sync after your next Run."
+          : signInErrorMessage(error),
+    );
+    if (cloud?.auth.currentUser?.isAnonymous === false) refreshBoard();
+  };
+
+  // Leaving a Player, by signing out or deleting, starts a fresh Guest.
+  const leave = async (
+    trigger: HTMLButtonElement,
+    working: string,
+    action: () => Promise<void>,
+    left: string,
+    explain: (error: unknown) => string,
+  ) => {
+    const done = await act(
+      trigger,
+      working,
+      async () => {
+        await action();
+        personalBest = undefined;
+        form.reset();
+        return left;
+      },
+      explain,
+    );
+    if (!done) return;
+    refreshBoard();
+    await sync(left);
   };
 
   // Sign-in buttons stay disabled until `cloud` has a user.
@@ -115,6 +207,75 @@ export default async function showProfilePanel(
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     upgrade(submit, () => cloud!.upgradeWithEmail(email.value, password.value, readLocalBest()));
+  });
+
+  forgot.addEventListener("click", () => {
+    if (!email.reportValidity()) return;
+    act(
+      forgot,
+      "Sending...",
+      async () => {
+        await cloud!.requestPasswordReset(email.value);
+        return "If that email has a password account, a reset link is on its way.";
+      },
+      () => "Could not send the reset email. Try again later.",
+    );
+  });
+  resend.addEventListener("click", () => {
+    act(
+      resend,
+      "Sending...",
+      async () => {
+        await cloud!.resendVerification();
+        return "Verification email sent. Check your inbox.";
+      },
+      () => "Could not send the email. Wait a while and try again.",
+    );
+  });
+  checkVerified.addEventListener("click", async () => {
+    status.textContent = "Checking...";
+    if (!(await sync())) return;
+    if (!cloud!.auth.currentUser?.emailVerified) {
+      status.textContent = "Not verified yet. Open the link in the email, then check again.";
+      return;
+    }
+    status.textContent = "Email verified. Your best Score is public from now on.";
+    refreshBoard();
+  });
+
+  signOut.addEventListener("click", () => {
+    leave(
+      signOut,
+      "Signing out...",
+      () => cloud!.signOutPlayer(),
+      "Signed out. You are a Guest now.",
+      () => "Could not sign out. Try again.",
+    );
+  });
+
+  askDelete.addEventListener("click", () => {
+    const hasPassword = cloud!.auth.currentUser!.providerData.some(
+      (provider) => provider.providerId === "password",
+    );
+    deletePasswordField.classList.toggle("hidden", !hasPassword);
+    deletePassword.required = hasPassword;
+    askDelete.classList.add("hidden");
+    deleteForm.classList.remove("hidden");
+    (hasPassword ? deletePassword : confirmDelete).focus();
+  });
+  cancelDelete.addEventListener("click", () => {
+    closeDelete();
+    askDelete.focus();
+  });
+  deleteForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    leave(
+      confirmDelete,
+      "Deleting...",
+      () => cloud!.deletePlayer(deletePassword.value),
+      "Your account and data are deleted. You are a Guest now.",
+      deleteErrorMessage,
+    );
   });
 
   // Capture runs before app.ts stops the event, while the modal is still closed.
@@ -140,5 +301,5 @@ export default async function showProfilePanel(
 
   // Shown before the cloud loads, so nothing in Settings moves later.
   ($("#profile") as HTMLElement).classList.remove("hidden");
-  return sync();
+  await sync();
 }

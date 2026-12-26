@@ -16,3 +16,7 @@
 
 Public `leaderboard/{publicId}` entry per Player with random ID claimed through `publicIds/`; rules allow only rising, plausible Scores.
 Commits: 01d04f1 (merge 026af13); review fixes e4cadf3, 601b121 (merge 0641238).
+
+## Comments
+
+2026-12-26: Publishing now needs `email_verified` (rules and client). Google Players already have it; email Players open the emailed link, so "upgraded Players can publish" means verified ones. Deleting an account removes the Profile, public ID and entry in one transaction.

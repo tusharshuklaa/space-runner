@@ -1,5 +1,6 @@
 import { type Auth, type AuthCredential, signInWithCredential, type User } from "firebase/auth";
 import type { Firestore } from "firebase/firestore/lite";
+import withTimeout from "../with-timeout";
 import pendingBest from "./pending-best";
 import savePersonalBest from "./save-personal-best";
 
@@ -12,9 +13,12 @@ export default async function upgradeGuest(
   link: (guest: User) => Promise<unknown>,
   credentialForExistingPlayer: (error: unknown) => AuthCredential | null,
   localBest: number,
+  timeoutMs: number,
 ): Promise<number> {
   const user = auth.currentUser;
   if (!user) throw new Error("No Guest to upgrade yet.");
+  // A hung Firestore must not leave the sign-in waiting for ever.
+  const save = () => withTimeout(savePersonalBest(auth, db, localBest), timeoutMs);
 
   // A Player who signs in again only merges.
   if (user.isAnonymous) {
@@ -28,9 +32,9 @@ export default async function upgradeGuest(
       if (!credential) throw error;
 
       // The rules hide the Guest's Profile after the switch, so hold its best on this device.
-      pendingBest.keep(await savePersonalBest(auth, db, localBest));
+      pendingBest.keep(await save());
       await signInWithCredential(auth, credential);
     }
   }
-  return savePersonalBest(auth, db, localBest);
+  return save();
 }
