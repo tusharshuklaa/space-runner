@@ -1,15 +1,56 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Private Profile. Anything not matched here is denied.
+    // Anything not matched here is denied.
+    function isPlayer() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // The caller's Profile as it will be once this write lands.
+    function profileAfter() {
+      return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data;
+    }
+
+    // Private Profile.
     match /players/{uid} {
+      // A public ID is set once, by a Player, and only to an ID recorded as theirs.
+      function publicIdAllowed() {
+        return resource != null && 'publicId' in resource.data
+          ? request.resource.data.get('publicId', null) == resource.data.publicId
+          : !('publicId' in request.resource.data) || (isPlayer()
+            && request.resource.data.publicId is string
+            && request.resource.data.publicId.matches('[A-Za-z0-9]{20}')
+            && getAfter(/databases/$(database)/documents/publicIds/$(request.resource.data.publicId)).data.uid == uid);
+      }
+
       allow get: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['personalBest', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['personalBest', 'updatedAt', 'publicId'])
         && request.resource.data.personalBest is int
         && request.resource.data.personalBest > 0
         && request.resource.data.personalBest <= 100000
         && (resource == null || request.resource.data.personalBest >= resource.data.personalBest)
+        && request.resource.data.updatedAt == request.time
+        && publicIdAllowed();
+    }
+
+    // Permanent, unreadable owner of each public ID. One per Player: it must match their Profile.
+    match /publicIds/{publicId} {
+      allow create: if isPlayer()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && profileAfter().publicId == publicId;
+    }
+
+    // Public board: a Score and its time, nothing that identifies the Player.
+    match /leaderboard/{publicId} {
+      allow read: if true;
+      allow create, update: if isPlayer()
+        && profileAfter().publicId == publicId
+        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
+        && request.resource.data.score is int
+        && request.resource.data.score == profileAfter().personalBest
+        && (resource == null || request.resource.data.score > resource.data.score)
         && request.resource.data.updatedAt == request.time;
     }
   }

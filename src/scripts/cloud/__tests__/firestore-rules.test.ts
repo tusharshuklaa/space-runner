@@ -14,11 +14,12 @@ import {
   getDocs,
   serverTimestamp,
   setDoc,
+  writeBatch,
 } from "firebase/firestore";
 
 const emulated = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 
-describe.skipIf(!emulated)("firestore rules: private Profile", () => {
+describe.skipIf(!emulated)("firestore rules", () => {
   let env: RulesTestEnvironment;
 
   const asGuest = (uid: string) =>
@@ -95,5 +96,149 @@ describe.skipIf(!emulated)("firestore rules: private Profile", () => {
     ]) {
       await assertFails(setDoc(profile(db), data));
     }
+  });
+
+  describe("public Leaderboard", () => {
+    const MINE = "A".repeat(20);
+    const SPARE = "B".repeat(20);
+    const THEIRS = "C".repeat(20);
+
+    const asPlayer = (uid = "player-a") =>
+      env
+        .authenticatedContext(uid, { firebase: { sign_in_provider: "password" } })
+        .firestore() as unknown as Firestore;
+    const signedOut = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
+    const entry = (db: Firestore, id = MINE) => doc(db, "leaderboard", id);
+    const owner = (db: Firestore, id = MINE) => doc(db, "publicIds", id);
+    const score = (value: unknown) => ({ score: value, updatedAt: serverTimestamp() });
+
+    // The three writes a first publish makes.
+    const claim = (db: Firestore, id = MINE, uid = "player-a", value = 60) =>
+      writeBatch(db)
+        .set(profile(db, uid), { ...best(value), publicId: id })
+        .set(owner(db, id), { uid })
+        .set(entry(db, id), score(value))
+        .commit();
+
+    beforeEach(async () => {
+      await assertSucceeds(claim(asPlayer("player-b"), THEIRS, "player-b", 50));
+    });
+
+    test("a Player publishes and raises an entry that anyone can read", async () => {
+      const db = asPlayer();
+
+      await assertSucceeds(claim(db));
+      await assertSucceeds(
+        writeBatch(db)
+          .set(profile(db, "player-a"), best(90), { merge: true })
+          .set(entry(db), score(90))
+          .commit(),
+      );
+      await assertSucceeds(getDoc(entry(signedOut())));
+      await assertSucceeds(getDocs(collection(signedOut(), "leaderboard")));
+    });
+
+    test("Guests and signed-out clients cannot publish", async () => {
+      await assertFails(claim(asGuest("player-a")));
+      await assertFails(claim(signedOut()));
+
+      await assertSucceeds(claim(asPlayer()));
+      const guest = asGuest("player-a");
+      await assertSucceeds(setDoc(profile(guest, "player-a"), best(90), { merge: true }));
+      await assertFails(setDoc(entry(guest), score(90)));
+      await assertFails(setDoc(entry(signedOut()), score(90)));
+    });
+
+    test("nobody can take over another Player's public ID or entry", async () => {
+      const db = asPlayer();
+
+      await assertFails(claim(db, THEIRS));
+      await assertFails(setDoc(profile(db, "player-a"), { ...best(60), publicId: THEIRS }));
+      await assertFails(setDoc(owner(db, THEIRS), { uid: "player-a" }));
+      await assertSucceeds(setDoc(profile(db, "player-a"), best(60)));
+      await assertFails(setDoc(entry(db, THEIRS), score(60)));
+      await assertFails(deleteDoc(entry(db, THEIRS)));
+      await assertFails(deleteDoc(owner(db, THEIRS)));
+      await assertFails(getDoc(owner(db, THEIRS)));
+      await assertFails(getDocs(collection(db, "publicIds")));
+    });
+
+    test("a Player cannot hold a second public ID or drop the first", async () => {
+      const db = asPlayer();
+      await assertSucceeds(claim(db));
+
+      await assertFails(claim(db, SPARE));
+      await assertFails(setDoc(owner(db, SPARE), { uid: "player-a" }));
+      await assertFails(setDoc(entry(db, SPARE), score(60)));
+      await assertFails(setDoc(profile(db, "player-a"), best(60)));
+      await assertFails(deleteDoc(profile(db, "player-a")));
+      await assertFails(deleteDoc(owner(db)));
+      await assertFails(deleteDoc(entry(db)));
+    });
+
+    test("an ID, its owner record and the Profile must be claimed together", async () => {
+      const db = asPlayer();
+
+      await assertFails(setDoc(profile(db, "player-a"), { ...best(60), publicId: MINE }));
+      await assertFails(setDoc(owner(db), { uid: "player-a" }));
+      await assertFails(setDoc(entry(db), score(60)));
+      // Two IDs in one batch.
+      await assertFails(
+        writeBatch(db)
+          .set(profile(db, "player-a"), { ...best(60), publicId: MINE })
+          .set(owner(db), { uid: "player-a" })
+          .set(owner(db, SPARE), { uid: "player-a" })
+          .commit(),
+      );
+      await assertFails(
+        writeBatch(db)
+          .set(profile(db, "player-a"), { ...best(60), publicId: MINE })
+          .set(owner(db), { uid: "player-b" })
+          .commit(),
+      );
+    });
+
+    test("a public ID cannot be a UID or free text", async () => {
+      for (const id of ["player-a", "a@example.com", "A".repeat(28)]) {
+        await assertFails(claim(asPlayer(), id));
+      }
+    });
+
+    test("an entry holds only the Player's Personal Best and the server time", async () => {
+      const db = asPlayer();
+      await assertSucceeds(claim(db));
+      await assertSucceeds(setDoc(profile(db, "player-a"), best(90), { merge: true }));
+
+      for (const data of [
+        score(100),
+        score(89),
+        score("90"),
+        { score: 90 },
+        { score: 90, updatedAt: new Date(0) },
+        { ...score(90), uid: "player-a" },
+        { ...score(90), email: "a@example.com" },
+        { ...score(90), name: "A" },
+      ]) {
+        await assertFails(setDoc(entry(db), data));
+      }
+      await assertSucceeds(setDoc(entry(db), score(90)));
+    });
+
+    test("an implausible Score cannot be published", async () => {
+      for (const value of [0, -1, 10.5, 100_001]) {
+        await assertFails(claim(asPlayer(), MINE, "player-a", value));
+      }
+    });
+
+    test("an entry is never lowered or re-stamped", async () => {
+      const db = asPlayer();
+      await assertSucceeds(claim(db));
+
+      await assertFails(setDoc(entry(db), score(60)));
+      await env.withSecurityRulesDisabled(async (context) => {
+        await setDoc(entry(context.firestore() as unknown as Firestore), score(80));
+      });
+      await assertFails(setDoc(entry(db), score(60)));
+    });
   });
 });

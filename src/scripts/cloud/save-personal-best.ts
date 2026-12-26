@@ -1,5 +1,6 @@
 import { type Auth, signInAnonymously, type User } from "firebase/auth";
 import { doc, type Firestore, runTransaction, serverTimestamp } from "firebase/firestore/lite";
+import publishLeaderboardEntry from "./publish-leaderboard-entry";
 
 // Overlapping first saves must share one sign-in, or each creates its own Guest.
 const signingIn = new WeakMap<Auth, Promise<User>>();
@@ -40,8 +41,11 @@ export default async function savePersonalBest(
     });
 
   // A higher save landing mid-transaction makes the rules reject this one; reading again settles it.
-  return save().catch((error) => {
+  const stored = await save().catch((error) => {
     if (error.code !== "permission-denied") throw error;
     return save();
   });
+  // Runs even without a new best, so a publish that failed earlier is repaired.
+  await publishLeaderboardEntry(db, user);
+  return stored;
 }

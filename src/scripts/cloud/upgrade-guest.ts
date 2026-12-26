@@ -20,6 +20,8 @@ export default async function upgradeGuest(
   if (user.isAnonymous) {
     try {
       await link(user);
+      // The rules read the sign-in provider from the token, which may still say anonymous.
+      await user.getIdToken(true);
     } catch (error) {
       const taken = TAKEN.includes((error as { code?: string }).code ?? "");
       const credential = taken ? existing(error) : null;
