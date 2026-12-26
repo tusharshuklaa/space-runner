@@ -5,10 +5,11 @@
   "main": "./dist/game.js",
   "scripts": {
     "dev": "bun ./scripts/dev.ts",
-    "build": "bun build ./src/scripts/app.ts --outfile dist/game.js --target browser",
+    "build": "rm -rf dist/chunks && bun build ./src/scripts/app.ts --outdir dist --splitting --entry-naming game.js --chunk-naming \"chunks/[name]-[hash].[ext]\" --target browser",
     "build:prod": "bun run build -- --production",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
+    "test:emulator": "npx -y firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-space-runner \"bun test\"",
     "quality": "biome check . && fallow"
   },
   "keywords": [
@@ -25,8 +26,12 @@
   "license": "MIT",
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/bun": "^1.5.0",
     "fallow": "^4.0.1",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "firebase": "^13.5.1"
   }
 }
