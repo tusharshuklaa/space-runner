@@ -4,8 +4,11 @@ import signInErrorMessage from "../sign-in-error-message";
 describe("signInErrorMessage", () => {
   test("says why sign-in failed and that local Scores are safe", () => {
     for (const [code, reason] of [
-      ["auth/email-already-in-use", "already has a Player"],
-      ["auth/credential-already-in-use", "already has a Player"],
+      ["auth/wrong-password", "Wrong email or password"],
+      ["auth/invalid-credential", "Wrong email or password"],
+      ["auth/email-already-in-use", "method you used before"],
+      ["auth/credential-already-in-use", "method you used before"],
+      ["auth/account-exists-with-different-credential", "method you used before"],
       ["auth/popup-closed-by-user", "cancelled"],
       ["auth/popup-blocked", "Allow popups"],
       ["auth/weak-password", "6 characters"],

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { deleteApp, type FirebaseApp } from "firebase/app";
-import { GoogleAuthProvider, linkWithCredential, type User } from "firebase/auth";
+import { GoogleAuthProvider, linkWithCredential } from "firebase/auth";
 import connectCloud from "../connect-cloud";
 import upgradeGuest from "../upgrade-guest";
 
@@ -23,14 +23,24 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     apps.push(cloud.auth.app);
     return cloud;
   };
-  // The popup needs a real browser, so Google is linked with the emulator's fake credential.
-  const google = (sub: string) => (guest: User) =>
-    linkWithCredential(
-      guest,
-      GoogleAuthProvider.credential(
-        JSON.stringify({ sub, email: `${sub}@example.com`, email_verified: true }),
-      ),
+  // The popup needs a real browser, so Google uses the emulator's fake credential.
+  const signInWithGoogle = (
+    cloud: ReturnType<typeof connectCloud>,
+    sub: string,
+    localBest: number,
+    email = `${sub}@example.com`,
+  ) => {
+    const credential = GoogleAuthProvider.credential(
+      JSON.stringify({ sub, email, email_verified: true }),
     );
+    return upgradeGuest(
+      cloud.auth,
+      cloud.db,
+      (guest) => linkWithCredential(guest, credential),
+      () => credential,
+      localBest,
+    );
+  };
 
   afterAll(async () => {
     await Promise.all(apps.map(deleteApp));
@@ -54,7 +64,7 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     await cloud.savePersonalBest(30);
     const uid = cloud.auth.currentUser?.uid;
 
-    const best = await upgradeGuest(cloud.auth, cloud.db, google(unique()), 90);
+    const best = await signInWithGoogle(cloud, unique(), 90);
 
     expect(best).toBe(90);
     expect(cloud.auth.currentUser?.uid).toBe(uid);
@@ -64,14 +74,35 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
 
   test("repeating an upgrade neither lowers nor duplicates the Profile", async () => {
     const cloud = openBrowser();
-    const link = google(unique());
+    const sub = unique();
     await cloud.savePersonalBest(50);
     const uid = cloud.auth.currentUser?.uid;
-    await upgradeGuest(cloud.auth, cloud.db, link, 70);
+    await signInWithGoogle(cloud, sub, 70);
 
-    expect(await upgradeGuest(cloud.auth, cloud.db, link, 20)).toBe(70);
+    expect(await signInWithGoogle(cloud, sub, 20)).toBe(70);
     expect(cloud.auth.currentUser?.uid).toBe(uid);
     expect(cloud.auth.currentUser?.providerData.length).toBe(1);
+  });
+
+  // A Player created on another device, with this cloud Personal Best.
+  const existingPlayer = async (best: number) => {
+    const email = `${unique()}@example.com`;
+    const owner = openBrowser();
+    await owner.savePersonalBest(best);
+    await owner.upgradeWithEmail(email, "hunter22", best);
+    return { email, uid: owner.auth.currentUser?.uid };
+  };
+
+  test("signing in on a new browser restores the Player and keeps their higher best", async () => {
+    const player = await existingPlayer(120);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(0);
+
+    const best = await cloud.upgradeWithEmail(player.email, "hunter22", 40);
+
+    expect(best).toBe(120);
+    expect(cloud.auth.currentUser?.uid).toBe(player.uid);
+    expect(cloud.auth.currentUser?.isAnonymous).toBe(false);
   });
 
   test("a failed sign-in keeps the Guest, their cloud best and local progress", async () => {
@@ -91,13 +122,70 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
       },
     });
 
-    await expect(cloud.upgradeWithEmail(email, "hunter22", 80)).rejects.toMatchObject({
-      code: "auth/email-already-in-use",
+    await expect(cloud.upgradeWithEmail(email, "wrong-pass", 80)).rejects.toMatchObject({
+      code: expect.stringMatching(/^auth\/(wrong-password|invalid-credential)$/),
     });
 
     expect(writes).toEqual([]);
     expect(cloud.auth.currentUser?.uid).toBe(uid);
     expect(cloud.auth.currentUser?.isAnonymous).toBe(true);
     expect(await cloud.savePersonalBest(0)).toBe(80);
+
+    // The same Guest can retry and still brings their progress along.
+    expect(await cloud.upgradeWithEmail(email, "hunter22", 80)).toBe(80);
+  });
+
+  test("local and anonymous Guest bests merge upward into the restored Player", async () => {
+    const player = await existingPlayer(50);
+    const fromLocal = openBrowser();
+    await fromLocal.savePersonalBest(0);
+
+    expect(await fromLocal.upgradeWithEmail(player.email, "hunter22", 90)).toBe(90);
+
+    // Only the Guest's cloud Profile still holds this one.
+    const fromGuest = openBrowser();
+    await fromGuest.savePersonalBest(130);
+
+    expect(await fromGuest.upgradeWithEmail(player.email, "hunter22", 0)).toBe(130);
+    expect(fromGuest.auth.currentUser?.uid).toBe(player.uid);
+    expect(await fromLocal.savePersonalBest(0)).toBe(130);
+  });
+
+  test("a Google sign-in already linked to a Player switches to that Player", async () => {
+    const sub = unique();
+    const owner = openBrowser();
+    await owner.savePersonalBest(100);
+    await signInWithGoogle(owner, sub, 100);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(140);
+
+    const best = await signInWithGoogle(cloud, sub, 40);
+
+    expect(best).toBe(140);
+    expect(cloud.auth.currentUser?.uid).toBe(owner.auth.currentUser?.uid);
+    expect(cloud.auth.currentUser?.providerData.length).toBe(1);
+  });
+
+  test("Google with the email of a password Player restores that Player", async () => {
+    const player = await existingPlayer(60);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(70);
+
+    const best = await signInWithGoogle(cloud, unique(), 0, player.email);
+
+    expect(best).toBe(70);
+    expect(cloud.auth.currentUser?.uid).toBe(player.uid);
+  });
+
+  test("a signed-in Player never gets a second account", async () => {
+    const player = await existingPlayer(60);
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(0);
+    await cloud.upgradeWithEmail(player.email, "hunter22", 0);
+
+    expect(await cloud.upgradeWithEmail(player.email, "hunter22", 0)).toBe(60);
+    expect(await cloud.upgradeWithEmail(`${unique()}@example.com`, "hunter22", 0)).toBe(60);
+    expect(cloud.auth.currentUser?.uid).toBe(player.uid);
+    expect(cloud.auth.currentUser?.email).toBe(player.email);
   });
 });
