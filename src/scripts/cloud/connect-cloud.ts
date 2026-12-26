@@ -1,4 +1,4 @@
-import { initializeApp } from "firebase/app";
+import { type FirebaseError, initializeApp } from "firebase/app";
 import {
   connectAuthEmulator,
   EmailAuthProvider,
@@ -31,13 +31,23 @@ export default function connectCloud(config: typeof firebaseConfig, appName?: st
     // Fires on sign-in and also on linking, which onAuthStateChanged misses.
     watchUser: (onUser: (user: User | null) => void) => onIdTokenChanged(auth, onUser),
     upgradeWithGoogle: (localBest: number) =>
-      upgradeGuest(auth, db, (guest) => linkWithPopup(guest, new GoogleAuthProvider()), localBest),
-    upgradeWithEmail: (email: string, password: string, localBest: number) =>
       upgradeGuest(
         auth,
         db,
-        (guest) => linkWithCredential(guest, EmailAuthProvider.credential(email, password)),
+        (guest) => linkWithPopup(guest, new GoogleAuthProvider()),
+        // Reuses the popup's answer, so an existing Player needs no second popup.
+        (error) => GoogleAuthProvider.credentialFromError(error as FirebaseError),
         localBest,
       ),
+    upgradeWithEmail: (email: string, password: string, localBest: number) => {
+      const credential = EmailAuthProvider.credential(email, password);
+      return upgradeGuest(
+        auth,
+        db,
+        (guest) => linkWithCredential(guest, credential),
+        () => credential,
+        localBest,
+      );
+    },
   };
 }

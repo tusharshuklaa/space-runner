@@ -6,7 +6,7 @@ Stays on Spark: never add a billing account.
 
 1. [Firebase console](https://console.firebase.google.com/) → Add project (Analytics not needed). Plan must read **Spark**.
 2. Build → Authentication → Get started → Sign-in method: enable **Anonymous**, **Google**, **Email/Password**. Leave email link off.
-3. Authentication → Settings → Authorized domains: add `localhost` and `tusharshuklaa.github.io`.
+3. Authentication → Settings → Authorized domains: add `localhost` and `tusharshuklaa.github.io`. Keep User account linking at one account per email (default), or one person can end up with two Players.
 4. Build → Firestore Database → Create database → Standard edition, **production mode**.
 5. Publish rules (repo root is the source of truth, do not edit them in the console):
 

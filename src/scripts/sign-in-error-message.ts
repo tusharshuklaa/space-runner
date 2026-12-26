@@ -1,8 +1,13 @@
-const taken = "That sign-in already has a Player. Switching is not supported yet.";
+const wrongPassword =
+  "Wrong email or password. If you used Google before, use Sign in with Google.";
+const otherMethod = "That email already has a Player. Use the sign-in method you used before.";
 
 const reasons: Record<string, string> = {
-  "auth/email-already-in-use": taken,
-  "auth/credential-already-in-use": taken,
+  "auth/wrong-password": wrongPassword,
+  "auth/invalid-credential": wrongPassword,
+  "auth/email-already-in-use": otherMethod,
+  "auth/credential-already-in-use": otherMethod,
+  "auth/account-exists-with-different-credential": otherMethod,
   "auth/popup-closed-by-user": "Sign-in cancelled.",
   "auth/cancelled-popup-request": "Sign-in cancelled.",
   "auth/popup-blocked": "Popup blocked. Allow popups for this site and try again.",

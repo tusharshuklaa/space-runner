@@ -39,7 +39,7 @@ export default async function showAccountPanel(): Promise<void> {
       const pending = signIn();
       render();
       const best = await pending;
-      status.textContent = best ? `Signed in. Personal Best saved: ${best}.` : "Signed in.";
+      status.textContent = best ? `Signed in. Personal Best: ${best}.` : "Signed in.";
       form.reset();
     } catch (error) {
       console.warn("Sign-in did not complete.", error);
