@@ -22,7 +22,7 @@ mandates "one retro palette ramp" but names no colors. Only hexes found:
 `pipeColorPalette` (8 neon hexes) and `starColors` (5) in
 `src/scripts/constants.ts` — neither is a dark→bright ramp.
 
-Trial-only ramp in `trials/02-hit-death/palette.js` (8 steps,
+Trial-only ramp in `trials/02-hit-death/game-ramp.js` (8 steps,
 dark→bright, following the positional convention of every `PAL.*` ramp;
 no `PAL` key maps 1:1 hue-wise — this is a new ramp):
 
@@ -52,7 +52,7 @@ palette length. Resampled palettes (from `stats.mjs`):
 
 ## Method
 
-`createPlayer` (trial `player.js`): `createFrame` at `meta.size`,
+`createPlayer` (trial `create-player.js`): `createFrame` at `meta.size`,
 `createFx` at `meta.origin`, `seed: 1`, then per step `fx.update(1/120)`
 + `clearFrame` + `draw(frame, "back")` + `draw(frame, "front")` +
 `composite(frame, out, null, 1)`. Steps = `round(duration × 120) + 2`

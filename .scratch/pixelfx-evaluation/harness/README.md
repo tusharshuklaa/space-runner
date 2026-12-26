@@ -15,7 +15,7 @@ bun install
 ## Run — headless proof (runnable here)
 
 ```sh
-bun test          # smoke.test.ts via frame.js: createFx/draw/composite
+bun test          # __tests__/frame.test.ts via create-player.js: createFx/draw/composite
 ```
 
 No browser, Playwright, Chromium, or `node:canvas` exists in this environment
@@ -30,15 +30,15 @@ bunx serve .      # or any static server rooted at this directory
 ```
 
 `index.html` imports `pixelfx` via an import map into `node_modules/`, and
-shares `frame.js` with the smoke test — same `createFx` / `update` /
+shares `create-player.js` with the smoke test — same `createFx` / `update` /
 `draw("back")` / `draw("front")` / `composite` calls, no palette or option
 overrides.
 
 ## Files
 
-- `frame.js` — shared `createPlayer(mod, { seed })` frame player.
+- `create-player.js` — shared `createPlayer(mod, { seed })` frame player.
 - `index.html` — canvas-2D page (`ImageData` + `putImageData`, pixelated).
-- `smoke.test.ts` — headless assertions: verified meta, non-transparent
+- `__tests__/frame.test.ts` — headless assertions: verified meta, non-transparent
   pixels, frames advance, `done()` after duration.
 - `package.json` / `bun.lock` — `github:patch-gg/pixelfx` only; no other deps.
 

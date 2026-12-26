@@ -1,25 +1,26 @@
 import { clearFrame, composite, createFrame, createFx } from "pixelfx";
+import { TRIAL_RAMP } from "./trial-ramp.js";
 
-// Same shape as harness/frame.js, plus palette + explicit 120 Hz step.
-// createFx supplies the stock-actor mask for actor effects internally;
-// draw("back"/"front") alone draws no dummy — the game would draw the
-// Ship between the two layers.
-export function createPlayer(mod, { seed = 1, palette = null, dt = 1 / 120 } = {}) {
+// Real pixelfx frame player, palette-recolored. Mirrors harness/create-player.js,
+// defaulting to 120 Hz steps (fx.update substeps simulations to 120 Hz
+// internally; the HTML page steps at meta.fps like the gallery).
+export function createPlayer(mod, { seed = 1, palette = TRIAL_RAMP, ...extra } = {}) {
   const [w, h] = mod.meta.size;
   const frame = createFrame(w, h);
   const fx = createFx(mod, {
     x: mod.meta.origin[0],
     y: mod.meta.origin[1],
     seed,
-    ...(palette ? { palette } : {}),
+    palette,
+    ...extra,
   });
   return {
     meta: mod.meta,
     fx,
     w,
     h,
-    step(out, stepDt = dt) {
-      fx.update(stepDt);
+    step(out, dt = 1 / 120) {
+      fx.update(dt);
       clearFrame(frame);
       fx.draw(frame, "back");
       fx.draw(frame, "front");

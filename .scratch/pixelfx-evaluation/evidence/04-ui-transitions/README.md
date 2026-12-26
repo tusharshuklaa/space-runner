@@ -25,7 +25,7 @@ Existing hexes only: `src/scripts/constants.ts` `pipeColorPalette`
 evaluation; it is a **decision for the design spec, not a production
 palette**.
 
-Trial ramp (`palette.js`, 8 steps, luminance non-decreasing):
+Trial ramp (`trial-ramp.js`, 8 steps, luminance non-decreasing):
 
 | # | hex | provenance |
 |---|---|---|

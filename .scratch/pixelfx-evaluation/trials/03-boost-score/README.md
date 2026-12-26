@@ -30,9 +30,9 @@ substeps simulations to 120 Hz internally. Headless tests step at 1/120 s.
 
 ## Files
 
-- `palette.js` — `TRIAL_RAMP` (8 steps, starColors-anchored; trial-only).
-- `effects.js` — `CANDIDATES`: id → effect → game moment (+ crit-number options).
-- `player.js` — `createPlayer(mod)`: origin/seed/palette, back+front, transparent composite.
+- `trial-ramp.js` — `TRIAL_RAMP` (8 steps, starColors-anchored; trial-only).
+- `candidates.js` — `CANDIDATES`: id → effect → game moment (+ crit-number options).
+- `create-player.js` — `createPlayer(mod)`: origin/seed/palette, back+front, transparent composite.
 - `probe.ts` — headless coverage / frame-cost probe (not a test).
 - `index.html` — canvas-2D page (all 8 effects, 4× pixelated, crit +10/+5).
 - `__tests__/` — meta, full-duration, recolor, act-timing assertions.

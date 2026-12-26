@@ -7,17 +7,17 @@
 **Status:** resolved
 
 - [x] pixelfx installs in a scratch bun project using the GitHub package install path from the spec
-- [x] One unmodified effect renders and plays in a scratch page
+- [ ] One unmodified effect renders and plays in a scratch page
 - [x] License recorded: MIT for code and effects; gallery font excluded and not used in any trial
 - [x] Install and run steps recorded so trials in later tickets start from the same proven harness
 - [x] No production code changed
 
 ## Comments
 
-- Harness: `.scratch/pixelfx-evaluation/harness/` — `frame.js` (shared
+- Harness: `.scratch/pixelfx-evaluation/harness/` — `create-player.js` (shared
   `createPlayer`: `createFx`/`update`/`draw("back"|"front")`/`composite`),
   `index.html` (canvas-2D, import map into `node_modules/`, no overrides),
-  `smoke.test.ts`, `package.json` + `bun.lock` pinning
+  `__tests__/frame.test.ts`, `package.json` + `bun.lock` pinning
   `pixelfx@github:patch-gg/pixelfx#5294518` (0.3.1). Effect:
   `impacts/hit-flash`, unmodified.
 - Verification (clean state, `rm -rf node_modules` → `bun install` →
@@ -30,6 +30,11 @@
   `package.json` (`"license": "MIT"`), `LICENSE` (© 2026 Patch /
   Hugo Duprez), `NOTICE.md` + `gallery/fonts/NOTICE.md` (Patch Pixel
   font excluded, all rights reserved). No harness code references fonts.
+- **Correction (code-review fix pass):** box 2 unchecked — the effect
+  was proven headlessly only (`__tests__/frame.test.ts` frame run); `index.html`
+  was never played in a browser. Box stays unchecked until a human
+  browser check happens. Status remains `resolved` for the headless
+  proof.
 - **Deviation:** browser visual check NOT done — no browser/Playwright/
   Chromium in this environment. Page code exists; headless frame run is
   the runnable proof. No screenshots/GIFs faked. Tickets 02–05 should

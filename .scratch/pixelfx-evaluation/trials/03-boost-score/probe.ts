@@ -1,7 +1,7 @@
 // Headless probe: coverage, frame cost, recolor distinctness. Not a test.
-import { CANDIDATES } from "./effects.js";
-import { TRIAL_RAMP } from "./palette.js";
-import { createPlayer } from "./player.js";
+import { CANDIDATES } from "./candidates.js";
+import { TRIAL_RAMP } from "./trial-ramp.js";
+import { createPlayer } from "./create-player.js";
 
 const ink = (out: Uint8ClampedArray) => {
   let n = 0;

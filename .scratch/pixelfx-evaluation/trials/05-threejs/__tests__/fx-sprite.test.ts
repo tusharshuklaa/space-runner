@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import * as hitFlash from "pixelfx/fx/impacts/hit-flash";
-import { createFxSprite } from "../fx-sprite.js";
+import { createFxSprite } from "../create-fx-sprite.js";
 
 function makeStubCanvas(w: number, h: number) {
   const puts: unknown[] = [];

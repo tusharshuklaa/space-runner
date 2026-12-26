@@ -6,7 +6,7 @@ three.js scene as a `THREE.CanvasTexture` on a `THREE.Sprite`.
 
 ## Shape
 
-`fx-sprite.js` — `createFxSprite(mod, { canvas, ctx, seed, scale })`:
+`create-fx-sprite.js` — `createFxSprite(mod, { canvas, ctx, seed, scale })`:
 
 - pixelfx `createFrame`/`createFx` -> `update(1/fps)` -> `draw(back)` ->
   `draw(front)` -> `composite(..., null, 1)` -> `ctx.putImageData` ->

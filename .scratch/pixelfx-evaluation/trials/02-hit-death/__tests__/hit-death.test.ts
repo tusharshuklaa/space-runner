@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { actTiming, fit, toHex } from "pixelfx";
-import { GAME_RAMP } from "./palette.js";
-import { EFFECTS } from "./effects.js";
-import { createPlayer } from "./player.js";
+import { GAME_RAMP } from "../game-ramp.js";
+import { EFFECTS } from "../effects.js";
+import { createPlayer } from "../create-player.js";
 
 // Seam: real pixelfx createFx/draw/composite, stepped explicitly at 120 Hz.
 // Expected meta/act values come from exploration notes + installed source,
@@ -64,7 +64,7 @@ describe("trial palette (no ramp defined in repo — see evidence)", () => {
 
 describe("effect meta + act timing match exploration table", () => {
   test.each(EFFECTS.map((e) => [e.id, e]))("%s", (_id, { mod }) => {
-    const exp = EXPECTED[mod.meta.name ? _id : _id];
+    const exp = EXPECTED[_id];
     expect(exp).toBeDefined();
     expect(mod.meta.size).toEqual(exp.size);
     expect(mod.meta.origin).toEqual(exp.origin);

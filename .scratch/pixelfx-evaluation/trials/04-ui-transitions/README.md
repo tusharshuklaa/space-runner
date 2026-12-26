@@ -1,7 +1,7 @@
 # pixelfx trial 04 — UI, transitions, ambience (canvas-2D)
 
 Scratch only — no production code. Eight candidates recolored via the
-primary `palette` option to a trial ramp (`palette.js`); the repo defines
+primary `palette` option to a trial ramp (`trial-ramp.js`); the repo defines
 no pixel palette ramp (ADR-0002 mandates one, names no colors), so the
 ramp is a trial decision recorded in `evidence/04-ui-transitions/`.
 
@@ -25,8 +25,8 @@ bunx serve .   # any static server rooted at this directory
 
 ## Files
 
-- `palette.js` — `TRIAL_RAMP` (8 steps).
-- `player.js` — `createTrialPlayer(mod, { seed, palette })`: same
+- `trial-ramp.js` — `TRIAL_RAMP` (8 steps).
+- `create-trial-player.js` — `createTrialPlayer(mod, { seed, palette })`: same
   `createFrame`/`clearFrame`/`draw("back")`/`draw("front")`/`composite`
   calls as the ticket-01 harness, plus palette.
 - `index.html` — selector for all 8 effects, 2× pixelated display.

@@ -7,8 +7,8 @@ import * as glitchWipe from "pixelfx/fx/transitions/glitch-wipe";
 import * as diamondWipe from "pixelfx/fx/transitions/diamond-wipe";
 import * as fireflies from "pixelfx/fx/weather/fireflies";
 import * as clouds from "pixelfx/fx/weather/clouds";
-import { TRIAL_RAMP } from "../palette.js";
-import { createTrialPlayer } from "../player.js";
+import { TRIAL_RAMP } from "../trial-ramp.js";
+import { createTrialPlayer } from "../create-trial-player.js";
 
 // Independent source of truth: exploration notes meta table, re-verified
 // against installed pixelfx@0.3.1#5294518 src/fx/** meta blocks.

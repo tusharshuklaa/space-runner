@@ -25,7 +25,7 @@
     texture is re-uploaded exactly when a new effect frame exists.
 - Scratch browser page exists at `trials/05-threejs/index.html`:
   `WebGLRenderer` + `Scene` + `PerspectiveCamera` + the shared
-  `fx-sprite.js`, rendering `impacts/hit-flash` (80x64, 0.5s, non-looping)
+  `create-fx-sprite.js`, rendering `impacts/hit-flash` (80x64, 0.5s, non-looping)
   on a Sprite, replay button, `requestAnimationFrame` loop.
 - No production code changed: only `trials/05-threejs/`, this evidence
   folder, and the ticket file.

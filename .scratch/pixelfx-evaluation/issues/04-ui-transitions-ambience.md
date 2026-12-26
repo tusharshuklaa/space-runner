@@ -15,7 +15,7 @@
 ## Comments
 
 Trial: `.scratch/pixelfx-evaluation/trials/04-ui-transitions/`
-(`index.html` selector page, `player.js`, `palette.js`,
+(`index.html` selector page, `create-trial-player.js`, `trial-ramp.js`,
 `__tests__/ui-transitions.test.ts`). Evidence:
 `.scratch/pixelfx-evaluation/evidence/04-ui-transitions/` (README +
 `verification.log`: clean-state `rm -rf node_modules && bun install &&

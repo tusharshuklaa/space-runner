@@ -44,7 +44,7 @@ and the repo defines no pixel ramp (exploration-verified). Only hexes are
 #F9E0F9 #B5ECFB #5F86F7`). Nothing was silently invented as production
 palette: the ramp below is **trial-only, a decision for the design spec**.
 
-Trial ramp (`trials/03-boost-score/palette.js`, 8 steps, dark→bright):
+Trial ramp (`trials/03-boost-score/trial-ramp.js`, 8 steps, dark→bright):
 
 | idx | hex | source |
 |---|---|---|

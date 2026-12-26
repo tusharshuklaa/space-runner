@@ -5,7 +5,7 @@
 <title>pixelfx trial 03 — Boost + score pop, palette-recolored</title>
 <style>
   body { background: #111; color: #eee; font-family: monospace; text-align: center; }
-  canvas { image-rendering: pixelated; background: transparent; }
+  canvas { image-rendering: pixelated; background: transparent; width: 736px; height: 480px; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -22,8 +22,8 @@
 <p id="status"></p>
 <button id="replay">Replay</button>
 <script type="module">
-import { CANDIDATES } from "./effects.js";
-import { createPlayer } from "./player.js";
+import { CANDIDATES } from "./candidates.js";
+import { createPlayer } from "./create-player.js";
 
 const entries = [...CANDIDATES, {
   id: "ui/crit-number (+5 Debris)", mod: CANDIDATES.find((c) => c.id === "ui/crit-number").mod,
@@ -42,8 +42,7 @@ let player, img, acc = 0, last = performance.now(), frames = 0;
 function restart() {
   const e = entries[Number(pick.value)];
   player = createPlayer(e.mod, { seed: 1, ...e.options });
-  canvas.width = player.w; canvas.height = player.h;
-  canvas.style.width = `${player.w * 4}px`; canvas.style.height = `${player.h * 4}px`;
+  canvas.width = player.w; canvas.height = player.h; // display size fixed in CSS (max effect 184×120 ×4)
   img = new ImageData(player.w, player.h);
   acc = 0; frames = 0;
 }

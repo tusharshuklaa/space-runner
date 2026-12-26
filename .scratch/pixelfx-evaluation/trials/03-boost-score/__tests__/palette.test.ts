@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { PAL } from "pixelfx";
-import { TRIAL_RAMP } from "../palette.js";
+import { TRIAL_RAMP } from "../trial-ramp.js";
 
 // Trial-only ramp: ADR-0002 mandates one retro ramp but names no colors, and
 // no ramp exists in the repo (exploration-verified). Anchors are the repo's

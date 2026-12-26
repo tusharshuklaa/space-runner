@@ -1,7 +1,7 @@
 import { actTiming } from "pixelfx";
 import { EFFECTS } from "./effects.js";
-import { GAME_RAMP } from "./palette.js";
-import { createPlayer } from "./player.js";
+import { GAME_RAMP } from "./game-ramp.js";
+import { createPlayer } from "./create-player.js";
 
 function run(mod, palette) {
   const player = createPlayer(mod, { seed: 1, palette });

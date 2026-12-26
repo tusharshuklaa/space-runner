@@ -6,7 +6,7 @@
 
 **Status:** resolved
 
-- [x] Sprite-sheet export produced for at least one kept effect and shown usable outside the live pixelfx canvas
+- [ ] Sprite-sheet export produced for at least one kept effect and shown usable outside the live pixelfx canvas
 - [x] Bundle-size delta measured for vendoring core + selected effects versus depending on the GitHub package
 - [x] Recommendation recorded: vendor or depend, with the bundle-size evidence behind it
 - [x] Fallback decision recorded: whether sprite-sheet overlays or hand-rolled effects are the fallback if three.js compositing fails
@@ -26,5 +26,10 @@ per-effect only** — vendoring saves 0 B. Fallback: **sprite-sheet overlays
 first**, hand-rolled second, per ticket 05's headless-only caveated verdict.
 Clean-state `rm -rf node_modules → bun install → bun test`: 4 pass,
 116 expects; sheet re-export + re-measure reproduced identical sizes.
+**Correction (code-review fix pass):** box 1 unchecked — the demo
+`index.html` was never played; sheet usability outside the live canvas
+is proven by tests (`__tests__/sprite-sheet.test.ts`) only. Box stays
+unchecked until a human browser check happens. Status remains
+`resolved` for the test-proven export.
 Deviations: demo page unplayed (no browser here, as tickets 01–05); sheet
 uses default palette/actor — regenerate with `--opts`/`--no-actor` for use.

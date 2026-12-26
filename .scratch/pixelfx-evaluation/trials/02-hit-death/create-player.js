@@ -1,10 +1,10 @@
 import { clearFrame, composite, createFrame, createFx } from "pixelfx";
-import { TRIAL_RAMP } from "./palette.js";
 
-// Same frame calls as harness/frame.js, plus the trial palette. Pass
-// palette: undefined via createFx defaults? Callers pass palette explicitly;
-// omitting the key keeps the effect's stock palette.
-export function createTrialPlayer(mod, { seed = 1, palette = TRIAL_RAMP } = {}) {
+// Same shape as harness/create-player.js, plus palette + explicit 120 Hz step.
+// createFx supplies the stock-actor mask for actor effects internally;
+// draw("back"/"front") alone draws no dummy — the game would draw the
+// Ship between the two layers.
+export function createPlayer(mod, { seed = 1, palette = null, dt = 1 / 120 } = {}) {
   const [w, h] = mod.meta.size;
   const frame = createFrame(w, h);
   const fx = createFx(mod, {
@@ -18,8 +18,8 @@ export function createTrialPlayer(mod, { seed = 1, palette = TRIAL_RAMP } = {}) 
     fx,
     w,
     h,
-    step(out, dt = 1 / (mod.meta.fps || 30)) {
-      fx.update(dt);
+    step(out, stepDt = dt) {
+      fx.update(stepDt);
       clearFrame(frame);
       fx.draw(frame, "back");
       fx.draw(frame, "front");

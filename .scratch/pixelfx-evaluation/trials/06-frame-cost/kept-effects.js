@@ -19,9 +19,10 @@ import * as poof from "pixelfx/fx/spawn/poof";
 // crt-off, glitch-wipe, diamond-wipe). Evidence/05 adds no new effect
 // (hit-flash only). Rejects are deliberately absent.
 // Per-effect imports only — never the fx barrel (pulls all 244 effects).
-// Stock palette for every effect: frame cost depends on palette length,
-// which resolveOptions resamples to the effect default anyway, so one
-// stock-palette method stays comparable across the three trial ramps.
+// Stock palette for every effect: one method for all effects.
+// resolveOptions samples a caller's ramp to the effect default's
+// length only (values stay the caller's), so trial ramps would not
+// be interchangeable — stock keeps the method reproducible.
 // acting: hit/death moments plus kept effects with act data.
 export const KEPT_EFFECTS = [
   { id: "impacts/hit-flash", mod: hitFlash, moment: "Debris hit", acting: true },

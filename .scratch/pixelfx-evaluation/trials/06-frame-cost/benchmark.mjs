@@ -2,8 +2,12 @@ import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { KEPT_EFFECTS } from "./effects.js";
-import { BUDGETS, measureActing, measureCanvas2D, measureThreeJs, validateTimingRecord } from "./measure.js";
+import { KEPT_EFFECTS } from "./kept-effects.js";
+import { BUDGETS } from "./budgets.js";
+import { measureActing } from "./measure-acting.js";
+import { measureCanvas2D } from "./measure-canvas-2d.js";
+import { measureThreeJs } from "./measure-three-js.js";
+import { validateTimingRecord } from "./validate-timing-record.js";
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "evidence", "06-frame-cost");
 mkdirSync(outDir, { recursive: true });
@@ -62,7 +66,7 @@ Desktop CPU only, headless bun: no browser, canvas, WebGL, or GPU upload.
 median of ${REPS} reps. 1/120 is the substep unit \`fx.update\` subdivides
 to (\`src/core/fx.js:66-68\`); trials 02–04 used the same step.
 **Three.js unit:** one whole \`1/meta.fps\` tick via the step logic from
-\`trials/05-threejs/fx-sprite.js\` (accumulator, update, draw, composite,
+\`trials/05-threejs/create-fx-sprite.js\` (accumulator, update, draw, composite,
 \`putImageData\` stub, \`texture.needsUpdate\` on a real
 \`THREE.CanvasTexture\`), CPU side only — no WebGL upload is measured.
 **Mobile: NOT MEASURED.** No physical mobile device, emulator, or
@@ -115,9 +119,10 @@ ${acting.map((r) => { const e = KEPT_EFFECTS.find((x) => x.id === r.id); return 
 ## Deviations
 
 - No production code changed; only \`trials/06-frame-cost/\` and this evidence.
-- Stock palette for all effects (frame cost depends on palette length;
-  \`resolveOptions\` resamples trial ramps to effect defaults anyway), so
-  one method stays comparable across trials 02–04.
+- Stock palette for all effects: one method for all effects.
+  \`resolveOptions\` samples a caller's ramp to the effect default's
+  length only (values stay the caller's), so trial ramps would not be
+  interchangeable.
 - Mobile throttling not measured — see Method. Do not quote proxy ms as
   mobile measurements.
 `;

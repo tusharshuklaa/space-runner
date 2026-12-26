@@ -16,7 +16,7 @@
 
 Evidence: `.scratch/pixelfx-evaluation/evidence/02-hit-death/report.md`
 + `verification.log`; trial: `.scratch/pixelfx-evaluation/trials/02-hit-death/`
-(`index.html`, `hit-death.test.ts`, `stats.mjs`).
+(`index.html`, `__tests__/hit-death.test.ts`, `stats.mjs`).
 
 - **Deviation (plain):** no browser/Playwright/Chromium exists in this
   environment, so box 2 is **not checked** and no screenshots/GIFs or

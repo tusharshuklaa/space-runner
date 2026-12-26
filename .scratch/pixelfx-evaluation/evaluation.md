@@ -22,8 +22,9 @@ Evidence for go:
   a real `THREE.CanvasTexture` on a `THREE.Sprite` constructs without
   WebGL and steps, uploads via `needsUpdate`, and restarts correctly.
 - Palette recolor works headlessly (tickets 02–04): the `palette`
-  option changes the rendered pixel set for every candidate, and
-  `resolveOptions` resamples any ramp length to the effect default.
+  option changes the rendered pixel set for every candidate.
+  `resolveOptions` samples a caller's ramp to the effect default's
+  *length* (ends preserved); values stay the caller's.
 - Bundle cost is small if per-effect imports are used (ticket 07):
   104,974 B minified for all 14 kept effects.
 - License is clear (ticket 01): MIT for code and effects.
@@ -145,10 +146,9 @@ Measured with `bun build --target browser` for the 14 kept effects
 - Re-measure with the production bundler before shipping if it is
   not `bun build`.
 
-Reconciliation: the pre-trial exploration estimate of 361,738 B raw
-(core + all 22 candidates + 7 `_lib.js` files) is not comparable —
-it counted all 22 candidates before any verdicts, pre-minify.
-Ticket 07's measured numbers for the final 14 are authoritative.
+Ticket 07's measured numbers for the final 14 are authoritative; any
+pre-trial exploration estimate counted all 22 candidates before any
+verdicts and is not comparable.
 
 Sprite sheets (fallback, see below) carry no runtime JS:
 `impacts/hit-flash` sheet is `hit-flash.png` 22,092 B +
@@ -169,17 +169,18 @@ option; `resolveOptions` resamples a ramp of any length to each
 effect's default palette length (6–8 steps) via `fit()`, ends
 preserved. Every trial recolored only the primary `palette` —
 secondary ramps stayed stock in all three trials (see below).
-Ticket 06 used the stock palette for frame cost because resampling
-maps every trial ramp onto the effect defaults anyway.
+Ticket 06 used the stock palette for frame cost: one method for all
+effects. Resampling only normalizes ramp length, not values, so trial
+ramps would not be interchangeable.
 
 The three trials did **not** use the same ramp. Each is trial-only
 and none is a production palette:
 
 | Trial | Ramp | Hexes (dark → bright) | Provenance |
 |---|---|---|---|
-| 02, hit + death | `GAME_RAMP` (`trials/02-hit-death/palette.js`) | `#0a0618`, `#1d1440`, `#3b2a7a`, `#6b4bd6`, `#8f6df0`, `#b08dff`, `#e3c8ff`, `#ffffff` | Invented violet ramp following the `PAL.*` positional convention; no `PAL` key maps 1:1 hue-wise. |
-| 03, Boost + score | `TRIAL_RAMP` (`trials/03-boost-score/palette.js`) | `#14031f`, `#2e0a4d`, `#4d1580`, `#7025b8`, `#a751cc`, `#c65ce0`, `#de9af9`, `#f9e0f9` | Steps 4, 6, 7 anchored on `starColors` (`#a751cc`, `#de9af9`, `#f9e0f9`); others interpolated. Nearest stock family `arcane`, but not a copy. |
-| 04, UI / transitions / ambience | `TRIAL_RAMP` (`trials/04-ui-transitions/palette.js`) | `#120a24`, `#2a1548`, `#a751cc`, `#5f86f7`, `#1cc8f5`, `#de9af9`, `#b5ecfb`, `#ffffff` | 5 hexes verbatim from `starColors` / `pipeColorPalette`; darkest two extend toward void; luminance non-decreasing. |
+| 02, hit + death | `GAME_RAMP` (`trials/02-hit-death/game-ramp.js`) | `#0a0618`, `#1d1440`, `#3b2a7a`, `#6b4bd6`, `#8f6df0`, `#b08dff`, `#e3c8ff`, `#ffffff` | Invented violet ramp following the `PAL.*` positional convention; no `PAL` key maps 1:1 hue-wise. |
+| 03, Boost + score | `TRIAL_RAMP` (`trials/03-boost-score/trial-ramp.js`) | `#14031f`, `#2e0a4d`, `#4d1580`, `#7025b8`, `#a751cc`, `#c65ce0`, `#de9af9`, `#f9e0f9` | Steps 4, 6, 7 anchored on `starColors` (`#a751cc`, `#de9af9`, `#f9e0f9`); others interpolated. Nearest stock family `arcane`, but not a copy. |
+| 04, UI / transitions / ambience | `TRIAL_RAMP` (`trials/04-ui-transitions/trial-ramp.js`) | `#120a24`, `#2a1548`, `#a751cc`, `#5f86f7`, `#1cc8f5`, `#de9af9`, `#b5ecfb`, `#ffffff` | 5 hexes verbatim from `starColors` / `pipeColorPalette`; darkest two extend toward void; luminance non-decreasing. |
 
 Headless recolor evidence (pixel-set diffs vs the default palette,
 exact trial-hex hits where an effect uses the ramp directly):
@@ -306,6 +307,9 @@ Ticket 01, checked against the installed package
   production code; `ui/coin-collect` has no score text.
 - Install cost — first `bun add github:patch-gg/pixelfx` took
   about 110 s (git fetch); cache `bun.lock` in CI.
+- Duplicated trial helpers — each trial carries its own `create-player.js` /
+  `*-ramp.js` copy instead of a shared `harness/` player; duplication
+  is intentional scratch isolation, not a shared module.
 
 ## Rejected effects
 

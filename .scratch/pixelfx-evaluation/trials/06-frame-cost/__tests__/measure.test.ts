@@ -1,16 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { actTiming } from "pixelfx";
-import { KEPT_EFFECTS } from "../effects.js";
-import {
-  BUDGETS,
-  budgetVerdict,
-  measureActing,
-  measureCanvas2D,
-  measureThreeJs,
-  median,
-  mobileProxy,
-  validateTimingRecord,
-} from "../measure.js";
+import { KEPT_EFFECTS } from "../kept-effects.js";
+import { BUDGETS } from "../budgets.js";
+import { budgetVerdict } from "../budget-verdict.js";
+import { measureActing } from "../measure-acting.js";
+import { measureCanvas2D } from "../measure-canvas-2d.js";
+import { measureThreeJs } from "../measure-three-js.js";
+import { median } from "../median.js";
+import { mobileProxy } from "../mobile-proxy.js";
+import { validateTimingRecord } from "../validate-timing-record.js";
 
 // Independent source of truth: Keep verdicts in evidence/02..04 reports.
 const EXPECTED_KEPT = [

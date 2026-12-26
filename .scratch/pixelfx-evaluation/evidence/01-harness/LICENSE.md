@@ -34,6 +34,6 @@ Checked against the installed package in `harness/node_modules/pixelfx/`
   … © 2026 Patch. All rights reserved. It is not covered by this
   repository's MIT license."
 
-  No code file under `harness/` (`frame.js`, `index.html`, `smoke.test.ts`)
+  No code file under `harness/` (`create-player.js`, `index.html`, `__tests__/frame.test.ts`)
   references `gallery/`, `PatchPixel`, or any font — verified by grep
   (only the README/license docs mention the exclusion, checked before commit).

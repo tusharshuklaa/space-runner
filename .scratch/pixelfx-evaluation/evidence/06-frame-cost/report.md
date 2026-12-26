@@ -25,7 +25,7 @@ Desktop CPU only, headless bun: no browser, canvas, WebGL, or GPU upload.
 median of 5 reps. 1/120 is the substep unit `fx.update` subdivides
 to (`src/core/fx.js:66-68`); trials 02–04 used the same step.
 **Three.js unit:** one whole `1/meta.fps` tick via the step logic from
-`trials/05-threejs/fx-sprite.js` (accumulator, update, draw, composite,
+`trials/05-threejs/create-fx-sprite.js` (accumulator, update, draw, composite,
 `putImageData` stub, `texture.needsUpdate` on a real
 `THREE.CanvasTexture`), CPU side only — no WebGL upload is measured.
 **Mobile: NOT MEASURED.** No physical mobile device, emulator, or
@@ -107,8 +107,9 @@ measured are not guessed.
 ## Deviations
 
 - No production code changed; only `trials/06-frame-cost/` and this evidence.
-- Stock palette for all effects (frame cost depends on palette length;
-  `resolveOptions` resamples trial ramps to effect defaults anyway), so
-  one method stays comparable across trials 02–04.
+- Stock palette for all effects: one method for all effects.
+  `resolveOptions` samples a caller's ramp to the effect default's
+  length only (values stay the caller's), so trial ramps would not be
+  interchangeable.
 - Mobile throttling not measured — see Method. Do not quote proxy ms as
   mobile measurements.

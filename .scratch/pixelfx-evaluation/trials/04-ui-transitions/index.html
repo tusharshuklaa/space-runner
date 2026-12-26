@@ -5,7 +5,7 @@
 <title>pixelfx trial 04 — UI, transitions, ambience</title>
 <style>
   body { background: #111; color: #eee; font-family: monospace; text-align: center; }
-  canvas { image-rendering: pixelated; background: #0b0a10; }
+  canvas { image-rendering: pixelated; background: #0b0a10; width: 640px; height: 360px; }
   .swatch { display: inline-block; width: 18px; height: 18px; border: 1px solid #555; vertical-align: middle; }
   table { margin: 1em auto; border-collapse: collapse; }
   td, th { border: 1px solid #444; padding: 3px 8px; text-align: left; }
@@ -47,8 +47,8 @@ import * as glitchWipe from "pixelfx/fx/transitions/glitch-wipe.js";
 import * as diamondWipe from "pixelfx/fx/transitions/diamond-wipe.js";
 import * as fireflies from "pixelfx/fx/weather/fireflies.js";
 import * as clouds from "pixelfx/fx/weather/clouds.js";
-import { TRIAL_RAMP } from "./palette.js";
-import { createTrialPlayer } from "./player.js";
+import { TRIAL_RAMP } from "./trial-ramp.js";
+import { createTrialPlayer } from "./create-trial-player.js";
 
 const EFFECTS = [
   ["ui/achievement", achievement], ["ui/combo-counter", comboCounter],
@@ -68,8 +68,7 @@ let player, img, acc = 0, last = performance.now(), frames = 0;
 function restart() {
   const mod = EFFECTS.find(([id]) => id === pick.value)[1];
   player = createTrialPlayer(mod, { seed: 1 });
-  canvas.width = player.w; canvas.height = player.h;
-  canvas.style.width = `${player.w * 2}px`; canvas.style.height = `${player.h * 2}px`;
+  canvas.width = player.w; canvas.height = player.h; // display size fixed in CSS (max effect 320×180 ×2)
   img = new ImageData(player.w, player.h);
   acc = 0; last = performance.now(); frames = 0;
 }

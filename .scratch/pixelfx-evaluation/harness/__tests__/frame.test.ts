@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import * as hitFlash from "pixelfx/fx/impacts/hit-flash";
-import { createPlayer } from "./frame.js";
+import { createPlayer } from "../create-player.js";
 
 function nonTransparent(out: Uint8ClampedArray): number {
   let n = 0;

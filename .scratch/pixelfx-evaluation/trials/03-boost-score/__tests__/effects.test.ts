@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { actTiming } from "pixelfx";
-import { CANDIDATES } from "../effects.js";
-import { TRIAL_RAMP } from "../palette.js";
-import { createPlayer } from "../player.js";
+import { CANDIDATES } from "../candidates.js";
+import { TRIAL_RAMP } from "../trial-ramp.js";
+import { createPlayer } from "../create-player.js";
 
 // Expected meta: independent literals from exploration notes (verified
 // against installed pixelfx 0.3.1#5294518 source during this trial).
