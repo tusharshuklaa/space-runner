@@ -25,12 +25,23 @@ export default async function savePersonalBest(
   const user = await currentOrGuest(auth);
   const profile = doc(db, "players", user.uid);
 
-  return runTransaction(db, async (transaction) => {
-    const stored: number = (await transaction.get(profile)).data()?.personalBest ?? 0;
-    if (best <= stored) return stored;
+  const save = () =>
+    runTransaction(db, async (transaction) => {
+      const stored: number = (await transaction.get(profile)).data()?.personalBest ?? 0;
+      if (best <= stored) return stored;
 
-    // merge keeps Profile fields this write does not own.
-    transaction.set(profile, { personalBest: best, updatedAt: serverTimestamp() }, { merge: true });
-    return best;
+      // merge keeps Profile fields this write does not own.
+      transaction.set(
+        profile,
+        { personalBest: best, updatedAt: serverTimestamp() },
+        { merge: true },
+      );
+      return best;
+    });
+
+  // A higher save landing mid-transaction makes the rules reject this one; reading again settles it.
+  return save().catch((error) => {
+    if (error.code !== "permission-denied") throw error;
+    return save();
   });
 }

@@ -2,9 +2,11 @@ import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
+import offerSignInHint from "./offer-sign-in-hint";
 import readLocalBest from "./read-local-best";
 import Score from "./Score";
 import AddStars from "./StarryBg";
+import showAccountPanel from "./show-account-panel";
 import Sound from "./sound";
 import { $ } from "./util";
 
@@ -29,7 +31,6 @@ const init = () => {
   fetchMusicPreference();
   scoreSystem.updateLeaderboard();
   screenHeight = document.documentElement.clientHeight;
-  player = new Character("#character", obsts.width, screenHeight);
   // Create random holes in pipes
   obsts.createHoles();
 
@@ -47,9 +48,9 @@ const init = () => {
   // Settings button event listener
   settingsButton.addEventListener("click", toggleSettings);
 
-  // Re-start game on window re-size
+  // Only re-measure: running init() again would bind every listener twice.
   window.onresize = () => {
-    init();
+    screenHeight = document.documentElement.clientHeight;
   };
 };
 
@@ -119,6 +120,8 @@ const playBgMusic = () => {
 };
 
 const startGame = () => {
+  // Built per Run so it measures the current screen.
+  player = new Character("#character", obsts.width, screenHeight);
   // Reset pipe positions
   obsts.resetPosition();
   // Play background music in loop
@@ -182,11 +185,13 @@ const gameOver = () => {
   obsts.score = 0;
   obsts.pause();
   playBtn.textContent = "Play Again";
+
+  offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   // Initialize the game!
   init();
-  // Outside init(), which runs again on every resize.
   syncCloudBest();
+  showAccountPanel().catch((error) => console.warn("Sign-in unavailable.", error));
 });

@@ -42,9 +42,16 @@ Currently the game is not much optimized to be played on mobile (haven't tested 
 * [Biome](https://biomejs.dev/) - Formatter and linter
 * [Fallow](https://fallow.tools/) - Dead-code, duplication, and complexity analysis
 
-## Disclaimer
+## Privacy
 
-```No user data is collected in this game. Leaderboard feature is completely local and scores are stored in player's browser storage only.```
+Scores, music preference and the local Leaderboard are stored in your browser. Playing never requires an account.
+
+When cloud save is enabled, the game stores the following in Firebase (Google):
+
+* **Guest** (no sign-in): an anonymous account ID, your Personal Best and when it was last updated (`updatedAt`).
+* **Player** (only if you choose to sign in): additionally your email address and, for Google sign-in, your Google identity (such as name and profile picture) as provided by Google. Email sign-in passwords are handled by Firebase Authentication; the game never stores them.
+
+No other personal data is collected by the game.
 
 ## Authors
 
