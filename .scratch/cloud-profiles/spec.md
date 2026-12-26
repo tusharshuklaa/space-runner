@@ -1,6 +1,6 @@
 # Cloud profiles: optional sign-in, saved scores
 
-Status: ready-for-agent
+Status: resolved
 Depends on: none for the backend itself (Firebase project setup is manual console work); the client module can be built against whatever game build is current, and the 3D spec reuses it.
 
 ## Problem Statement

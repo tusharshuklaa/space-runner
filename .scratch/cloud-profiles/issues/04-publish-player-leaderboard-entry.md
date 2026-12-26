@@ -4,10 +4,15 @@
 
 **Blocked by:** 02: Upgrade a Guest to a Player; 03: Restore a Player on another device.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Only upgraded Players can publish a Leaderboard entry; anonymous Guests cannot.
-- [ ] Each Player has one stable random public ID across devices, separate from their Firebase UID.
-- [ ] Public entries expose only Score and update time, not UID, email, or name.
-- [ ] A higher Personal Best updates the Player's existing entry; lower Scores, retries, and concurrent updates cannot regress it or create duplicates.
-- [ ] Emulator tests verify public reads, Player-only writes, ownership, plausible Score limits, and the no-UID public data shape.
+- [x] Only upgraded Players can publish a Leaderboard entry; anonymous Guests cannot.
+- [x] Each Player has one stable random public ID across devices, separate from their Firebase UID.
+- [x] Public entries expose only Score and update time, not UID, email, or name.
+- [x] A higher Personal Best updates the Player's existing entry; lower Scores, retries, and concurrent updates cannot regress it or create duplicates.
+- [x] Emulator tests verify public reads, Player-only writes, ownership, plausible Score limits, and the no-UID public data shape.
+
+## Answer
+
+Public `leaderboard/{publicId}` entry per Player with random ID claimed through `publicIds/`; rules allow only rising, plausible Scores.
+Commits: 01d04f1 (merge 026af13); review fixes e4cadf3, 601b121 (merge 0641238).
