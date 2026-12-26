@@ -408,6 +408,104 @@
   text-shadow: 0px 0px 1vmin #ff3824;
 }
 
+/* Room for the fixed sign-in hint, kept even without it so Play never moves. */
+.overlay:has(.globalBoard:not(.hidden)) {
+  padding-bottom: 5rem;
+}
+
+@media (max-width: 767px) {
+  .overlay:has(.globalBoard:not(.hidden)) {
+    padding-bottom: 8rem;
+  }
+}
+
+@media (max-height: 500px) {
+  .overlay:has(.globalBoard:not(.hidden)) {
+    padding-bottom: 2.75rem;
+  }
+}
+
+/* Takes only the height left over, and scrolls on short screens. */
+.boards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.5vmin;
+  max-width: 100%;
+  min-height: 3rem;
+  overflow-y: auto;
+}
+
+.boards:focus-visible {
+  outline: 3px solid #ff3824;
+  outline-offset: -3px;
+}
+
+/* An empty local board, or one with nothing to compare against, needs no heading. */
+.localBoard:has(ol:empty),
+.localBoard:has(~ .globalBoard.hidden) .boardTitle {
+  display: none;
+}
+
+.boardTitle {
+  font-size: max(10px, 1.5vmin);
+  text-align: center;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.globalBoard {
+  width: 17rem;
+  max-width: 100%;
+  font-size: max(10px, 1.5vmin);
+}
+
+/* The list and its status share one cell, so the height never changes. */
+.globalBody {
+  display: grid;
+  padding: 0.75rem;
+  border: 2px dotted #0ff0fc;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+
+.globalBody > * {
+  grid-area: 1 / 1;
+}
+
+/* Ranks 1-5 and 6-10 side by side. Two classes, to keep the rows while empty (beats ol:empty). */
+.globalBoard .globalScores {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, 2em);
+  grid-auto-columns: 1fr;
+  align-items: center;
+  list-style: decimal inside;
+  color: #d6ff00;
+  white-space: nowrap;
+}
+
+.globalStatus {
+  place-self: center;
+  text-align: center;
+  line-height: 2em;
+}
+
+/* Landscape phones: fit all ten rows without scrolling. */
+@media (max-height: 500px) {
+  .boardTitle {
+    margin-bottom: 0.25rem;
+  }
+
+  .globalBody {
+    padding: 0.25rem 0.75rem;
+  }
+
+  .globalBoard .globalScores {
+    grid-template-rows: repeat(5, 1.5em);
+  }
+}
+
 .spaceBtn {
   display: inline-block;
   font-size: 2.5vmin;

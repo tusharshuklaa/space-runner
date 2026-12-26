@@ -52,7 +52,19 @@
         <span id="lastScore"></span>
         <span>points!</span>
       </div>
-      <ol id="leaderboard" class="scoreList"></ol>
+      <div class="boards" id="boards" role="group" aria-label="Scores">
+        <section class="localBoard" aria-labelledby="localTitle">
+          <h2 class="boardTitle" id="localTitle">This device</h2>
+          <ol id="leaderboard" class="scoreList"></ol>
+        </section>
+        <section class="globalBoard hidden" id="globalBoard" aria-labelledby="globalTitle">
+          <h2 class="boardTitle" id="globalTitle">Global top 10</h2>
+          <div class="globalBody">
+            <ol id="globalScores" class="globalScores"></ol>
+            <p class="globalStatus" id="globalStatus" role="status"></p>
+          </div>
+        </section>
+      </div>
       <button class="spaceBtn btn-shiny" id="startGameBtn">Play</button>
       <div class="signInHintRegion" role="status">
         <div class="signInHint hidden" id="signInHint">

@@ -7,6 +7,7 @@ import readLocalBest from "./read-local-best";
 import Score from "./Score";
 import AddStars from "./StarryBg";
 import showAccountPanel from "./show-account-panel";
+import showGlobalLeaderboard from "./show-global-leaderboard";
 import Sound from "./sound";
 import { $ } from "./util";
 
@@ -55,11 +56,10 @@ const init = () => {
 };
 
 // Never awaited: the game must not wait for the network.
-const syncCloudBest = () => {
+const syncCloudBest = () =>
   loadCloud()
     .then((cloud) => cloud?.savePersonalBest(readLocalBest()))
     .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
-};
 
 const toggleSettings = (e: MouseEvent) => {
   e.preventDefault();
@@ -172,7 +172,7 @@ const gameOver = () => {
   }
 
   scoreSystem.save(obsts.score);
-  syncCloudBest();
+  showGlobalLeaderboard(syncCloudBest());
   showGameOverInfo();
   lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");
