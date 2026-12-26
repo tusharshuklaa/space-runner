@@ -6,11 +6,11 @@ const read = (): number => {
   return isScore(value) ? value : 0;
 };
 
-// A Guest's cloud best, held on this device until a Player save covers it.
+// A best held on this device until a Player save covers it.
 const pendingBest = {
   read,
   keep(best: number) {
-    if (best > read()) localStorage.setItem(__PENDING_BEST_KEY__, `${best}`);
+    if (isScore(best) && best > read()) localStorage.setItem(__PENDING_BEST_KEY__, `${best}`);
   },
   settle(saved: number) {
     if (saved >= read()) localStorage.removeItem(__PENDING_BEST_KEY__);

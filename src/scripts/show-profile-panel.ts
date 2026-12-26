@@ -98,7 +98,7 @@ export default async function showProfilePanel(
         }
       }
       // Signs in a Guest if there is none, and returns the stored Personal Best.
-      const stored = await cloud.savePersonalBest(readLocalBest());
+      const stored = await cloud.savePersonalBest(0);
       if (run !== latest) return false;
       personalBest = stored;
       status.textContent = done;

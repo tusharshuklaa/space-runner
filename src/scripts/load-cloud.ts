@@ -3,7 +3,7 @@ import { firebaseConfig } from "./firebase-config";
 
 let cloud: Promise<ReturnType<typeof connectCloud> | null> | undefined;
 
-// The only runtime import of cloud/, so Firebase code loads only when configured.
+// The only runtime import of connect-cloud, so Firebase code loads only when configured.
 export default function loadCloud(config = firebaseConfig) {
   cloud ??= config.projectId
     ? import("./cloud/connect-cloud")

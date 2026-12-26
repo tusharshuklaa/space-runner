@@ -1,5 +1,7 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { deleteApp, type FirebaseApp } from "firebase/app";
+import { signOut } from "firebase/auth";
+import { terminate } from "firebase/firestore/lite";
 import { __LEADERBOARD_KEY__, __PENDING_BEST_KEY__ } from "../../constants";
 import readLocalBest from "../../read-local-best";
 import connectCloud from "../connect-cloud";
@@ -60,6 +62,51 @@ describe.skipIf(!emulated)("signing a Player out", () => {
     expect(cloud.auth.currentUser?.uid).not.toBe(uid);
     expect(storage.has(__PENDING_BEST_KEY__)).toBe(false);
     expect(storage.get(__LEADERBOARD_KEY__)).toBe(board);
+  });
+
+  // The SDK signs out by itself on a password reset elsewhere or a disabled account.
+  const newPlayer = async () => {
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(0);
+    await cloud.upgradeWithEmail(`${unique()}@example.com`, "hunter22", 0);
+    return cloud;
+  };
+
+  test("a forced sign-out hands the new Guest none of the Player's Scores", async () => {
+    const cloud = await newPlayer();
+    storage.set(__LEADERBOARD_KEY__, board);
+    storage.set(__PENDING_BEST_KEY__, "120");
+
+    await signOut(cloud.auth);
+
+    expect(await cloud.savePersonalBest(0)).toBe(0);
+    expect(readLocalBest()).toBe(0);
+    expect(storage.has(__PENDING_BEST_KEY__)).toBe(false);
+    expect(storage.get(__LEADERBOARD_KEY__)).toBe(board);
+  });
+
+  test("the Run that finds a forced sign-out stays pending when its save fails", async () => {
+    const cloud = await newPlayer();
+    await signOut(cloud.auth);
+    await terminate(cloud.db);
+
+    await expect(cloud.savePersonalBest(40)).rejects.toThrow();
+
+    expect(storage.get(__PENDING_BEST_KEY__)).toBe("40");
+  });
+
+  test("a Run pending after signing out survives the next sync", async () => {
+    const cloud = await newPlayer();
+    await cloud.signOutPlayer();
+    storage.set(__PENDING_BEST_KEY__, "30");
+
+    expect(await cloud.savePersonalBest(0)).toBe(30);
+  });
+
+  test("a Guest's save includes the best on this device", async () => {
+    storage.set(__LEADERBOARD_KEY__, board);
+
+    expect(await openBrowser().savePersonalBest(0)).toBe(90);
   });
 
   test("the next Player does not inherit the previous Player's best", async () => {

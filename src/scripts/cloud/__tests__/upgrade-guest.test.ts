@@ -179,6 +179,8 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     const owner = openBrowser();
     await owner.savePersonalBest(best);
     await owner.upgradeWithEmail(email, "hunter22", best);
+    // That device's storage is not this one's.
+    storage.clear();
     return { email, uid: owner.auth.currentUser?.uid };
   };
 
@@ -275,7 +277,7 @@ describe.skipIf(!emulated)("upgrading a Guest to a Player", () => {
     await signInWithEmailAndPassword(reopened.auth, player.email, "hunter22");
 
     expect(await reopened.savePersonalBest(0)).toBe(130);
-    expect([...storage]).toEqual([]);
+    expect([...storage.keys()]).toEqual(["tsSRLP"]);
   });
 
   test("a signed-in Player never gets a second Player", async () => {

@@ -1,5 +1,8 @@
 import { type Auth, signInAnonymously, type User } from "firebase/auth";
 import { doc, type Firestore, runTransaction, serverTimestamp } from "firebase/firestore/lite";
+import { __LAST_PLAYER_KEY__ } from "../constants";
+import readLocalBest from "../read-local-best";
+import forgetPlayer from "./forget-player";
 import pendingBest from "./pending-best";
 import publishLeaderboardEntry from "./publish-leaderboard-entry";
 import retryIfDenied from "./retry-if-denied";
@@ -20,14 +23,23 @@ const currentOrGuest = (auth: Auth) => {
 };
 
 // Saves to the signed-in identity, creating a Guest one if there is none. Returns the stored best.
+// `best` must not come from the local board, which is read here once the Player is known.
 export default async function savePersonalBest(
   auth: Auth,
   db: Firestore,
   best: number,
 ): Promise<number> {
+  await auth.authStateReady();
+  // The SDK can sign a Player out by itself; they leave as if they had signed out.
+  if (auth.currentUser?.isAnonymous !== false && localStorage.getItem(__LAST_PLAYER_KEY__)) {
+    forgetPlayer();
+    // `best` is this Run's, so it outlives the forgetting even if the save fails.
+    pendingBest.keep(best);
+  }
   const user = await currentOrGuest(auth);
+  if (!user.isAnonymous) localStorage.setItem(__LAST_PLAYER_KEY__, user.uid);
   const profile = doc(db, "players", user.uid);
-  const wanted = Math.max(best, pendingBest.read());
+  const wanted = Math.max(best, readLocalBest(), pendingBest.read());
 
   const stored = await retryIfDenied(() =>
     runTransaction(db, async (transaction) => {

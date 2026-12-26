@@ -3,7 +3,6 @@ import { __MUSIC_PREF_KEY__ } from "./constants";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
-import readLocalBest from "./read-local-best";
 import Score from "./Score";
 import AddStars from "./StarryBg";
 import showGlobalLeaderboard from "./show-global-leaderboard";
@@ -56,10 +55,10 @@ const init = () => {
 };
 
 // Never awaited: the game must not wait for the network.
-// The Run's Score is passed too: it can be below the local board, which may hold another Player's.
+// The Run's Score is passed: it can be below the local board, which may hold another Player's.
 const syncCloudBest = (score: number) =>
   loadCloud()
-    .then((cloud) => cloud?.savePersonalBest(Math.max(score, readLocalBest())))
+    .then((cloud) => cloud?.savePersonalBest(score))
     .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
 
 const toggleSettings = (e: MouseEvent) => {
