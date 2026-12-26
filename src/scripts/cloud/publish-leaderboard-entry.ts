@@ -6,13 +6,14 @@ import {
   runTransaction,
   serverTimestamp,
 } from "firebase/firestore/lite";
+import retryIfDenied from "./retry-if-denied";
 
 // Publishes the stored Personal Best under the Player's public ID. Guests are never published.
 export default async function publishLeaderboardEntry(db: Firestore, user: User): Promise<void> {
   if (user.isAnonymous) return;
   const profile = doc(db, "players", user.uid);
 
-  const publish = () =>
+  return retryIfDenied(() =>
     runTransaction(db, async (transaction) => {
       const data = (await transaction.get(profile)).data();
       if (!data) return;
@@ -30,11 +31,6 @@ export default async function publishLeaderboardEntry(db: Firestore, user: User)
       if (data.personalBest > published) {
         transaction.set(entry, { score: data.personalBest, updatedAt: serverTimestamp() });
       }
-    });
-
-  // Another device writing mid-transaction makes the rules reject this one; reading again settles it.
-  return publish().catch((error) => {
-    if (error.code !== "permission-denied") throw error;
-    return publish();
-  });
+    }),
+  );
 }

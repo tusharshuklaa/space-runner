@@ -55,6 +55,22 @@ describe("Score", () => {
     expect(storage.has("tsSRLB")).toBe(false);
   });
 
+  test("skips stored entries that are not a plausible Score", () => {
+    for (const raw of ["not json", "{}", "[null]"]) {
+      storage.set("tsSRLB", raw);
+
+      new Score().updateLeaderboard();
+
+      expect(elements.get("#leaderboard")?.innerHTML).toBe("");
+    }
+    storage.set("tsSRLB", '[{"1":"<img src=x>"},{"2":40}]');
+
+    new Score().updateLeaderboard();
+
+    expect(elements.get("#tScore")?.textContent).toBe("40");
+    expect(elements.get("#leaderboard")?.innerHTML).not.toContain("<img");
+  });
+
   test("renders a leaderboard loaded from storage", () => {
     storage.set("tsSRLB", JSON.stringify([{ "1": 10 }, { "2": 50 }, { "3": 30 }]));
     const score = new Score();

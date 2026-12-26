@@ -1,4 +1,5 @@
 import { __LEADERBOARD_KEY__ } from "./constants";
+import readLocalBoard from "./read-local-board";
 import { $, getReadableDate, getSortedScore } from "./util";
 
 export default class Score {
@@ -14,9 +15,7 @@ export default class Score {
     const topScoreElem = $("#tScore") as HTMLElement;
     const leaderboard = $("#leaderboard") as HTMLElement;
 
-    const scores: Array<ITopScore> = this.topScores?.length
-      ? this.topScores
-      : (JSON.parse(localStorage.getItem(__LEADERBOARD_KEY__) || "[]") as Array<ITopScore>);
+    const scores: Array<ITopScore> = this.topScores?.length ? this.topScores : readLocalBoard();
 
     if (scores.length) {
       // Sorting array in descending order

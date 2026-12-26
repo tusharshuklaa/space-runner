@@ -76,9 +76,10 @@
       <button aria-label="Settings button" class="cogWheel animated" id="toggleSettings"></button>
       <section class="settingsModal animated hidden" id="settingsModal">
         <div class="info">
-          <section class="account hidden" id="account" aria-labelledby="accountTitle">
-            <h2 id="accountTitle">ACCOUNT</h2>
-            <p class="accountChip" id="accountChip"></p>
+          <section class="profile hidden" id="profile" aria-labelledby="profileTitle">
+            <h2 id="profileTitle">PROFILE</h2>
+            <p class="profileChip" id="profileChip"></p>
+            <p class="profileBest" id="profileBest"></p>
             <div class="signInOptions" id="signInOptions">
               <p>Sign in to keep your Personal Best. New here? Signing in creates your Player.</p>
               <button type="button" class="spaceBtn btn-mini" id="googleSignIn" disabled>Sign in with Google</button>
@@ -90,7 +91,7 @@
                 <button type="submit" class="spaceBtn btn-mini" id="emailSubmit" disabled>Sign in with email</button>
               </form>
             </div>
-            <p class="accountStatus" id="accountStatus" role="status"></p>
+            <p class="profileStatus" id="profileStatus" role="status"></p>
           </section>
 
           <div class="gameInstructions">

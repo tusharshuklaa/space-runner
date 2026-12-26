@@ -6,8 +6,8 @@ import offerSignInHint from "./offer-sign-in-hint";
 import readLocalBest from "./read-local-best";
 import Score from "./Score";
 import AddStars from "./StarryBg";
-import showAccountPanel from "./show-account-panel";
 import showGlobalLeaderboard from "./show-global-leaderboard";
+import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
 import { $ } from "./util";
 
@@ -192,6 +192,6 @@ const gameOver = () => {
 document.addEventListener("DOMContentLoaded", () => {
   // Initialize the game!
   init();
-  syncCloudBest();
-  showAccountPanel().catch((error) => console.warn("Sign-in unavailable.", error));
+  // Also does the first cloud sync.
+  showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));
 });

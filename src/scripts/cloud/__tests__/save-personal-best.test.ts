@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { deleteApp, type FirebaseApp } from "firebase/app";
 import connectCloud from "../connect-cloud";
 
@@ -19,6 +19,12 @@ describe.skipIf(!emulated)("savePersonalBest", () => {
     apps.push(cloud.auth.app);
     return cloud;
   };
+
+  beforeEach(() => {
+    Object.assign(globalThis, {
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    });
+  });
 
   afterAll(async () => {
     await Promise.all(apps.map(deleteApp));

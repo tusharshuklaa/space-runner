@@ -6,6 +6,8 @@ export const __MUSIC_PREF_KEY__ = "tsSRMP";
 
 export const __SIGN_IN_HINT_KEY__ = "tsSRSH";
 
+export const __PENDING_BEST_KEY__ = "tsSRPB";
+
 // Same ceiling as firestore.rules.
 export const __MAX_SCORE__ = 100_000;
 

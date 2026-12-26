@@ -44,7 +44,8 @@ service cloud.firestore {
 
     // Public board: a Score and its time, nothing that identifies the Player.
     match /leaderboard/{publicId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
       allow create, update: if isPlayer()
         && profileAfter().publicId == publicId
         && request.resource.data.keys().hasOnly(['score', 'updatedAt'])

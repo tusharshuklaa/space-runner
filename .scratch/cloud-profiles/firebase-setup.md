@@ -16,7 +16,7 @@ Stays on Spark: never add a billing account.
    ```
 
 6. Project settings → Your apps → Web → register app (no Hosting). Copy `apiKey`, `authDomain`, `projectId`, `appId` into `src/scripts/firebase-config.ts`. These values are public; the rules are the protection.
-7. Rebuild (`bun run build:prod`) and commit `dist/game.js` together with `dist/chunks/`.
+7. Rebuild (`bun run build:prod`) and commit `dist/game.js` together with `dist/chunks/` (`git add -A dist`, so chunks the build removed are dropped too). Repeat after any change under `src/`.
 
 Empty config = game runs local-only and loads no Firebase code.
 

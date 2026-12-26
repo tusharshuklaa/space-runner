@@ -42,7 +42,7 @@ _Avoid_: pit, abyss, vortex (vortex is its visual, not the term)
 The depth beneath the **Corridor** at which the **Black Hole** swallows the **Ship**, ending the **Run**.
 _Avoid_: floor, ground, death line, bottom
 
-### Scoring & accounts
+### Scoring & Profiles
 
 **Run**:
 A single play session, from the first **Boost** until the **Ship** is swallowed or crashes.
@@ -61,13 +61,13 @@ The global ranking of **Personal Bests** across all **Players**.
 _Avoid_: scoreboard, top scores, ranking
 
 **Guest**:
-Someone playing without an account; their **Score** and **Personal Best** live only on their device.
+Someone playing without signing in. Their local scores stay on the device; with cloud save on, their browser gets an anonymous ID (UID) and their **Personal Best** is also saved privately in the cloud under it. A **Guest** is never on the **Leaderboard**.
 _Avoid_: anonymous user, visitor
 
 **Player**:
-A signed-in user with a **Profile**.
+Someone signed in with Google or email, usually a **Guest** who upgraded. Their **Profile** follows them across devices and their **Personal Best** is published to the **Leaderboard**.
 _Avoid_: user, account, member
 
 **Profile**:
-A **Player**'s persistent record: identity, **Personal Best**, and saved settings.
+The persistent cloud record of a **Guest** or **Player**: identity and **Personal Best**.
 _Avoid_: account, user data, save file
