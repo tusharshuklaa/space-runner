@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "06-frame-cost",
+      "dependencies": {
+        "pixelfx": "github:patch-gg/pixelfx",
+        "three": "^0.188.0",
+      },
+    },
+  },
+  "packages": {
+    "pixelfx": ["pixelfx@github:patch-gg/pixelfx#5294518", {}, "patch-gg-pixelfx-5294518", "sha512-22I/9XT3F5mK2tloPW+G4kweXIIHfY3TWQr9HZo3Sv5WDsJnlLcg4fNt2OUYrr/ZhjirIIkj1iFJG7hiyWRQoA=="],
+
+    "three": ["three@0.188.0", "", {}, "sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg=="],
+  }
+}

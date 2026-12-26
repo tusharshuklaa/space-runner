@@ -1,0 +1,19 @@
+{
+  "name": "05-threejs",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  },
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx",
+    "three": "^0.188.0"
+  }
+}

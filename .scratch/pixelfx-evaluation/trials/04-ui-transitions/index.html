@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pixelfx trial 04 — UI, transitions, ambience</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; text-align: center; }
+  canvas { image-rendering: pixelated; background: #0b0a10; width: 640px; height: 360px; }
+  .swatch { display: inline-block; width: 18px; height: 18px; border: 1px solid #555; vertical-align: middle; }
+  table { margin: 1em auto; border-collapse: collapse; }
+  td, th { border: 1px solid #444; padding: 3px 8px; text-align: left; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "pixelfx": "./node_modules/pixelfx/src/core/index.js",
+    "pixelfx/fx/": "./node_modules/pixelfx/src/fx/"
+} }
+</script>
+</head>
+<body>
+<h1>pixelfx trial 04 — UI, transitions, ambience</h1>
+<p>Trial palette (no palette ramp is defined in the repo; see evidence/04-ui-transitions):
+<span id="swatches"></span></p>
+<label>Effect: <select id="pick"></select></label>
+<button id="replay">Replay</button>
+<canvas id="c" width="320" height="180"></canvas>
+<p id="status"></p>
+<p>One secondary ramp per effect stays stock: achievement <code>ribbon</code>, countdown <code>go</code>,
+fireflies <code>grass</code>, glitch-wipe <code>split</code>. Only the primary <code>palette</code> is recolored.</p>
+<table>
+<tr><th>Effect</th><th>Size</th><th>Duration</th><th>Loop</th><th>Game moment</th><th>Verdict</th></tr>
+<tr><td>ui/achievement</td><td>220×72</td><td>2.4s</td><td>no</td><td>Leaderboard reveal (Personal Best toast)</td><td>keep</td></tr>
+<tr><td>ui/combo-counter</td><td>208×100</td><td>1.45s</td><td>no</td><td>game-over overlay (score callout)</td><td>keep</td></tr>
+<tr><td>ui/countdown</td><td>152×136</td><td>3.1s</td><td>no</td><td>overlay-screen transition (Run start)</td><td>keep</td></tr>
+<tr><td>transitions/crt-off</td><td>320×180</td><td>2.0s</td><td>no</td><td>overlay/screen transition</td><td>keep</td></tr>
+<tr><td>transitions/glitch-wipe</td><td>320×180</td><td>1.8s</td><td>no</td><td>overlay/screen transition</td><td>keep</td></tr>
+<tr><td>transitions/diamond-wipe</td><td>320×180</td><td>2.0s</td><td>no</td><td>overlay/screen transition</td><td>keep</td></tr>
+<tr><td>weather/fireflies</td><td>320×180</td><td>12s</td><td>yes</td><td>starfield/Corridor ambience</td><td>reject — meadow grass fills frame</td></tr>
+<tr><td>weather/clouds</td><td>320×180</td><td>12s</td><td>yes</td><td>starfield/Corridor ambience</td><td>reject — ~48% opaque cover occludes Beam/Gap</td></tr>
+</table>
+<script type="module">
+import * as achievement from "pixelfx/fx/ui/achievement.js";
+import * as comboCounter from "pixelfx/fx/ui/combo-counter.js";
+import * as countdown from "pixelfx/fx/ui/countdown.js";
+import * as crtOff from "pixelfx/fx/transitions/crt-off.js";
+import * as glitchWipe from "pixelfx/fx/transitions/glitch-wipe.js";
+import * as diamondWipe from "pixelfx/fx/transitions/diamond-wipe.js";
+import * as fireflies from "pixelfx/fx/weather/fireflies.js";
+import * as clouds from "pixelfx/fx/weather/clouds.js";
+import { TRIAL_RAMP } from "./trial-ramp.js";
+import { createTrialPlayer } from "./create-trial-player.js";
+
+const EFFECTS = [
+  ["ui/achievement", achievement], ["ui/combo-counter", comboCounter],
+  ["ui/countdown", countdown], ["transitions/crt-off", crtOff],
+  ["transitions/glitch-wipe", glitchWipe], ["transitions/diamond-wipe", diamondWipe],
+  ["weather/fireflies", fireflies], ["weather/clouds", clouds],
+];
+document.getElementById("swatches").innerHTML =
+  TRIAL_RAMP.map((h) => `<span class="swatch" style="background:${h}" title="${h}"></span> ${h} `).join(" ");
+
+const pick = document.getElementById("pick");
+for (const [id] of EFFECTS) pick.add(new Option(id, id));
+const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+let player, img, acc = 0, last = performance.now(), frames = 0;
+
+function restart() {
+  const mod = EFFECTS.find(([id]) => id === pick.value)[1];
+  player = createTrialPlayer(mod, { seed: 1 });
+  canvas.width = player.w; canvas.height = player.h; // display size fixed in CSS (max effect 320×180 ×2)
+  img = new ImageData(player.w, player.h);
+  acc = 0; last = performance.now(); frames = 0;
+}
+pick.addEventListener("change", restart);
+document.getElementById("replay").addEventListener("click", restart);
+
+function tick(now) {
+  acc += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const step = 1 / player.meta.fps;
+  while (acc >= step && !player.done()) { player.step(img.data, step); acc -= step; frames++; }
+  ctx.putImageData(img, 0, 0);
+  status.textContent = `${player.meta.name} — ${player.w}×${player.h} @ ${player.meta.fps} fps, t=${player.fx.t.toFixed(2)}s / ${player.meta.duration}s, loop=${player.meta.loop}, ${player.done() ? "done" : "playing"}`;
+  if (player.done() && !player.meta.loop) setTimeout(restart, 500);
+  requestAnimationFrame(tick);
+}
+restart();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

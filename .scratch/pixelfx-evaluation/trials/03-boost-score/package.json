@@ -1,0 +1,8 @@
+{
+  "name": "pixelfx-trial-03-boost-score",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}

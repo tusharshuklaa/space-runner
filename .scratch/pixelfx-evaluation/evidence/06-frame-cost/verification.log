@@ -1,0 +1,20 @@
+$ rm -rf node_modules && bun install && bun test
+# uname: arm64 Darwin 27.2.0
+# bun: 1.4.4
+# cpu: Apple M6 cores: 12
+bun install v1.4.4 (5d9cc0f4f)
+
++ pixelfx@github:patch-gg/pixelfx#5294518
++ three@0.188.0
+
+2 packages installed [19.00ms]
+bun test v1.4.4 (5d9cc0f4f)
+
+ 11 pass
+ 0 fail
+ 130 expect() calls
+Ran 11 tests across 1 file. [340.00ms]
+
+$ bun benchmark.mjs
+wrote /Users/yourownsoul/_/code/space-runner-wt-06/.scratch/pixelfx-evaluation/evidence/06-frame-cost/report.md and results.json
+canvas-2d median range: 0.054-1.206 ms/step; threejs: 0.063-1.383 ms/tick

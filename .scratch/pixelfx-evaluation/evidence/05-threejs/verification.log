@@ -1,0 +1,22 @@
+$ rm -rf node_modules && bun install && bun test
+# bun 1.4.4, worktree tickets/05-threejs, HEAD 2cb69ec (pixelfx-evaluation tip)
++ pixelfx@github:patch-gg/pixelfx#5294518
++ three@0.188.0
++ typescript@7.1.2
+8 packages installed [34.00ms]
+
+bun test v1.4.4
+ 6 pass
+ 0 fail
+ 35 expect() calls
+Ran 6 tests across 1 file. [30.00ms]
+
+Headless probe (bun -e, before tests):
+  THREE.REVISION 188; ImageData undefined; document undefined
+  CanvasTexture(stub) ok: image===stub, magFilter 1006 (Linear), minFilter 1008,
+    generateMipmaps true, flipY true, version 1; needsUpdate setter-only
+    (getter undefined; each assignment bumps version)
+  Sprite/SpriteMaterial/Scene construction ok without WebGL
+  pixelfx 120 Hz: node_modules/pixelfx/src/core/fx.js:66-68
+    const n = Math.max(1, Math.ceil(dt * 120 - 1e-9));
+    for (let i = 0; i < n; i++) impl.update(dt / n, opts);

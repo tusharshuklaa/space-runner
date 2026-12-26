@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "02-hit-death",
+      "dependencies": {
+        "pixelfx": "github:patch-gg/pixelfx",
+      },
+    },
+  },
+  "packages": {
+    "pixelfx": ["pixelfx@github:patch-gg/pixelfx#5294518", {}, "patch-gg-pixelfx-5294518", "sha512-22I/9XT3F5mK2tloPW+G4kweXIIHfY3TWQr9HZo3Sv5WDsJnlLcg4fNt2OUYrr/ZhjirIIkj1iFJG7hiyWRQoA=="],
+  }
+}

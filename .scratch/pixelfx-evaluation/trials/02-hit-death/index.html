@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>pixelfx trial 02 — hit + death, palette-recolored</title>
+<style>
+  body { background: #111; color: #eee; font-family: monospace; text-align: center; }
+  canvas { image-rendering: pixelated; width: 704px; height: 448px; background: transparent; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "pixelfx": "./node_modules/pixelfx/src/core/index.js",
+    "pixelfx/fx/": "./node_modules/pixelfx/src/fx/"
+} }
+</script>
+</head>
+<body>
+<h1>Hit + death — GAME_RAMP recolored (trial, not shipped)</h1>
+<canvas id="c" width="176" height="112"></canvas>
+<p id="status"></p>
+<p>Next effect auto-plays after each finishes. Actor effects: no dummy drawn — game would draw Ship between back/front.</p>
+<script type="module">
+import { EFFECTS } from "./effects.js";
+import { GAME_RAMP } from "./game-ramp.js";
+import { createPlayer } from "./create-player.js";
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+const status = document.getElementById("status");
+let idx = 0;
+let player = createPlayer(EFFECTS[0].mod, { seed: 1, palette: GAME_RAMP });
+let img = new ImageData(player.w, player.h);
+let acc = 0, last = performance.now(), frames = 0;
+
+function restart(next = false) {
+  if (next) idx = (idx + 1) % EFFECTS.length;
+  player = createPlayer(EFFECTS[idx].mod, { seed: 1, palette: GAME_RAMP });
+  img = new ImageData(player.w, player.h);
+  acc = 0; frames = 0;
+}
+
+function tick(now) {
+  acc += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  while (acc >= 1 / 120 && !player.done()) {
+    player.step(img.data, 1 / 120);
+    acc -= 1 / 120;
+    frames++;
+  }
+  ctx.putImageData(img, 0, 0);
+  const e = EFFECTS[idx];
+  status.textContent = `${e.id} — ${e.moment} — frame ${frames} / t=${player.fx.t.toFixed(2)}s / ${player.done() ? "done" : "playing"}`;
+  if (player.done()) setTimeout(() => restart(true), 500);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
