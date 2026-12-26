@@ -53,6 +53,12 @@ When cloud save is enabled, the game stores the following in Firebase (Google):
 
 No other personal data is collected by the game.
 
+### Public Leaderboard
+
+Signing in publishes your Personal Best to the global Leaderboard. Anyone can read an entry, which holds only the Score, when it was last updated and a random ID. It never holds your account ID, email or name. A private record links that random ID to your account. Guests are not published.
+
+Scores are sent by your browser and cannot be verified, so they can be spoofed. Treat the Leaderboard as a friendly, hobby-grade ranking.
+
 ## Authors
 
 * **Tushar Shukla**
