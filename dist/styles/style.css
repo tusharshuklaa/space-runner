@@ -1,11 +1,8 @@
 /* #region Animations */
-@keyframes standOut {
-  from {
-    transform: translateY(0);
-    color: darkslateblue;
-  }
+/* Moves a horizontal strip of frames through its box. */
+@keyframes playStrip {
   to {
-    transform: translateY(-1.5rem);
+    transform: translateX(var(--strip-end, -100%));
   }
 }
 
@@ -81,18 +78,6 @@
   }
 }
 
-@keyframes shrink {
-  0% {
-    font-size: 2.5vmin;
-    letter-spacing: 3vw;
-  }
-
-  100% {
-    font-size: 5vmin;
-    letter-spacing: 0.5vw;
-  }
-}
-
 @keyframes runningPipes {
   0% {
     transform: translateX(100vw);
@@ -100,30 +85,6 @@
 
   100% {
     transform: translateX(-5vw);
-  }
-}
-
-@keyframes changeColor1 {
-  80% {
-    filter: hue-rotate(0deg);
-  }
-  80.01% {
-    filter: hue-rotate(135deg);
-  }
-  100% {
-    filter: hue-rotate(135deg);
-  }
-}
-
-@keyframes changeColor2 {
-  80% {
-    filter: hue-rotate(135deg);
-  }
-  80.01% {
-    filter: hue-rotate(0deg);
-  }
-  100% {
-    filter: hue-rotate(0deg);
   }
 }
 
@@ -138,7 +99,7 @@
 
   100% {
     border-style: solid;
-    border-color: #0a946f;
+    border-color: var(--c-beam);
   }
 }
 
@@ -202,18 +163,14 @@
   align-items: center;
   background: transparent;
   padding: 0 1rem;
-  color: #fff;
-  box-shadow: 0px -0.5rem 0.8rem 0px #fff;
+  box-shadow: inset 0 -4px var(--c-panel);
   overflow: hidden;
 }
 
 .title {
   margin: 0;
-  font-size: 5vmin;
-  font-family: "Bungee Outline", cursive;
-  letter-spacing: 0.5vmin;
-  animation: shrink 6s linear;
-  color: #00fec3;
+  font: var(--t-l) var(--font-pixel);
+  color: var(--c-text);
   position: relative;
   text-align: center;
 }
@@ -229,7 +186,7 @@
   bottom: -0.5vh;
   animation-duration: 1s;
   animation-timing-function: linear;
-  animation-delay: 6s;
+  animation-delay: 1s;
   animation-direction: normal;
   animation-fill-mode: forwards;
   animation-play-state: running;
@@ -249,14 +206,7 @@
 
 @media (max-width: 767px) {
   .title {
-    font-size: 9vmin;
-    line-height: 0.9;
-    animation: none;
-  }
-
-  .title::before,
-  .title::after {
-    animation-delay: 1s;
+    font: var(--t-m) var(--font-pixel);
   }
 
   .title::before {
@@ -273,6 +223,39 @@
   margin: auto;
   height: calc(100vh - 80px);
   user-select: none;
+}
+
+/* Event Horizon rim */
+.gameContainer::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(2 * var(--px));
+  background: url("../assets/images/event-horizon-rim.png") 0 0 / calc(8 * var(--px)) 100%;
+  image-rendering: pixelated;
+}
+
+/* Centred under the Ship, lower half off-screen, behind the Beams. */
+.blackHole {
+  position: absolute;
+  z-index: -1;
+  left: calc(5vw + 2.5vh - 32 * var(--px));
+  bottom: calc(-16 * var(--px));
+  width: calc(64 * var(--px));
+  height: calc(32 * var(--px));
+  overflow: hidden;
+}
+
+.blackHole::before {
+  content: "";
+  display: block;
+  width: 600%;
+  height: 100%;
+  background: url("../assets/images/black-hole-vortex.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: playStrip 750ms steps(6) infinite;
 }
 
 .obstacle {
@@ -304,8 +287,34 @@
 .pipe {
   width: 100%;
   height: 100%;
-  background-color: transparent;
-  background-image: linear-gradient(green 196px, transparent 196px, transparent 412px, green 412px);
+  position: relative;
+}
+
+/* The Beam above and below the Gap: cap, side rails, then rows. */
+.pipe::before,
+.pipe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background:
+    url("../assets/images/gap-cap.png") top / calc(8 * var(--px)) calc(4 * var(--px)) repeat-x,
+    linear-gradient(var(--c-beam) 0 0) left / var(--px) 100% no-repeat,
+    linear-gradient(var(--c-beam) 0 0) right / var(--px) 100% no-repeat,
+    url("../assets/images/beam-tile.png") top / calc(8 * var(--px)) calc(8 * var(--px));
+  image-rendering: pixelated;
+}
+
+/* Flipped, so its cap faces the Gap. */
+.pipe::before {
+  top: 0;
+  height: var(--gap-top, 37.5%);
+  transform: scaleY(-1);
+}
+
+.pipe::after {
+  top: calc(var(--gap-top, 37.5%) + 25%);
+  bottom: 0;
 }
 
 .hole {
@@ -324,7 +333,32 @@
   will-change: top;
   position: absolute;
   left: 5vw;
-  background-image: url("../assets/images/ufo.svg");
+}
+
+/* 16 logical pixels, centred on the hitbox and never smaller than it. */
+.ship {
+  position: absolute;
+  inset: calc((100% - 16 * var(--px)) / 2);
+  overflow: hidden;
+}
+
+/* Idle uses two of the three frames; the third is the hit flash. */
+.ship::before {
+  content: "";
+  display: block;
+  width: 300%;
+  height: 100%;
+  background: url("../assets/images/ship.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  --strip-end: calc(-200% / 3);
+  animation: playStrip 500ms steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ship::before,
+  .blackHole::before {
+    animation: none;
+  }
 }
 
 .overlay {
@@ -336,7 +370,6 @@
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  color: #fff;
 }
 
 .overlay > * {
@@ -352,7 +385,7 @@
 }
 
 .score > .scoreNum {
-  text-shadow: 0px 0px 1rem #ff3824;
+  color: var(--c-ship);
 }
 
 @media (max-width: 767px) {
@@ -366,46 +399,35 @@
 }
 
 .topScore {
-  background-image: url("../assets/images/flag.svg");
-  background-repeat: no-repeat;
   padding-right: 0;
-  padding-left: 5rem;
-  background-size: auto 80%;
-  background-position-y: 100%;
 }
 
+/* The text label is hidden here. */
 @media (max-width: 767px) {
-  .topScore {
-    padding-left: 0;
-    background-size: 50%;
-    background-position-x: center;
+  .topScore::before {
+    content: "★";
+    margin-right: var(--s-1);
   }
 }
 
 #greet,
 #gameOverText {
-  font-size: 5vmin;
-  font-family: "Bungee Outline", cursive;
-  letter-spacing: 0.5rem;
-  color: #ff3824;
-  text-shadow: 0px 0px 1rem #ff3824;
+  font: var(--t-m) var(--font-pixel);
   text-align: center;
 }
 
 .scoreList {
   padding: 1rem 0.5rem 1rem 3rem;
-  background-color: rgba(0, 0, 0, 0.6);
+  background-color: var(--c-hole);
 }
 
 .lbScore {
   font-size: 1.5vmin;
   margin: 2vmin 1vmin;
-  color: #0ff0fc;
 }
 
 .lbScore > span {
-  color: #d6ff00;
-  text-shadow: 0px 0px 1vmin #ff3824;
+  color: var(--c-ship);
 }
 
 /* Room for the fixed sign-in hint, kept even without it so Play never moves. */
@@ -438,7 +460,7 @@
 }
 
 .boards:focus-visible {
-  outline: 3px solid #ff3824;
+  outline: 3px solid var(--c-ship);
   outline-offset: -3px;
 }
 
@@ -465,8 +487,8 @@
 .globalBody {
   display: grid;
   padding: 0.75rem;
-  border: 2px dotted #0ff0fc;
-  background-color: rgba(0, 0, 0, 0.6);
+  border: 2px dotted var(--c-beam);
+  background-color: var(--c-hole);
 }
 
 .globalBody > * {
@@ -481,7 +503,7 @@
   grid-auto-columns: 1fr;
   align-items: center;
   list-style: decimal inside;
-  color: #d6ff00;
+  color: var(--c-ship);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -513,8 +535,8 @@
   margin: 5vmin;
   padding: 1.5vmin 3vmin;
   transition: all 0.5s;
-  filter: hue-rotate(0deg);
-  color: #fff;
+  color: var(--c-void);
+  background-color: var(--c-ship);
   text-decoration: none;
   border-top-left-radius: 2rem 0.5rem;
   border-top-right-radius: 2rem 0.5rem;
@@ -524,29 +546,8 @@
   cursor: pointer;
 }
 
-.spaceBtn,
-.spaceBtn::before {
-  background: rgba(73, 155, 234, 1);
-  background: -moz-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -webkit-gradient(
-    left bottom,
-    right top,
-    color-stop(0%, rgba(73, 155, 234, 1)),
-    color-stop(100%, rgba(26, 188, 156, 1))
-  );
-  background: -webkit-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -o-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -ms-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#499bea', endColorstr='#1abc9c', GradientType=1 );
-}
-
 .spaceBtn:hover {
-  filter: hue-rotate(135deg);
-}
-
-.btn-shiny {
-  box-shadow: 0px 0px 5rem 0px #0ff0fc, 0px 0px 4rem 0px #00fec3, 0px 0px 3rem 0px #d6ff00;
+  background-color: var(--c-text);
 }
 
 .btn-mini {
@@ -561,7 +562,7 @@
   width: 100%;
   padding: 0.5rem;
   margin: 0;
-  background: rgba(0, 0, 0);
+  background: var(--c-void);
   flex: 0 0 auto;
 }
 
@@ -569,16 +570,17 @@
   display: flex;
 }
 
-/* Ripple button */
+/* Music toggle: the knob sits right when on, left when off. */
 .btn {
+  position: relative;
   width: 100px;
   height: 50px;
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: hue-rotate(0deg);
+  background-color: var(--c-beam);
   border-radius: calc(50px / 2);
-  overflow: hidden;
-  -webkit-animation: changeColor2 0.6s ease forwards;
-  animation: changeColor2 0.6s ease forwards;
+}
+
+.btn--checked {
+  background-color: var(--c-panel);
 }
 
 @media (max-width: 767px) {
@@ -587,113 +589,34 @@
   }
 }
 
-.btn > * {
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-}
-
-.btn .ripple.ripple--dark {
-  z-index: 1;
-  -webkit-transform: scale(4.8);
-  transform: scale(4.8);
-  -webkit-transition: 0.6s ease;
-  transition: 0.6s ease;
-}
-
-.btn .ripple.ripple--light {
-  z-index: 2;
-  -webkit-transform: scale(1);
-  transform: scale(1);
-  -webkit-transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease, -webkit-transform 0s ease;
-}
-
-.btn.btn--checked {
-  filter: hue-rotate(135deg);
-  -webkit-animation: changeColor1 0.6s ease forwards;
-  animation: changeColor1 0.6s ease forwards;
-}
-
-.btn.btn--checked .ripple.ripple--dark {
-  z-index: 2;
-  -webkit-transform: scale(1);
-  transform: scale(1);
-  -webkit-transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease, -webkit-transform 0s ease;
-}
-
-.btn.btn--checked .ripple.ripple--light {
-  z-index: 1;
-  -webkit-transform: scale(4.8);
-  transform: scale(4.8);
-  -webkit-transition: 0.6s ease;
-  transition: 0.6s ease;
-}
-
 .toggle {
   width: 35px;
   height: 35px;
   position: absolute;
   top: 8px;
   border-radius: 50%;
-  z-index: 5;
+  background-color: var(--c-void);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .toggle img {
-  width: 60%;
+  width: 32px;
+  image-rendering: pixelated;
 }
 
-.toggle.toggle--dark {
-  left: 8px;
-  background: none;
-}
-
-.toggle.toggle--dark img {
-  display: none;
-}
-
-.btn--checked .toggle.toggle--dark {
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: hue-rotate(-135deg);
-}
-
-.btn--checked .toggle.toggle--dark img {
-  display: block;
-}
-
-.toggle.toggle--light {
-  right: 8px;
-  filter: hue-rotate(135deg);
-}
-
-.btn--checked .toggle.toggle--light {
-  background: none;
-}
-
-.btn--checked .toggle.toggle--light img {
-  display: none;
-}
-
-.ripple {
-  width: 35px;
-  height: 35px;
-  position: absolute;
-  top: 8px;
-  border-radius: 50%;
-}
-
-.ripple.ripple--dark {
+.toggle--dark {
   left: 8px;
 }
 
-.ripple.ripple--light {
+.toggle--light {
   right: 8px;
+}
+
+.btn:not(.btn--checked) .toggle--dark,
+.btn--checked .toggle--light {
+  display: none;
 }
 
 .howToPlay {
@@ -752,7 +675,7 @@
   max-width: 100%;
   padding: 0.3rem 0.8rem;
   border: 0.15rem dotted;
-  background-color: #00ffbf;
+  background-color: var(--c-hole);
   overflow-wrap: anywhere;
 }
 
@@ -780,9 +703,9 @@
   width: 100%;
   padding: 0.5rem;
   font: 16px monospace;
-  color: #151515;
-  background: #fff;
-  border: 2px solid darkslateblue;
+  color: var(--c-text);
+  background: var(--c-void);
+  border: 2px solid var(--c-beam);
   border-radius: 4px;
 }
 
@@ -793,7 +716,6 @@
 }
 
 .profile .spaceBtn:disabled {
-  filter: none;
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -825,7 +747,7 @@
 .profile a:focus-visible,
 .profile button:focus-visible,
 .signInHint button:focus-visible {
-  outline: 3px solid #ff3824;
+  outline: 3px solid var(--c-ship);
   outline-offset: 2px;
 }
 
@@ -848,8 +770,8 @@
   padding: 0.75rem 1rem;
   line-height: 1.5rem;
   text-align: center;
-  background-color: rgba(0, 0, 0, 0.85);
-  border: 2px dotted #0ff0fc;
+  background-color: var(--c-hole);
+  border: 2px dotted var(--c-beam);
 }
 
 /* Landscape phones: stay below the Play button. */
@@ -895,9 +817,8 @@
   width: 80vw;
   height: 80vh;
   overflow: hidden;
-  background-color: rgba(250, 250, 250, 0.9);
+  background-color: var(--c-panel);
   padding: 0.4rem;
-  color: darkslateblue;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -913,9 +834,8 @@
 .cogWheel {
   width: 5vmin;
   height: 5vmin;
-  background-image: url(../assets/images/cog.svg);
-  background-repeat: no-repeat;
-  background-size: contain;
+  background: url("../assets/images/settings.png") center / round(down, 5vmin, 16px) no-repeat;
+  image-rendering: pixelated;
   position: fixed;
   left: 1.5vmin;
   bottom: 1.5vmin;
@@ -938,98 +858,15 @@
 }
 
 #authorName {
-  font-size: 3rem;
-  margin: 1rem 0;
-  font-family: "Bungee Outline", cursive;
-  line-height: 1.8;
-  font-weight: 900;
-  text-shadow: 0px 0px 1px;
+  font: var(--t-l) var(--font-pixel);
+  margin: 1rem 0 0;
   text-align: center;
-  margin-bottom: 0;
 }
 
 @media (max-width: 767px) {
-  #authorName {
-    font-size: 2rem;
-    line-height: 0.9;
-  }
-
   #authorName span:nth-child(7) {
     display: block !important;
   }
-}
-
-#authorName.animatedText span {
-  animation: standOut 0.5s 0s linear;
-  display: inline-block;
-  animation-duration: 0.3s;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-
-#authorName.animatedText :nth-child(13n + 0) {
-  animation-delay: -0.6s;
-  color: #640a64;
-}
-
-#authorName.animatedText :nth-child(13n + 1) {
-  animation-delay: -0.5538461538s;
-  color: #780a8c;
-}
-
-#authorName.animatedText :nth-child(13n + 2) {
-  animation-delay: -0.5076923077s;
-  color: #8c0a7d;
-}
-
-#authorName.animatedText :nth-child(13n + 3) {
-  animation-delay: -0.4615384615s;
-  color: #a00a6e;
-}
-
-#authorName.animatedText :nth-child(13n + 4) {
-  animation-delay: -0.4153846154s;
-  color: #b40a96;
-}
-
-#authorName.animatedText :nth-child(13n + 5) {
-  animation-delay: -0.3692307692s;
-  color: #c80a87;
-}
-
-#authorName.animatedText :nth-child(13n + 6) {
-  animation-delay: -0.3230769231s;
-  color: #dc0a78;
-}
-
-#authorName.animatedText :nth-child(13n + 7) {
-  animation-delay: -0.2769230769s;
-  color: #f00a69;
-}
-
-#authorName.animatedText :nth-child(13n + 8) {
-  animation-delay: -0.2307692308s;
-  color: #690a91;
-}
-
-#authorName.animatedText :nth-child(13n + 9) {
-  animation-delay: -0.1846153846s;
-  color: #7d0a82;
-}
-
-#authorName.animatedText :nth-child(13n + 10) {
-  animation-delay: -0.1384615385s;
-  color: #910a73;
-}
-
-#authorName.animatedText :nth-child(13n + 11) {
-  animation-delay: -0.0923076923s;
-  color: #a50a64;
-}
-
-#authorName.animatedText :nth-child(13n + 12) {
-  animation-delay: -0.0461538462s;
-  color: #b90a8c;
 }
 
 .contactInfo {
@@ -1043,7 +880,8 @@
   margin: 1rem;
   border: 0.15rem dotted;
   padding: 0.5rem 0.8rem;
-  background-color: #00ffbf;
+  color: var(--c-text);
+  background-color: var(--c-hole);
   animation: changeBorderStyle 1.2s ease infinite;
   text-decoration: none;
 }
@@ -1063,10 +901,9 @@
 }
 
 .lastscore > #lastScore {
-  color: #00cbfa;
+  color: var(--c-ship);
   font-size: 6vmin;
   margin: 0 2vmin;
-  text-shadow: -2px 2px 1px orangered;
 }
 
 .lastscore > span.highlight {
@@ -1075,8 +912,6 @@
 
 #starry {
   position: fixed;
-  width: 100%;
-  height: auto;
   z-index: -1;
-  background-color: #151515;
+  image-rendering: pixelated;
 }

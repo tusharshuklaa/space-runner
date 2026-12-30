@@ -9,7 +9,7 @@
 `CLICK anywhere` on the page **OR** press `SPACEBAR` | `Arrow-Up` | `w` to make the character (_spaceship with a little alien_) jump.
 
 <center style="text-align: center">
-<img alt="Space Runner" style="margin: auto;" src="./dist/assets/images/ufo.svg" width="250"/>
+<img alt="Space Runner" style="margin: auto;" src="./dist/assets/images/favicon.png" width="128"/>
 </center>
 
 Dodge the random space obstacles and pass through the visible openings. The more debris you pass through, the more you will score. You earn `10 points` for clearing one obstacle.
@@ -84,6 +84,6 @@ This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md
 
 * Inspired by this [video](https://www.youtube.com/watch?v=3SsYZDJdeXk&t=692s) by [ShawnJBeaton](www.twitter.com/ShawnJBeaton)
 * Background music [Interstellar Fleet 1](https://opengameart.org/content/interstellar-fleet-1) by Zane Little Music and hit sound by [Juhani Junkala](https://opengameart.org/content/512-sound-effects-8-bit-style), both CC0 (see [audio licenses](dist/assets/audio/LICENSES.md))
-* Images from [SVG Repo](https://www.svgrepo.com/)
+* Pixel art is original, drawn by [scripts/generate-sprites.ts](scripts/generate-sprites.ts) (`bun run sprites`)
 * Many other inspirations from [Codepen](https://codepen.io/)
 * And the amazing [Google Fonts](https://fonts.google.com/)

@@ -10,8 +10,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
   <title>Space Runner</title>
   <meta name='referrer' content='strict-origin'></meta>
-  <link rel='shortcut icon prefetch' as='image' href='./dist/assets/images/favicon.ico' type='image/x-icon' />
-  <link rel='preload' as='font' href='./dist/assets/fonts/BungeeOutline-Regular.ttf' type='font/ttf' crossOrigin='anonymous'></link>
+  <link rel='icon' href='./dist/assets/images/favicon.png' type='image/png' />
+  <link rel='preload' as='font' href='./dist/assets/fonts/PressStart2P-Regular.ttf' type='font/ttf' crossorigin='anonymous' />
   <link rel='preload' href='./dist/styles/essential.css' as='style' />
   <link rel='stylesheet' href='./dist/styles/essential.css' />
   <link rel="stylesheet" href="./dist/styles/style.css" />
@@ -44,7 +44,10 @@
         <div class="hole"></div>
       </div>
 
-      <div id="character"></div>
+      <div id="character">
+        <div class="ship"></div>
+      </div>
+      <div class="blackHole"></div>
     </section>
 
     <section class="overlay" id="overlay">
@@ -70,7 +73,7 @@
           </div>
         </section>
       </div>
-      <button class="spaceBtn btn-shiny" id="startGameBtn">Play</button>
+      <button class="spaceBtn" id="startGameBtn">Play</button>
       <div class="signInHintRegion" role="status">
         <div class="signInHint hidden" id="signInHint">
           <p>Sign in to save your progress.</p>
@@ -159,14 +162,11 @@
 
         <div class="settings">
           <button class="btn" id="toggleMusic" aria-label="Music Toggle Button">
-            <div class="ripple ripple--dark"></div>
-            <div class="ripple ripple--light"></div>
-
             <div class="toggle toggle--dark">
-              <img src="./dist/assets/images/mute.svg" />
+              <img src="./dist/assets/images/mute.png" alt="" />
             </div>
             <div class="toggle toggle--light">
-              <img src="./dist/assets/images/sound.svg" />
+              <img src="./dist/assets/images/sound-on.png" alt="" />
             </div>
           </button>
           <button type="button" class="spaceBtn btn-mini" id="resetScores">Reset Scores</button>

@@ -1,13 +1,34 @@
+:root {
+  /* Dark to bright. scripts/generate-sprites.ts reads these, so rerun it after a change. */
+  --c-void: #07060f;
+  --c-hole: #1a1238;
+  --c-panel: #32246a;
+  --c-danger: #b04858;
+  --c-beam: #2f86c9;
+  --c-debris: #ffa765;
+  --c-ship: #ffe684;
+  --c-text: #fff8e8;
+
+  /* Font size / line height, whole multiples of the font's 8px grid. */
+  --t-s: 16px / 24px;
+  --t-m: 24px / 32px;
+  --t-l: 32px / 40px;
+  --t-xl: 48px / 48px;
+  --font-pixel: "Press Start 2P", monospace;
+  --font-body: ui-monospace, Menlo, Consolas, monospace;
+
+  --s-1: 8px;
+  --s-2: 16px;
+  --s-3: 24px;
+
+  /* One logical pixel of the playfield. */
+  --px: round(up, 5vh / 16, 1px);
+}
+
 * {
   padding: 0;
   margin: 0;
   box-sizing: border-box;
-}
-
-@font-face {
-  font-family: "Bungee Outline";
-  src: url("../assets/fonts/BungeeOutline-Regular.ttf") format("truetype");
-  font-display: fallback;
 }
 
 @font-face {
@@ -19,7 +40,9 @@
 body {
   font-size: 14px;
   overflow: hidden;
-  font-family: "Press Start 2p", monospace;
+  font-family: var(--font-pixel);
+  color: var(--c-text);
+  background-color: var(--c-void);
 }
 
 @media (max-width: 767px) {

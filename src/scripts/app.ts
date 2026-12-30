@@ -1,10 +1,10 @@
+import addStars from "./add-stars";
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
 import Score from "./Score";
-import AddStars from "./StarryBg";
 import showGlobalLeaderboard from "./show-global-leaderboard";
 import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
@@ -27,7 +27,7 @@ let player: Character;
 const init = () => {
   const resetScores = $("#resetScores") as HTMLElement;
 
-  AddStars(canvasEl);
+  addStars(canvasEl);
   fetchMusicPreference();
   scoreSystem.updateLeaderboard();
   screenHeight = document.documentElement.clientHeight;
@@ -66,7 +66,6 @@ const toggleSettings = (e: MouseEvent) => {
   e.stopImmediatePropagation();
 
   const modal = $("#settingsModal") as HTMLElement;
-  const author = $("#authorName") as HTMLElement;
 
   if (modal.classList.contains("lsil")) {
     settingsButton.classList.remove("rotateR");
@@ -76,12 +75,10 @@ const toggleSettings = (e: MouseEvent) => {
     setTimeout(() => {
       modal.classList.add("hidden");
       modal.classList.remove("bod");
-      author.classList.remove("animatedText");
     }, 1500);
   } else {
     settingsButton.classList.remove("rotateL");
     settingsButton.classList.add("rotateR");
-    author.classList.add("animatedText");
     modal.classList.remove("hidden");
     modal.classList.add("lsil");
   }

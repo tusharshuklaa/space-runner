@@ -1,4 +1,4 @@
-import { headerHeight, pipeColorPalette } from "./constants";
+import { headerHeight } from "./constants";
 import { $, getStyle, getTranslateX } from "./util";
 
 export default class Obstacles {
@@ -38,18 +38,9 @@ export default class Obstacles {
     // It should return -35 to -95
     const random = -(Math.random() * 60 + 35);
     const hole = o.querySelector(".hole")! as HTMLElement;
-    const topPos = `${100 + random}%`;
-    const bottomPos = `${125 + random}%`;
     const pipe = o.querySelector(".pipe")! as HTMLElement;
-    const pipeColor = pipeColorPalette[Math.floor(Math.random() * pipeColorPalette.length)];
-    const backgroundVal = `linear-gradient(
-      ${pipeColor} ${topPos},
-      transparent ${topPos},
-      transparent ${bottomPos},
-      ${pipeColor} ${bottomPos}
-    )`;
     hole.style.top = `${random}%`;
-    pipe.style.backgroundImage = backgroundVal;
+    pipe.style.setProperty("--gap-top", `${100 + random}%`);
   }
 
   updateScore(): void {

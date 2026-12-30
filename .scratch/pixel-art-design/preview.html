@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Space Runner pixel asset preview</title>
+  <link rel="stylesheet" href="../../dist/styles/essential.css">
+  <style>
+    body { overflow: auto; padding: var(--s-3); font: var(--t-s) var(--font-body); }
+    h1 { font: var(--t-m) var(--font-pixel); }
+    h2 { font: var(--t-s) var(--font-pixel); margin: var(--s-3) 0 var(--s-2); }
+    ul { display: flex; flex-wrap: wrap; gap: var(--s-3); list-style: none; }
+    .pair { display: flex; align-items: end; gap: var(--s-2); min-height: 96px; }
+    .swatch { width: 96px; height: 48px; border: 1px solid var(--c-beam); }
+    .sprite {
+      display: block; overflow: hidden; flex: none;
+      width: calc(var(--w) * var(--px)); height: calc(var(--h) * var(--px));
+    }
+    .sprite::before {
+      content: ""; display: block; height: 100%; width: calc(var(--frames) * 100%);
+      background: var(--sheet) 0 0 / 100% 100%; image-rendering: pixelated;
+      transform: translateX(var(--start)); animation: var(--play);
+    }
+    @keyframes loop { to { transform: translateX(var(--end)); } }
+    /* One-shots end blank; the hold makes them readable when repeated. */
+    @keyframes once { 25%, to { transform: translateX(var(--end)); } }
+    @media (prefers-reduced-motion: reduce) { .sprite::before { animation: none; } }
+
+    .scene { position: relative; overflow: hidden; height: calc(110 * var(--px)); max-width: calc(260 * var(--px)); border: 1px solid var(--c-panel); }
+    .scene > * { position: absolute; left: calc(var(--x) * var(--px)); top: calc(var(--y) * var(--px)); }
+    .beam {
+      width: calc(22 * var(--px)); height: calc(var(--len) * var(--px)); image-rendering: pixelated;
+      background:
+        url("../../dist/assets/images/gap-cap.png") top / calc(8 * var(--px)) calc(4 * var(--px)) repeat-x,
+        linear-gradient(var(--c-beam) 0 0) left / var(--px) 100% no-repeat,
+        linear-gradient(var(--c-beam) 0 0) right / var(--px) 100% no-repeat,
+        url("../../dist/assets/images/beam-tile.png") top / calc(8 * var(--px)) calc(8 * var(--px));
+    }
+    .flip { transform: scaleY(-1); }
+    .rim { left: 0; top: auto; bottom: 0; width: 100%; height: calc(2 * var(--px)); image-rendering: pixelated; background: url("../../dist/assets/images/event-horizon-rim.png") 0 0 / calc(8 * var(--px)) 100%; }
+  </style>
+</head>
+<body>
+  <h1>Pixel assets</h1>
+  <p>Each asset at 1x logical size, then at game scale (one logical pixel = <code>--px</code>). See <a class="textLink" style="color: inherit" href="asset-contract.md">asset-contract.md</a>.</p>
+
+  <h2>Together, at game scale</h2>
+  <div class="scene" id="scene">
+    <div class="beam flip" style="--x: 90; --y: 0; --len: 34"></div>
+    <div class="beam" style="--x: 90; --y: 74; --len: 36"></div>
+    <div class="rim"></div>
+  </div>
+
+  <h2>Palette</h2>
+  <ul id="palette"></ul>
+
+  <h2>Sprites</h2>
+  <ul id="sprites"></ul>
+
+  <script>
+    // file, logical width and height, frames in the sheet; from/play pick a range of frames.
+    const assets = {
+      "Ship idle": { file: "ship", w: 16, h: 16, frames: 3, play: 2, ms: 250 },
+      "Ship hit": { file: "ship", w: 16, h: 16, frames: 3, from: 2 },
+      "Thruster puff": { file: "thruster-puff", w: 16, h: 16, frames: 3, play: 3, ms: 60, once: true },
+      Debris: { file: "debris", w: 16, h: 16, frames: 4, play: 4, ms: 125 },
+      "Debris disintegrate": { file: "debris-disintegrate", w: 32, h: 32, frames: 6, play: 6, ms: 50, once: true },
+      "Black Hole vortex": { file: "black-hole-vortex", w: 64, h: 32, frames: 6, play: 6, ms: 125 },
+      "Beam tile": { file: "beam-tile", w: 8, h: 8 },
+      "Gap cap": { file: "gap-cap", w: 8, h: 4 },
+      "Event Horizon rim": { file: "event-horizon-rim", w: 8, h: 2 },
+      "Settings icon": { file: "settings", w: 16, h: 16 },
+      "Close icon": { file: "close", w: 16, h: 16 },
+      "Sound on icon": { file: "sound-on", w: 16, h: 16 },
+      "Mute icon": { file: "mute", w: 16, h: 16 },
+    };
+
+    const sprite = ({ file, w, h, frames = 1, from = 0, play = 0, ms = 0, once }, px) => {
+      const el = document.createElement("span");
+      const vars = {
+        "--sheet": `url("${new URL(`../../dist/assets/images/${file}.png`, location.href)}")`,
+        "--w": w, "--h": h, "--frames": frames,
+        "--start": `${(-100 * from) / frames}%`,
+        "--end": `${(-100 * (from + play)) / frames}%`,
+        "--play": play ? `${once ? "once" : "loop"} ${play * ms * (once ? 4 : 1)}ms steps(${play}) infinite` : "none",
+        ...(px && { "--px": px }),
+      };
+      for (const [name, value] of Object.entries(vars)) el.style.setProperty(name, value);
+      el.className = "sprite";
+      return el;
+    };
+
+    for (const [name, asset] of Object.entries(assets)) {
+      const item = document.createElement("li");
+      const pair = document.createElement("div");
+      pair.className = "pair";
+      pair.append(sprite(asset, "1px"), sprite(asset));
+      item.append(pair, name);
+      document.querySelector("#sprites").append(item);
+    }
+
+    for (const token of ["void", "hole", "panel", "danger", "beam", "debris", "ship", "text"]) {
+      const item = document.createElement("li");
+      const swatch = document.createElement("div");
+      swatch.className = "swatch";
+      swatch.style.background = `var(--c-${token})`;
+      item.append(swatch, `--c-${token}`);
+      document.querySelector("#palette").append(item);
+    }
+
+    for (const [name, x, y] of [["Black Hole vortex", 4, 94], ["Ship idle", 28, 46], ["Debris", 140, 30], ["Debris disintegrate", 180, 50]]) {
+      const el = sprite(assets[name]);
+      el.style.setProperty("--x", x);
+      el.style.setProperty("--y", y);
+      document.querySelector("#scene").prepend(el);
+    }
+  </script>
+</body>
+</html>
