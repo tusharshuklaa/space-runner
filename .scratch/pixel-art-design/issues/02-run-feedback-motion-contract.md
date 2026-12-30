@@ -4,9 +4,20 @@
 
 **Blocked by:** 01: Pixel visual foundation and asset pack.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Specify triggers, timing, and choreography for Boost puff/Ship tilt, Beam-clear flash and +10 Score pop, Debris hit-flash/shake/disintegration and +5 Score pop, and the Ship's pull/stretch/swallow death sequence.
-- [ ] Specify settings-modal open/close choreography and how every moment exits cleanly.
-- [ ] Define reduced-motion alternatives for every moment; prefer transform and opacity for motion where possible.
-- [ ] If the pixelfx evaluation is still in progress, mark its VFX choices pending shortlist without blocking this contract.
+- [x] Specify triggers, timing, and choreography for Boost puff/Ship tilt, Beam-clear flash and +10 Score pop, Debris hit-flash/shake/disintegration and +5 Score pop, and the Ship's pull/stretch/swallow death sequence.
+- [x] Specify settings-modal open/close choreography and how every moment exits cleanly.
+- [x] Define reduced-motion alternatives for every moment; prefer transform and opacity for motion where possible.
+- [x] If the pixelfx evaluation is still in progress, mark its VFX choices pending shortlist without blocking this contract. (It finished; the contract gives a verdict per moment.)
+
+## Comments
+
+**Shipped.** [motion-contract.md](../motion-contract.md), every moment except the Debris hit in the 2D game, and all of them as buttons in [preview.html](../preview.html). Debris hit is a demo only: the 2D game has no Debris. The new-best pop waits for ticket 03's `#bestLine`.
+
+**Also fixed.** Space pressed right after Play started a second Run on top of the first, because the hidden button still had focus.
+
+**Evidence.** Headless Chromium, dev and production builds, at 1280x800, 390x844 and 844x390, normal and reduced motion: styles sampled per frame. At 1280x800: 7 quick restarts, skip by Space, Esc and click, held keys, resize mid-Run and mid-death, 10 and 11 rapid Settings toggles. Unit tests cover the death order and the Settings timer.
+Frame timing at 4x CPU throttle, one Run with 14 Boosts, a Beam clear and a crash, before / after: frames later than 25ms 1 / 0 to 1; compositor dropped frames 3 / 3 to 4 (1280x800). With a `requestAnimationFrame` probe running, dropped frames were 2 to 3 / 15 to 16, nearly all after the last Boost; the cause was not found.
+
+**Unproven.** Feel on a real phone, Safari and Firefox, a real weak GPU, and pixelfx `impacts/hit-flash` in a browser.
