@@ -5,6 +5,7 @@ import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
 import Score from "./Score";
+import showGameOverInfo from "./show-game-over-info";
 import showGlobalLeaderboard from "./show-global-leaderboard";
 import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
@@ -92,13 +93,8 @@ const fetchMusicPreference = () => {
 };
 
 const toggleMusicPrefBtn = () => {
-  const toggelClass = "btn--checked";
-
-  if (isMusicOn) {
-    musicBtn.classList.remove(toggelClass);
-  } else {
-    musicBtn.classList.add(toggelClass);
-  }
+  musicBtn.setAttribute("aria-pressed", `${isMusicOn}`);
+  ($("#musicLabel") as HTMLElement).textContent = isMusicOn ? "Music on" : "Music off";
 };
 
 const setMusicPreference = () => {
@@ -146,18 +142,7 @@ const hitDetection = (gravity: number) => {
   }
 };
 
-const showGameOverInfo = () => {
-  const lastScoreMsg = $("#c_lastscore") as HTMLElement;
-  const gameOverText = $("#gameOverText") as HTMLElement;
-  const greet = $("#greet") as HTMLElement;
-  gameOverText.classList.remove("hidden");
-  lastScoreMsg.classList.remove("hidden");
-  greet.classList.add("hidden");
-};
-
 const gameOver = () => {
-  const lastScore = $("#lastScore") as HTMLElement;
-
   player.stopJumping();
   player.destroyJumping();
 
@@ -168,20 +153,14 @@ const gameOver = () => {
     hitSound.play();
   }
 
+  const oldBest = scoreSystem.best;
   scoreSystem.save(obsts.score);
+  showGameOverInfo(obsts.score, oldBest);
   showGlobalLeaderboard(syncCloudBest(obsts.score));
-  showGameOverInfo();
-  lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");
-  lastScore.classList.add("highlight");
-
-  setTimeout(() => {
-    lastScore.classList.remove("highlight");
-  }, 1500);
 
   obsts.score = 0;
   obsts.pause();
-  playBtn.textContent = "Play Again";
 
   offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
 };

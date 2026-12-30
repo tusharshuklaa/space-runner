@@ -37,45 +37,49 @@
   font-display: fallback;
 }
 
-body {
-  font-size: 14px;
+/* Pinch-zoom stays; only double-tap zoom goes, or quick Boosts would trigger it. */
+html {
+  height: 100%;
   overflow: hidden;
-  font-family: var(--font-pixel);
+  color-scheme: dark;
+  scrollbar-color: var(--c-beam) var(--c-void);
+  touch-action: manipulation;
+}
+
+/* Positioned, so it clips the parked Beams; else phones could zoom out past the page. */
+body {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  font: var(--t-s) var(--font-body);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
   color: var(--c-text);
   background-color: var(--c-void);
 }
 
-@media (max-width: 767px) {
-  body {
-    font-size: 10px;
-  }
-}
-
 button {
+  font: inherit;
+  color: inherit;
   background-color: transparent;
   border: none;
-  margin: 0;
-  padding: 0;
   cursor: pointer;
-}
-
-button:focus,
-button:active {
-  outline: none;
-  border: none;
 }
 
 .hidden {
   display: none !important;
 }
 
-.animated {
-  -webkit-animation-duration: 1s;
-  animation-duration: 1s;
-  -webkit-animation-fill-mode: both;
-  animation-fill-mode: both;
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-ol:empty {
-  display: none;
+.animated {
+  animation-duration: 1s;
+  animation-fill-mode: both;
 }
