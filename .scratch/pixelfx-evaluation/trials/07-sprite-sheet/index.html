@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sprite-sheet demo — impacts/hit-flash</title>
+<style>
+  body { background: #0b0a10; color: #eee; font: 14px system-ui; }
+  canvas { image-rendering: pixelated; background: #222; width: 640px; height: 512px; }
+  #status { font-variant-numeric: tabular-nums; }
+</style>
+<h1>impacts/hit-flash — sprite-sheet only</h1>
+<p>Frames drawn from the exported sheet PNG + JSON. No live effect code is imported.</p>
+<canvas id="stage" width="80" height="64"></canvas>
+<p id="status">loading…</p>
+<script>
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const meta = await (await fetch("sheets/impacts/hit-flash/hit-flash.json")).json();
+const [fw, fh] = meta.meta.pixelfx.frameSize;
+canvas.width = fw; canvas.height = fh;
+const sheet = new Image();
+sheet.src = "sheets/impacts/hit-flash/hit-flash.png";
+await sheet.decode();
+let frame = 0;
+function draw() {
+  const f = meta.frames[frame];
+  ctx.clearRect(0, 0, fw, fh);
+  ctx.drawImage(sheet, f.frame.x, f.frame.y, f.frame.w, f.frame.h, 0, 0, fw, fh);
+  document.getElementById("status").textContent =
+    `frame ${frame}/${meta.frames.length - 1}  ${f.frame.w}x${f.frame.h} @ ${f.frame.x},${f.frame.y}  (${f.duration} ms)`;
+  frame = (frame + 1) % meta.frames.length;
+}
+draw();
+setInterval(draw, meta.frames[0].duration);
+</script>

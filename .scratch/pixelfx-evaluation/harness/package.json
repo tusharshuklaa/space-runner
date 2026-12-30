@@ -1,0 +1,8 @@
+{
+  "name": "pixelfx-harness",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}

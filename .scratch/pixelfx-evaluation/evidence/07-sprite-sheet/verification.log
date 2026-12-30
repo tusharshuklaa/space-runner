@@ -1,0 +1,70 @@
+$ cd .scratch/pixelfx-evaluation/trials/07-sprite-sheet
+$ rm -rf node_modules vendor entries dist
+$ bun install
+bun install v1.4.4 (5d9cc0f4f)
+
+Checked 1 install across 2 packages (no changes) [12.00ms]
+exit=0
+$ bun test
+bun test v1.4.4 (5d9cc0f4f)
+
+ 4 pass
+ 0 fail
+ 116 expect() calls
+Ran 4 tests across 1 file. [24.00ms]
+exit=0
+$ node node_modules/pixelfx/tools/render.mjs impacts/hit-flash --sheet --out sheets
+impacts/hit-flash  16 frames  ->  sheets/impacts/hit-flash/contact.png  sheets/impacts/hit-flash/hit-flash.png  sheets/impacts/hit-flash/hit-flash.json
+exit=0
+$ bun measure.mjs
+Bundled 35 modules in 6ms
+
+  depend-per-effect.raw.js  173.50 KB  (entry point)
+
+Bundled 35 modules in 3ms
+
+  depend-per-effect.min.js  104.97 KB  (entry point)
+
+depend-per-effect: raw=173495 minified=104974
+Bundled 282 modules in 15ms
+
+  depend-barrel.raw.js  1.91 MB  (entry point)
+
+Bundled 282 modules in 12ms
+
+  depend-barrel.min.js  1.15 MB  (entry point)
+
+depend-barrel: raw=1909564 minified=1149960
+Bundled 35 modules in 3ms
+
+  vendored.raw.js  173.0 KB  (entry point)
+
+Bundled 35 modules in 3ms
+
+  vendored.min.js  104.97 KB  (entry point)
+
+vendored: raw=173036 minified=104974
+wrote bundle-report.json (vendor source 282016 B)
+exit=0
+$ bun test (after re-measure)
+bun test v1.4.4 (5d9cc0f4f)
+
+ 4 pass
+ 0 fail
+ 116 expect() calls
+Ran 4 tests across 1 file. [8.00ms]
+exit=0
+$ ls -l sheets/impacts/hit-flash/ dist/
+dist/:
+total 7088
+-rw-r--r--@ 1 yourownsoul  staff  1149960 Dec 26 04:23 depend-barrel.min.js
+-rw-r--r--@ 1 yourownsoul  staff  1909564 Dec 26 04:23 depend-barrel.raw.js
+-rw-r--r--@ 1 yourownsoul  staff   104974 Dec 26 04:23 depend-per-effect.min.js
+-rw-r--r--@ 1 yourownsoul  staff   173495 Dec 26 04:23 depend-per-effect.raw.js
+-rw-r--r--@ 1 yourownsoul  staff   104974 Dec 26 04:23 vendored.min.js
+-rw-r--r--@ 1 yourownsoul  staff   173036 Dec 26 04:23 vendored.raw.js
+
+sheets/impacts/hit-flash/:
+total 64
+-rw-r--r--@ 1 yourownsoul  staff   6840 Dec 26 04:23 hit-flash.json
+-rw-r--r--@ 1 yourownsoul  staff  22092 Dec 26 04:23 hit-flash.png

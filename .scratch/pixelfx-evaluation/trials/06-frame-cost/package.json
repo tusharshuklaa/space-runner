@@ -1,0 +1,12 @@
+{
+  "name": "06-frame-cost",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "benchmark": "bun benchmark.mjs"
+  },
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx",
+    "three": "^0.188.0"
+  }
+}

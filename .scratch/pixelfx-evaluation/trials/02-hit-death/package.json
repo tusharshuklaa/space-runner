@@ -1,0 +1,8 @@
+{
+  "name": "02-hit-death",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}

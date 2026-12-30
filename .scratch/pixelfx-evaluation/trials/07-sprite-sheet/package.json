@@ -1,0 +1,9 @@
+{
+  "name": "pixelfx-trial-07-sprite-sheet",
+  "private": true,
+  "type": "module",
+  "scripts": { "measure": "bun measure.mjs" },
+  "dependencies": {
+    "pixelfx": "github:patch-gg/pixelfx"
+  }
+}
