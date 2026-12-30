@@ -21,7 +21,7 @@ The game is temporarily hosted on github and can be played [here](https://tushar
 ### Features
 
 * Space Theme
-* Soothing background music
+* Chiptune background music
 * Settings to enable/disable music
 * Button to reset Leaderboard
 * Locally saved Leaderboard
@@ -83,7 +83,7 @@ This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md
 ## Acknowledgments
 
 * Inspired by this [video](https://www.youtube.com/watch?v=3SsYZDJdeXk&t=692s) by [ShawnJBeaton](www.twitter.com/ShawnJBeaton)
-* Amazing background music [Jarico - Island](https://www.youtube.com/watch?v=opYAyx1Humc) from [No Copyright Sounds - Best OF](https://www.youtube.com/channel/UCSzcVCMElb5kfvJWqC6vH2Q)
+* Background music [Interstellar Fleet 1](https://opengameart.org/content/interstellar-fleet-1) by Zane Little Music and hit sound by [Juhani Junkala](https://opengameart.org/content/512-sound-effects-8-bit-style), both CC0 (see [audio licenses](dist/assets/audio/LICENSES.md))
 * Images from [SVG Repo](https://www.svgrepo.com/)
 * Many other inspirations from [Codepen](https://codepen.io/)
 * And the amazing [Google Fonts](https://fonts.google.com/)
