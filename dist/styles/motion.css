@@ -231,7 +231,7 @@
 
 @keyframes newBest {
   from {
-    scale: 1.25;
+    scale: var(--best-pop, 1.25);
   }
 }
 
@@ -246,6 +246,13 @@
 
 #bestLine.isNewBest {
   animation: newBest 180ms steps(3);
+}
+
+/* The line is 288px wide; a bigger pop would make the screen scroll sideways. */
+@media (max-width: 359px) {
+  #bestLine.isNewBest {
+    --best-pop: 1.1;
+  }
 }
 
 /* Transitions, so a toggle halfway turns round where it is. */

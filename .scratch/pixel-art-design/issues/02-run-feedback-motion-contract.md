@@ -13,7 +13,7 @@
 
 ## Comments
 
-**Shipped.** [motion-contract.md](../motion-contract.md), every moment except the Debris hit in the 2D game, and all of them as buttons in [preview.html](../preview.html). Debris hit is a demo only: the 2D game has no Debris. The new-best pop waits for ticket 03's `#bestLine`.
+**Shipped.** [motion-contract.md](../motion-contract.md), every moment except the Debris hit in the 2D game, and all of them as buttons in [preview.html](../preview.html). Debris hit is a demo only: the 2D game has no Debris. The new-best pop runs on ticket 03's `#bestLine` since the two were merged.
 
 **Also fixed.** Space pressed right after Play started a second Run on top of the first, because the hidden button still had focus.
 

@@ -50,8 +50,8 @@
     #stage { position: relative; isolation: isolate; height: max(60vh, 320px); margin: 0; border: 1px solid var(--c-panel); }
     #stage #character { top: calc(50% - 2.5vh); }
     #stage .obstacle { transform: translateX(40vw); }
-    #stage .overlay { inset: 0; width: auto; height: auto; background: none; }
-    #stage #settingsModal { position: absolute; width: 60%; height: 60%; justify-content: center; }
+    #stage .overlay { inset: 0; display: grid; place-content: center; justify-items: center; }
+    #stage #settingsModal { position: absolute; width: 60%; height: 60%; align-items: center; justify-content: center; }
     #demoOver { font: var(--t-m) var(--font-pixel); }
     #demoOver p { margin: var(--s-1); }
 
@@ -81,7 +81,7 @@
 </head>
 <body>
   <h1>Pixel assets</h1>
-  <p>Each asset at 1x logical size, then at game scale (one logical pixel = <code>--px</code>). See <a class="textLink" style="color: inherit" href="asset-contract.md">asset-contract.md</a>.</p>
+  <p>Each asset at 1x logical size, then at game scale (one logical pixel = <code>--px</code>). See <a style="color: inherit" href="asset-contract.md">asset-contract.md</a>.</p>
 
   <h2>Together, at game scale</h2>
   <div class="scene" id="scene">
@@ -91,7 +91,7 @@
   </div>
 
   <h2>Motion</h2>
-  <p>Timings and rules: <a class="textLink" style="color: inherit" href="motion-contract.md">motion-contract.md</a>. Reduced motion is <strong id="reduced"></strong>; change it in your system or browser settings to compare.</p>
+  <p>Timings and rules: <a style="color: inherit" href="motion-contract.md">motion-contract.md</a>. Reduced motion is <strong id="reduced"></strong>; change it in your system or browser settings to compare.</p>
   <div class="controls" id="moments"></div>
   <section class="gameContainer" id="stage">
     <div class="obstacle"><div class="pipe"></div></div>
@@ -99,7 +99,7 @@
     <div id="debris"><div class="rock"></div><div class="chunks"></div><span class="scorePop">+5</span></div>
     <div class="blackHole"></div>
     <div class="clearStrip" style="top: 0"></div>
-    <div class="overlay hidden" id="demoOver"><p>GAME OVER</p><p class="isNewBest" id="bestLine">★ NEW BEST ★</p></div>
+    <div class="overlay hidden" id="demoOver"><p>GAME OVER</p><p class="bestLine isNewBest" id="bestLine">New Best</p></div>
     <div class="settingsModal hidden" id="settingsModal">Settings</div>
   </section>
 

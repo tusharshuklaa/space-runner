@@ -29,7 +29,7 @@ The game is temporarily hosted on github and can be played [here](https://tushar
 
 ### Supported Devices for playing
 
-Currently the game is not much optimized to be played on mobile (haven't tested for tablet) and is only good for Desktop/Laptop. However the optimization is under development and soon would be available.
+Any current desktop or mobile browser, in portrait or landscape. Layouts are checked in Chromium from 320px wide; real phones are not tested yet.
 
 ### Screenshot
 

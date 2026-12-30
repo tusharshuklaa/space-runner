@@ -12,6 +12,10 @@ export default class Score {
     this.lowestScore = 0;
   }
 
+  get best(): number {
+    return this.topScores.length ? Object.values(this.topScores[0])[0] : 0;
+  }
+
   updateLeaderboard(): void {
     const topScoreElem = $("#tScore") as HTMLElement;
     const leaderboard = $("#leaderboard") as HTMLElement;
@@ -21,24 +25,22 @@ export default class Score {
     if (scores.length) {
       // Sorting array in descending order
       this.topScores = getSortedScore(scores);
-      topScoreElem.textContent = `${Object.values(this.topScores[0])[0]}`;
       this.lowestScore = Object.values(this.topScores[this.topScores.length - 1])[0];
 
       const listItems = this.topScores.reduce((acc, _score) => {
         const timestamp = Number(Object.keys(_score)[0]);
-        const scoreVal = _score[timestamp];
-        let date = getReadableDate(timestamp);
-        date = date.padStart(50 - (`${scoreVal}`.length + date.length), ".");
-        acc = `${acc}<li class="lbScore"><span>${scoreVal}</span>${date}</li>`;
+        const scoreVal = Object.values(_score)[0];
+        const date = getReadableDate(timestamp);
+        acc = `${acc}<li class="lbScore"><span>${scoreVal}</span><span class="lbDate">${date}</span></li>`;
         return acc;
       }, "");
 
       leaderboard.innerHTML = listItems;
     } else {
       leaderboard.innerHTML = "";
-      topScoreElem.textContent = "";
       this.lowestScore = 0;
     }
+    topScoreElem.textContent = `${this.best}`;
   }
 
   resetLeaderBoard(): void {

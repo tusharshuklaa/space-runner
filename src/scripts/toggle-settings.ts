@@ -17,7 +17,6 @@ export default function toggleSettings(): void {
 
   if (isOpening) {
     modal.classList.remove("hidden");
-    modal.tabIndex = -1;
     modal.focus();
   } else {
     gear.focus();

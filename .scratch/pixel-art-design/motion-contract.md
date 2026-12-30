@@ -30,11 +30,12 @@ Sources of truth in the 2D game: [motion.css](../../dist/styles/motion.css) for 
 | **Crash** | Ship hits a Beam or Debris | 0-70 Beams stop, Ship is a solid `text` silhouette. 70-190 Ship and Beams shake, 2u, vertical, 2 cycles | `translate` | Hard steps of 30 | Nothing before 190 | Runs into the pull | Silhouette 70, no shake |
 | **Death pull** | Follows a crash | 190-480 Ship's centre goes to the Event Horizon, `scale` 1,1 to .5,1.75. 480-600 swallow: `scale` to 0; Black Hole pulses 1, 1.15, 1 | Ship `translate`, `scale`; Black Hole `scale` | Pull `ease-in` in 8 steps; swallow `steps(3)`; pulse `steps(2)` per half | From 190: Boost, click or Esc jumps to game over | Ship invisible until the next Run | Fade in place, 70-190 |
 | **Event Horizon death** | Ship reaches the Event Horizon | 0-160 the same pull and stretch; 160-280 the same swallow and pulse | As above | As above | Same, from 190 | Same | Fade in place, 70-190 |
-| **Game over in** | 600 after a crash, 280 at the Event Horizon, 190 with reduced motion, or a skip | 0-120 overlay fades in and its content rises 8px. New-best line `scale` 1.25 to 1 in 180, once | Overlay `opacity`; children `translate`; line `scale` | `steps(3)`, first step already visible; line `steps(3)` | Play Again works from the first frame | Overlay at rest, focus on Play Again | Fade only |
-| **Run start** | Play or Play Again | Overlay hides in 0. All effect classes are gone | none | none | n/a | n/a | Same |
+| **Game over in** | 600 after a crash, 280 at the Event Horizon, 190 with reduced motion, or a skip | 0-120 overlay fades in and its content rises 8px. New-best line `scale` 1.25 to 1 in 180, once (from 1.1 under 360px wide, where 1.25 would not fit). The playfield drops to 0.25 opacity at 0, in one step | Overlay `opacity`; children `translate`; line `scale` | `steps(3)`, first step already visible; line `steps(3)` | Play Again works from the first frame | Overlay at rest, focus on Play Again | Fade only |
+| **Run start** | Play or Play Again | Overlay hides in 0, playfield back to full opacity. All effect classes are gone | none | none | n/a | n/a | Same |
 
 - **A skip never starts a Run.** It only shows the overlay. A key held through the death, or held from the skip, does not press Play Again: the button ignores repeated key events.
-- **The HUD keeps the final Score** until the next Run starts.
+- **The HUD keeps the final Score** until the next Run starts. Its Best changes at 0ms, with the save.
+- The playfield stays at full opacity through a death: it dims only once the overlay shows.
 - The Black Hole vortex keeps turning during a crash: it is what comes for the Ship.
 - Largest flash: the Beam-clear strip, 5% of the screen, at most once per 2500. No red flash.
 
@@ -42,7 +43,7 @@ Sources of truth in the 2D game: [motion.css](../../dist/styles/motion.css) for 
 
 | Moment | Trigger | Timeline (ms) | Properties | Easing | Interrupted by | Exit | Reduced motion |
 |---|---|---|---|---|---|---|---|
-| **Open** | Gear, or Sign in on the hint | 0-180 rises 16px and fades in. Focus moves into the modal at 0 | `translate`, `opacity` | `steps(4)`, first step already visible | Gear or Esc turns it round from where it is | At rest | Fade, 100 |
+| **Open** | Gear, or Sign in on the hint | 0-180 rises 16px and fades in. Focus moves into the modal at 0, to the Google button if it was the hint and the button is enabled | `translate`, `opacity` | `steps(4)`, first step already visible | Gear or Esc turns it round from where it is | At rest | Fade, 100 |
 | **Close** | Gear or Esc | 0-120 sinks 8px and fades out. Focus returns to the gear at 0. `hidden` at 120 | `translate`, `opacity` | `steps(3)` | Reopening cancels the hide | `display: none` | Fade, 80 |
 
 These are transitions, not keyframes, so a toggle halfway continues from the current position.

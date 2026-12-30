@@ -11,6 +11,21 @@ describe("index.html verify notice", () => {
   });
 });
 
+describe("index.html page", () => {
+  test("leaves pinch-zoom enabled", () => {
+    expect(html).toContain('name="viewport"');
+    expect(html).not.toMatch(/user-scalable|maximum-scale/);
+  });
+
+  test("never advertises Fire, which this version does not have", () => {
+    expect(html).not.toMatch(/\bfire\b/i);
+  });
+
+  test("has no inline style, which the policy blocks", () => {
+    expect(html).not.toMatch(/\sstyle=/);
+  });
+});
+
 describe("index.html Content-Security-Policy", () => {
   test("frames the configured authDomain for the Google popup", () => {
     expect(policy).toContain(`https://${firebaseConfig.authDomain}`);

@@ -19,11 +19,8 @@ export const getTranslateX = (el: HTMLElement): number => {
 };
 
 export const getReadableDate = (timestamp: number): string => {
-  if (!Number.isNaN(timestamp)) {
-    const dt = new Date(timestamp);
-    return dt.toLocaleDateString();
-  }
-  return "A few days ago!";
+  const dt = new Date(timestamp);
+  return Number.isNaN(dt.getTime()) ? "A few days ago!" : dt.toLocaleDateString();
 };
 
 export const getSortedScore = (scores: ITopScore[]): ITopScore[] => {
