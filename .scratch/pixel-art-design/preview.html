@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Space Runner pixel asset preview</title>
   <link rel="stylesheet" href="../../dist/styles/essential.css">
+  <link rel="stylesheet" href="../../dist/styles/style.css">
+  <link rel="stylesheet" href="../../dist/styles/motion.css">
   <style>
     body { overflow: auto; padding: var(--s-3); font: var(--t-s) var(--font-body); }
     h1 { font: var(--t-m) var(--font-pixel); }
@@ -40,6 +42,41 @@
     }
     .flip { transform: scaleY(-1); }
     .rim { left: 0; top: auto; bottom: 0; width: 100%; height: calc(2 * var(--px)); image-rendering: pixelated; background: url("../../dist/assets/images/event-horizon-rim.png") 0 0 / calc(8 * var(--px)) 100%; }
+
+    /* Motion demos: the game's own playfield and classes, boxed into the page. */
+    .controls { display: flex; flex-wrap: wrap; gap: var(--s-1); margin: var(--s-2) 0; }
+    .controls button { min-height: 48px; padding: 0 var(--s-2); font: var(--t-s) var(--font-pixel); color: var(--c-void); background: var(--c-ship); }
+    .controls button:focus-visible { outline: 4px solid var(--c-ship); outline-offset: 4px; }
+    #stage { position: relative; isolation: isolate; height: max(60vh, 320px); margin: 0; border: 1px solid var(--c-panel); }
+    #stage #character { top: calc(50% - 2.5vh); }
+    #stage .obstacle { transform: translateX(40vw); }
+    #stage .overlay { inset: 0; width: auto; height: auto; background: none; }
+    #stage #settingsModal { position: absolute; width: 60%; height: 60%; justify-content: center; }
+    #demoOver { font: var(--t-m) var(--font-pixel); }
+    #demoOver p { margin: var(--s-1); }
+
+    /* Debris hit: contract only, so it lives here and not in motion.css. */
+    @keyframes strip { to { transform: translateX(-100%); } }
+    #debris { position: absolute; top: calc(50% - 16 * var(--px)); left: 22vw; width: calc(32 * var(--px)); height: calc(32 * var(--px)); }
+    #debris .rock, #debris .chunks { position: absolute; overflow: hidden; }
+    #debris .rock { inset: calc(8 * var(--px)); }
+    #debris .chunks { inset: 0; opacity: 0; }
+    #debris .rock::before, #debris .chunks::before { content: ""; display: block; height: 100%; image-rendering: pixelated; }
+    #debris .rock::before { width: 400%; background: url("../../dist/assets/images/debris.png") 0 0 / 100% 100%; animation: strip 500ms steps(4) infinite; }
+    #debris .chunks::before { width: 600%; background: url("../../dist/assets/images/debris-disintegrate.png") 0 0 / 100% 100%; }
+    #debris .scorePop { --pop-rise: -16px; top: 0; left: 100%; font: var(--t-s) var(--font-pixel); color: var(--c-debris); }
+    .isHit #debris .rock { animation: rockGone 70ms steps(1) forwards; }
+    .isHit #debris .rock::before { animation: none; filter: brightness(0) invert(1); }
+    @keyframes rockGone { to { opacity: 0; } }
+    .isHit #debris .chunks { animation: show 300ms 70ms; }
+    .isHit #debris .chunks::before { animation: strip 300ms steps(6) 70ms forwards; }
+    .isCleared #debris .scorePop { animation: none; }
+    .isHit #debris .scorePop { animation: scorePop 400ms steps(8) 70ms; }
+    .isHit #character, .isHit .obstacle { --shake: var(--px); animation: shake 120ms steps(1) 70ms; }
+    @media (prefers-reduced-motion: reduce) {
+      #debris .rock::before, .isHit #debris .chunks, .isHit #character, .isHit .obstacle { animation: none; }
+      .isHit #debris .scorePop { animation: show 400ms 70ms; }
+    }
   </style>
 </head>
 <body>
@@ -52,6 +89,19 @@
     <div class="beam" style="--x: 90; --y: 74; --len: 36"></div>
     <div class="rim"></div>
   </div>
+
+  <h2>Motion</h2>
+  <p>Timings and rules: <a class="textLink" style="color: inherit" href="motion-contract.md">motion-contract.md</a>. Reduced motion is <strong id="reduced"></strong>; change it in your system or browser settings to compare.</p>
+  <div class="controls" id="moments"></div>
+  <section class="gameContainer" id="stage">
+    <div class="obstacle"><div class="pipe"></div></div>
+    <div id="character"><div class="puff"></div><div class="ship"></div><span class="scorePop">+10</span></div>
+    <div id="debris"><div class="rock"></div><div class="chunks"></div><span class="scorePop">+5</span></div>
+    <div class="blackHole"></div>
+    <div class="clearStrip" style="top: 0"></div>
+    <div class="overlay hidden" id="demoOver"><p>GAME OVER</p><p class="isNewBest" id="bestLine">★ NEW BEST ★</p></div>
+    <div class="settingsModal hidden" id="settingsModal">Settings</div>
+  </section>
 
   <h2>Palette</h2>
   <ul id="palette"></ul>
@@ -128,6 +178,63 @@
       el.style.setProperty("--x", x);
       el.style.setProperty("--y", y);
       document.querySelector("#scene").prepend(el);
+    }
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const showReduced = () => { document.querySelector("#reduced").textContent = reduce.matches ? "on" : "off"; };
+    reduce.addEventListener("change", showReduced);
+    showReduced();
+
+    const stage = document.querySelector("#stage");
+    const demoOver = document.querySelector("#demoOver");
+    const modal = document.querySelector("#settingsModal");
+    let timer;
+    // Every button starts from a clean stage, so any moment can interrupt any other.
+    const reset = () => {
+      clearTimeout(timer);
+      stage.classList.remove("isCleared", "isHit", "isCrashing", "isSwallowing", "isSwallowed");
+      stage.querySelector("#character").classList.remove("isBoosting");
+      demoOver.classList.add("hidden");
+      void stage.offsetWidth;
+    };
+    const gameOver = () => {
+      stage.classList.remove("isCrashing", "isSwallowing");
+      stage.classList.add("isSwallowed");
+      demoOver.classList.add("isGameOver");
+      demoOver.classList.remove("hidden");
+      timer = setTimeout(reset, 1200);
+    };
+    const die = (name, ms, top) => {
+      const ship = stage.querySelector("#character");
+      ship.style.top = top;
+      stage.style.setProperty("--pull", `${stage.clientHeight - ship.offsetTop - ship.offsetHeight / 2}px`);
+      stage.classList.add(name);
+      timer = setTimeout(gameOver, reduce.matches ? 190 : ms);
+    };
+    const moments = {
+      Boost: () => stage.querySelector("#character").classList.add("isBoosting"),
+      "Beam clear": () => stage.classList.add("isCleared"),
+      "Debris hit": () => { stage.classList.add("isHit"); timer = setTimeout(reset, 1200); },
+      "Crash and pull": () => die("isCrashing", 600, ""),
+      "Event Horizon": () => die("isSwallowing", 280, "calc(100% - 5vh)"),
+      "Game over": gameOver,
+      "Settings open / close": () => {
+        const open = modal.classList.contains("hidden") || modal.classList.contains("isClosing");
+        modal.classList.toggle("isClosing", !open);
+        if (open) modal.classList.remove("hidden");
+        else timer = setTimeout(() => { modal.classList.add("hidden"); modal.classList.remove("isClosing"); }, 120);
+      },
+    };
+    for (const [name, play] of Object.entries(moments)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.addEventListener("click", () => {
+        reset();
+        stage.querySelector("#character").style.top = "";
+        play();
+      });
+      document.querySelector("#moments").append(button);
     }
   </script>
 </body>

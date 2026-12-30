@@ -278,11 +278,11 @@ export default async function showProfilePanel(
     );
   });
 
-  // Capture runs before app.ts stops the event, while the modal is still closed.
+  // Capture runs before app.ts opens the modal.
   toggle.addEventListener(
     "click",
     () => {
-      if (!modal.classList.contains("lsil")) sync();
+      if (!modal.classList.contains("isOpen")) sync();
     },
     { capture: true },
   );
@@ -292,7 +292,7 @@ export default async function showProfilePanel(
     // Keeps this click from reaching anything behind the modal.
     event.stopPropagation();
     hint.classList.add("hidden");
-    if (!modal.classList.contains("lsil")) toggle.click();
+    if (!modal.classList.contains("isOpen")) toggle.click();
     google.focus();
   });
   for (const id of ["#dismissSignInHint", "#startGameBtn"]) {

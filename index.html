@@ -15,6 +15,7 @@
   <link rel='preload' href='./dist/styles/essential.css' as='style' />
   <link rel='stylesheet' href='./dist/styles/essential.css' />
   <link rel="stylesheet" href="./dist/styles/style.css" />
+  <link rel="stylesheet" href="./dist/styles/motion.css" />
   <script type='module' src="./dist/game.js"></script>
 </head>
 
@@ -45,9 +46,12 @@
       </div>
 
       <div id="character">
+        <div class="puff"></div>
         <div class="ship"></div>
+        <span class="scorePop" aria-hidden="true">+10</span>
       </div>
       <div class="blackHole"></div>
+      <div class="clearStrip"></div>
     </section>
 
     <section class="overlay" id="overlay">

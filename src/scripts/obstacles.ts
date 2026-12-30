@@ -1,7 +1,9 @@
 import { headerHeight } from "./constants";
+import replay from "./replay";
 import { $, getStyle, getTranslateX } from "./util";
 
 export default class Obstacles {
+  playfield: HTMLElement;
   obstacles: NodeListOf<HTMLElement>;
   holes: NodeListOf<HTMLElement>;
   width: number;
@@ -9,6 +11,7 @@ export default class Obstacles {
   currentScore: HTMLElement;
 
   constructor(selector: string) {
+    this.playfield = $(".gameContainer") as HTMLElement;
     this.obstacles = $(selector) as NodeListOf<HTMLElement>;
     this.holes = $(".hole") as NodeListOf<HTMLElement>;
     this.width = getStyle(this.obstacles[0], "width");
@@ -46,9 +49,12 @@ export default class Obstacles {
   updateScore(): void {
     this.score += 10;
     this.currentScore.textContent = this.score.toString();
+    replay(this.playfield, "isCleared");
   }
 
   resetPosition(): void {
+    this.score = 0;
+    this.currentScore.textContent = "0";
     let initialPosition = 50;
     this.obstacles.forEach((o) => {
       initialPosition = initialPosition + 25;
@@ -57,7 +63,7 @@ export default class Obstacles {
   }
 
   pause(): void {
-    this.currentScore.textContent = "0";
+    this.playfield.classList.remove("isCleared");
     this.obstacles.forEach((o) => {
       const pipeLeft = getTranslateX(o) + 3;
       o.classList.remove("moving");
