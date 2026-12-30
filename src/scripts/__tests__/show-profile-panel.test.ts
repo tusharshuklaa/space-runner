@@ -13,6 +13,10 @@ class FakeElement extends EventTarget {
     toggle: (name: string, on: boolean) =>
       on ? this.classes.add(name) : this.classes.delete(name),
   };
+  attributes = new Map<string, string>();
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
   click() {
     this.dispatchEvent(new Event("click"));
   }
@@ -157,6 +161,17 @@ describe("showProfilePanel", () => {
     await Bun.sleep(0);
 
     expect(chip()).toBe("Guest");
+  });
+
+  test("does not sync again when the gear closes Settings", async () => {
+    let syncs = 0;
+    await showProfilePanel(fakeCloud(guest, async () => ++syncs).load);
+
+    el("#toggleSettings").attributes.set("aria-expanded", "true");
+    el("#toggleSettings").click();
+    await Bun.sleep(0);
+
+    expect(syncs).toBe(1);
   });
 
   test("shows the merged Personal Best after signing in", async () => {

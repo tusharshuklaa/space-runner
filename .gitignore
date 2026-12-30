@@ -19,6 +19,7 @@ node_modules/
 graphify-out/
 
 .dev.html
+.dev.css
 
 # Firebase emulator output
 firebase-debug.log

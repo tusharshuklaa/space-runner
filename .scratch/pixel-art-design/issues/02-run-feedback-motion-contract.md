@@ -17,7 +17,9 @@
 
 **Also fixed.** Space pressed right after Play started a second Run on top of the first, because the hidden button still had focus.
 
-**Evidence.** Headless Chromium, dev and production builds, at 1280x800, 390x844 and 844x390, normal and reduced motion: styles sampled per frame. At 1280x800: 7 quick restarts, skip by Space, Esc and click, held keys, resize mid-Run and mid-death, 10 and 11 rapid Settings toggles. Unit tests cover the death order and the Settings timer.
-Frame timing at 4x CPU throttle, one Run with 14 Boosts, a Beam clear and a crash, before / after: frames later than 25ms 1 / 0 to 1; compositor dropped frames 3 / 3 to 4 (1280x800). With a `requestAnimationFrame` probe running, dropped frames were 2 to 3 / 15 to 16, nearly all after the last Boost; the cause was not found.
+**Evidence.** Headless Chromium, dev and production builds, at 1280x800, 390x844 and 844x390, normal and reduced motion: styles sampled per frame. At 1280x800: 7 quick restarts, skip by Esc, held keys, resize mid-Run and mid-death, 10 and 11 rapid Settings toggles. Unit tests cover the death order and the Settings timer.
+Frame timing at 4x CPU throttle, one Run with 14 Boosts, a Beam clear and a crash, before / after: frames later than 25ms 1 / 0 to 1; compositor dropped frames 3 / 3 to 4 (1280x800). With a `requestAnimationFrame` probe running, dropped frames were 2 to 3 / 15 to 16, nearly all after the last Boost. That is a measurement artefact: a rAF probe plus the vortex `steps(6)` loop makes Chromium log partial DroppedFrames. Without the probe there are 0 drops at game over; no fix needed.
+
+**Changed after review.** Only Esc skips a death: Boost used to, and players still pressing it never saw the pull. Play Again ignores Space and Enter for 400ms, so a leftover Boost starts no Run. A failed save now shows the right Score.
 
 **Unproven.** Feel on a real phone, Safari and Firefox, a real weak GPU, and pixelfx `impacts/hit-flash` in a browser.

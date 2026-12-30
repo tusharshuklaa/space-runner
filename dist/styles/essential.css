@@ -21,6 +21,9 @@
   --s-2: 16px;
   --s-3: 24px;
 
+  /* shortcut: 80px (headerHeight) is too small for 200% text-only zoom, upgrade when physics stops using it. */
+  --hud: 80px;
+
   /* One logical pixel of the playfield. */
   --px: round(up, 5vh / 16, 1px);
 }

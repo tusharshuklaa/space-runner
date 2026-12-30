@@ -6,9 +6,7 @@ let classes: Set<string>;
 let log: string[];
 let reducedMotion: boolean;
 
-const press = (key: string, repeat = false) =>
-  page.dispatchEvent(Object.assign(new Event("keydown", { cancelable: true }), { key, repeat }));
-const click = () => page.dispatchEvent(new Event("click"));
+const press = (key: string) => page.dispatchEvent(Object.assign(new Event("keydown"), { key }));
 const end = (cause: Parameters<typeof endRun>[1], save = () => void log.push("save")) => {
   const stage = {
     classList: {
@@ -73,36 +71,33 @@ describe("endRun", () => {
     }
   });
 
-  test("ignores a panic Boost for 190ms, then skips on a Boost, a click or Esc", () => {
-    for (const skip of [() => press(" "), () => press("w"), () => press("Escape"), click]) {
-      log = [];
-      end("crash");
-      jest.advanceTimersByTime(189);
-      skip();
-      expect(log).toEqual(["save"]);
+  test("skips on Esc, but not in the first 190ms", () => {
+    end("crash");
+    jest.advanceTimersByTime(189);
+    press("Escape");
+    expect(log).toEqual(["save"]);
 
-      jest.advanceTimersByTime(1);
-      skip();
-      expect(log).toEqual(["save", "overlay"]);
-      expect([...classes]).toEqual(["isSwallowed"]);
-    }
+    jest.advanceTimersByTime(1);
+    press("Escape");
+    expect(log).toEqual(["save", "overlay"]);
+    expect([...classes]).toEqual(["isSwallowed"]);
   });
 
-  test("does not skip on a held key or on other keys", () => {
+  test("plays to the end however often Boost is pressed", () => {
     end("crash");
     jest.advanceTimersByTime(200);
-    press(" ", true);
-    press("a");
+    for (const key of [" ", "ArrowUp", "w", "W"]) press(key);
+    page.dispatchEvent(new Event("click"));
 
     expect(log).toEqual(["save"]);
+    expect([...classes]).toEqual(["isCrashing"]);
   });
 
   test("shows game over only once, however often it is skipped", () => {
     end("crash");
     jest.advanceTimersByTime(200);
-    press(" ");
-    press(" ");
-    click();
+    press("Escape");
+    press("Escape");
     jest.advanceTimersByTime(1000);
 
     expect(log).toEqual(["save", "overlay"]);

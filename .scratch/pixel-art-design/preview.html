@@ -58,23 +58,24 @@
     /* Debris hit: contract only, so it lives here and not in motion.css. */
     @keyframes strip { to { transform: translateX(-100%); } }
     #debris { position: absolute; top: calc(50% - 16 * var(--px)); left: 22vw; width: calc(32 * var(--px)); height: calc(32 * var(--px)); }
-    #debris .rock, #debris .chunks { position: absolute; overflow: hidden; }
-    #debris .rock { inset: calc(8 * var(--px)); }
+    #debris .intact, #debris .chunks { position: absolute; overflow: hidden; }
+    #debris .intact { inset: calc(8 * var(--px)); }
     #debris .chunks { inset: 0; opacity: 0; }
-    #debris .rock::before, #debris .chunks::before { content: ""; display: block; height: 100%; image-rendering: pixelated; }
-    #debris .rock::before { width: 400%; background: url("../../dist/assets/images/debris.png") 0 0 / 100% 100%; animation: strip 500ms steps(4) infinite; }
+    #debris .intact::before, #debris .chunks::before { content: ""; display: block; height: 100%; image-rendering: pixelated; }
+    #debris .intact::before { width: 400%; background: url("../../dist/assets/images/debris.png") 0 0 / 100% 100%; animation: strip 500ms steps(4) infinite; }
     #debris .chunks::before { width: 600%; background: url("../../dist/assets/images/debris-disintegrate.png") 0 0 / 100% 100%; }
-    #debris .scorePop { --pop-rise: -16px; top: 0; left: 100%; font: var(--t-s) var(--font-pixel); color: var(--c-debris); }
-    .isHit #debris .rock { animation: rockGone 70ms steps(1) forwards; }
-    .isHit #debris .rock::before { animation: none; filter: brightness(0) invert(1); }
-    @keyframes rockGone { to { opacity: 0; } }
+    #debris .scorePop { top: 0; left: 100%; font: var(--t-s) var(--font-pixel); color: var(--c-debris); }
+    @keyframes debrisPop { from, 66.67% { opacity: 1; } to { opacity: 0; translate: 0 -16px; } }
+    .isHit #debris .intact { animation: debrisGone 70ms steps(1) forwards; }
+    .isHit #debris .intact::before { animation: none; filter: brightness(0) invert(1); }
+    @keyframes debrisGone { to { opacity: 0; } }
     .isHit #debris .chunks { animation: show 300ms 70ms; }
     .isHit #debris .chunks::before { animation: strip 300ms steps(6) 70ms forwards; }
     .isCleared #debris .scorePop { animation: none; }
-    .isHit #debris .scorePop { animation: scorePop 400ms steps(8) 70ms; }
+    .isHit #debris .scorePop { animation: debrisPop 400ms steps(8) 70ms; }
     .isHit #character, .isHit .obstacle { --shake: var(--px); animation: shake 120ms steps(1) 70ms; }
     @media (prefers-reduced-motion: reduce) {
-      #debris .rock::before, .isHit #debris .chunks, .isHit #character, .isHit .obstacle { animation: none; }
+      #debris .intact::before, .isHit #debris .chunks, .isHit #character, .isHit .obstacle { animation: none; }
       .isHit #debris .scorePop { animation: show 400ms 70ms; }
     }
   </style>
@@ -96,7 +97,7 @@
   <section class="gameContainer" id="stage">
     <div class="obstacle"><div class="pipe"></div></div>
     <div id="character"><div class="puff"></div><div class="ship"></div><span class="scorePop">+10</span></div>
-    <div id="debris"><div class="rock"></div><div class="chunks"></div><span class="scorePop">+5</span></div>
+    <div id="debris"><div class="intact"></div><div class="chunks"></div><span class="scorePop">+5</span></div>
     <div class="blackHole"></div>
     <div class="clearStrip" style="top: 0"></div>
     <div class="overlay hidden" id="demoOver"><p>GAME OVER</p><p class="bestLine isNewBest" id="bestLine">New Best</p></div>

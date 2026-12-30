@@ -14,6 +14,7 @@ const fakeElement = (...initial: string[]) => {
       toggle: (name: string, on: boolean) => (on ? classes.add(name) : classes.delete(name)),
     },
     setAttribute: (name: string, value: string) => attributes.set(name, value),
+    getAttribute: (name: string) => attributes.get(name) ?? null,
     focus() {
       focused = this;
     },
@@ -43,7 +44,7 @@ describe("toggleSettings", () => {
   test("opens at once and moves focus inside", () => {
     toggleSettings();
 
-    expect([...modal.classes]).toEqual(["isOpen"]);
+    expect([...modal.classes]).toEqual([]);
     expect(gear.attributes.get("aria-expanded")).toBe("true");
     expect(focused).toBe(modal);
   });
@@ -70,6 +71,7 @@ describe("toggleSettings", () => {
     toggleSettings();
     jest.advanceTimersByTime(1000);
 
-    expect([...modal.classes]).toEqual(["isOpen"]);
+    expect([...modal.classes]).toEqual([]);
+    expect(gear.attributes.get("aria-expanded")).toBe("true");
   });
 });

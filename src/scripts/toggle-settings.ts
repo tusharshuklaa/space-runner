@@ -8,10 +8,9 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined;
 export default function toggleSettings(): void {
   const modal = $("#settingsModal") as HTMLElement;
   const gear = $("#toggleSettings") as HTMLElement;
-  const isOpening = !modal.classList.contains("isOpen");
+  const isOpening = gear.getAttribute("aria-expanded") !== "true";
 
   clearTimeout(hideTimer);
-  modal.classList.toggle("isOpen", isOpening);
   modal.classList.toggle("isClosing", !isOpening);
   gear.setAttribute("aria-expanded", `${isOpening}`);
 

@@ -1,5 +1,4 @@
-/* Moments, timings and reasons: .scratch/pixel-art-design/motion-contract.md
-   Effects rest invisible and only their animation shows them, so none can get stuck. */
+/* Moments, timings and reasons: .scratch/pixel-art-design/motion-contract.md */
 
 :root {
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -102,13 +101,13 @@
 
   to {
     opacity: 0;
-    translate: 0 var(--pop-rise);
+    translate: 0 -24px;
   }
 }
 
 .clearStrip {
   position: absolute;
-  top: 80px;
+  top: var(--hud);
   bottom: 0;
   left: 0;
   width: 5vw;
@@ -117,7 +116,6 @@
 }
 
 .scorePop {
-  --pop-rise: -24px;
   position: absolute;
   top: 100%;
   left: calc(100% + var(--s-1));

@@ -22,7 +22,7 @@
 .gameContainer {
   overflow: hidden;
   margin: auto;
-  height: calc(100vh - 80px);
+  height: calc(100vh - var(--hud));
   user-select: none;
 }
 
@@ -134,9 +134,8 @@ main:has(#overlay:not(.hidden)) .gameContainer {
   width: 5vh;
   height: 5vh;
   position: absolute;
-  top: 80px;
+  top: var(--hud);
   will-change: top;
-  position: absolute;
   left: 5vw;
 }
 
@@ -276,9 +275,8 @@ kbd {
 /* #endregion */
 
 /* #region HUD */
-/* 80px is also headerHeight in constants.ts. */
 .header {
-  height: 80px;
+  height: var(--hud);
   display: flex;
   justify-content: space-between;
   align-items: safe center;
@@ -316,7 +314,7 @@ kbd {
 /* #region Start and game over */
 .overlay {
   position: absolute;
-  inset: 80px 0 0;
+  inset: var(--hud) 0 0;
 }
 
 /* Scrolls when short. Ends above the gear, so nothing slides under it. */
@@ -499,6 +497,15 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* `font` resets this, so it is set on the numbers themselves. */
+#cScore,
+#tScore,
+#lastScore,
+.boards li,
+.lbDate {
+  font-variant-numeric: tabular-nums;
+}
+
 /* The list and its status share one cell, so the height never changes. */
 .globalBody {
   display: grid;
@@ -571,7 +578,7 @@ kbd {
 /* Below the HUD, which shows Best drop to 0 after Reset Scores. */
 .settingsModal {
   position: fixed;
-  inset: calc(80px + var(--s-2)) calc(var(--s-2) + env(safe-area-inset-right))
+  inset: calc(var(--hud) + var(--s-2)) calc(var(--s-2) + env(safe-area-inset-right))
     calc(72px + env(safe-area-inset-bottom)) calc(var(--s-2) + env(safe-area-inset-left));
   display: flex;
   flex-direction: column;

@@ -29,7 +29,6 @@ Existing v1.2 baseline (in repo today):
 - DOM/CSS gameplay with a starry `<canvas>` backdrop, two scrolling obstacle beams with randomized 25% vertical gaps, `10` points per cleared obstacle, and top-5 local leaderboard (`tsSRLB`).
 - Single-input controls: click anywhere, `Space`, `ArrowUp`, or `w`.
 - Music (`bgMusic.ogg`) and hit SFX (`hit.mp3`) with persisted mute preference (`tsSRMP`), plus a settings/how-to-play/author-credits modal.
-- Known baseline gaps: `webpack.config.js` / `webpack.config.prod.js` reference `./src/scripts/App.ts` while the file is `src/scripts/app.ts`.
 
 Confirmed constraints and direction:
 - Guests must always be able to play immediately with local scores; sign-in is strictly optional.
@@ -59,7 +58,7 @@ Explicitly undecided:
 - Existing media/font assets under `dist/assets/` (pixel sprite sheets and icons in `images/`, drawn by `scripts/generate-sprites.ts`; `audio/bgMusic.ogg`, `audio/hit.mp3`, `fonts/PressStart2P-Regular.ttf`).
 - Audio provenance: `bgMusic.ogg` and `hit.mp3` are CC0; sources in `dist/assets/audio/LICENSES.md`.
 - Project docs: `readme.md`, `LICENSE.md`, `AGENTS.md`.
-- Absences (do not fabricate): no backend/auth code, no `three.js` setup, no `DESIGN.md` or brand guidelines, no mobile/tablet playtest findings, and no player metrics or testimonials.
+- Absences (do not fabricate): no `three.js` setup, no `DESIGN.md` or brand guidelines, no mobile/tablet playtest findings, and no player metrics or testimonials.
 
 ## Product Principles
 
@@ -72,5 +71,5 @@ Explicitly undecided:
 ## Accessibility & Inclusion
 
 - Confirmed: keyboard + touch/pointer parity with single-input mobile play.
-- In place: pinch-zoom works; one visible focus ring on every control; targets of at least 44px; text contrast of at least 4.5:1; Beams, Debris, Ship and HUD told apart by shape, texture and luminance, not hue alone (see `.scratch/pixel-art-design/overlay-contract.md`).
-- Open / not yet decided: formal WCAG target, and testing with colour-blind and screen-reader players. Reduced motion: the Ship and Black Hole hold still.
+- In place: pinch-zoom works; one visible focus ring on every control; targets of at least 44px; text contrast of at least 4.5:1; Beams, Debris, Ship and HUD told apart by shape, texture and luminance, not hue alone (see `.scratch/pixel-art-design/overlay-contract.md`); reduced motion for every moment (see the [motion contract](.scratch/pixel-art-design/motion-contract.md)).
+- Open / not yet decided: formal WCAG target, and testing with colour-blind and screen-reader players.

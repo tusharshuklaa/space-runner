@@ -11,7 +11,7 @@ Grid 8px; gaps 8, 16, 24. Screen padding 16px plus `env(safe-area-inset-*)`.
 
 | Screen | Order, top to bottom |
 |---|---|
-| HUD, 80px high | Left: `SCORE` over number. Right: `BEST` over number, read out as "Personal Best". 4px `panel` line below. Always on, labels included |
+| HUD, 80px high | Left: `SCORE` over number. Right: `BEST` over number, read out as "Best". 4px `panel` line below. Always on, labels included |
 | Start | `SPACE RUNNER` (the `h1`), control legend, Play, This device board if it has rows |
 | Game over | `GAME OVER`, Score (48px), one best line, Play Again, sign-in hint row, boards |
 | Settings | Scrolling: Profile, How to play, Created by. Fixed bar: Music, Reset Scores |
@@ -49,8 +49,8 @@ Buttons are at least 48px high, everything else tappable at least 44x44, 8px bet
 
 ## Content rules
 
-- **Words** follow [GLOSSARY.md](../../GLOSSARY.md). `BEST` is the short label for Personal Best. It is the best Score on this device, which can be lower than a Player's cloud Personal Best.
-- **Best line:** `BEST 12345`, or `NEW BEST` between stars when the Score beats the old best and is above 0. Same height both ways. `#bestLine.isNewBest` marks it, and motion.css pops it; read the old best before saving. The texts are filled in at the save, before the overlay shows.
+- **Words** follow [GLOSSARY.md](../../GLOSSARY.md). `BEST` is this device's best, not the Personal Best, which can be higher. Only the Profile block shows the real Personal Best, under that name.
+- **Best line:** `BEST 12345`, or `NEW BEST` between stars when the Score beats the old best and is above 0. Same height both ways. `#bestLine.isNewBest` marks it, and motion.css pops it. The texts are filled in just before the save, while the old best is still known, so a failed save shows the right Score too.
 - **Legend:** a two-column grid, key caps then action. One row today: `SPACE` `↑` `W` `TAP`, `BOOST`.
 - **Fire row, 3D only:** a second row in the same grid, its key cap(s) then `FIRE`. Never shown, and no space kept for it, until Fire works.
 - **Local board:** rank, Score, date. Scores right-aligned in a 6-digit column, date in the body font in the player's locale. Hidden when empty.
@@ -131,7 +131,7 @@ Sizes: 320x568, 390x844, 844x390, 667x375, 768x1024, 1280x800, and 640x400 (1280
 | Music off and on | Buttons moved 8px when side by side | Fixed label width |
 | Reduced motion | Nothing runs at rest | None needed |
 | 200% zoom of 1280x800 | Clean | Short-screen layout |
-| 200% text only | Clean at 1280px after fixes. The 80px HUD is too small for it: its numbers reach 16px into the title at 768px, and a 6-digit Best is cut at 390px | Boards sized in em, hint buttons stack. The HUD limit stays: physics uses its height. Page zoom is fine |
+| 200% text only | Clean at 1280px after fixes. The 80px HUD is too small for it: its numbers reach 16px into the title at 768px, and a 6-digit Best is cut at 390px | Boards sized in em, hint buttons stack. **Accepted limit:** the HUD stays 80px (`--hud`, same as `headerHeight`) until physics stops using it. Page zoom is fine |
 | Forced colours, dark and light | Buttons had no edge, icons vanished on white | Real borders, dark icon backing |
 | Notch insets, simulated | Everything clears them | None needed |
 | Pinch-zoom | Works; phones could also zoom out past the page to a parked Beam | `body` clips it |

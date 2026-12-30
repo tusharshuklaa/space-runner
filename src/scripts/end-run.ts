@@ -1,5 +1,3 @@
-import isBoostKey from "./is-boost-key";
-
 type DeathCause = "crash" | "eventHorizon";
 
 // Lengths of the death animations in motion.css.
@@ -19,27 +17,24 @@ export default function endRun(
   const finish = () => {
     clearTimeout(skipTimer);
     clearTimeout(endTimer);
-    document.removeEventListener("click", finish);
-    document.removeEventListener("keydown", skipOnKey);
+    document.removeEventListener("keydown", skipOnEscape);
     stage.classList.remove(deathClass);
     stage.classList.add("isSwallowed");
     showGameOver();
   };
 
-  const skipOnKey = (e: KeyboardEvent) => {
-    if (e.repeat || !(isBoostKey(e) || e.key === "Escape")) return;
-    // Focus moves to Play Again now, and must not take this key press with it.
-    e.preventDefault();
-    finish();
+  // Boost does not skip: players still press it as the Run ends.
+  const skipOnEscape = (e: KeyboardEvent) => {
+    if (e.key === "Escape") finish();
   };
 
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const endTimer = setTimeout(finish, reducedMotion ? reducedMs : deathMs[cause]);
-  // A panic Boost must not hide what ended the Run.
-  const skipTimer = setTimeout(() => {
-    document.addEventListener("click", finish);
-    document.addEventListener("keydown", skipOnKey);
-  }, skipFromMs);
+  // Even a skip must not hide what ended the Run.
+  const skipTimer = setTimeout(
+    () => document.addEventListener("keydown", skipOnEscape),
+    skipFromMs,
+  );
 
   stage.classList.add(deathClass);
   // Last, so a failed save still reaches game over.

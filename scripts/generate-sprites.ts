@@ -122,8 +122,8 @@ await save(
 );
 // #endregion
 
-// #region Debris: one rock ("#" body, "o" crater), quarter turns, lit from the top left each time
-const rock = [
+// #region Debris: one grid ("#" body, "o" crater), quarter turns, lit from the top left each time
+const debrisGrid = [
   "....#####.....",
   "..#########...",
   ".###########..",
@@ -149,13 +149,13 @@ const light = (grid: Grid) =>
     if (at(grid, x + 1, y + 1) === ".") return "3";
     return above === "." || above === "o" ? "6" : "5";
   });
-const turns = [rock];
+const turns = [debrisGrid];
 while (turns.length < 4) turns.push(turn(turns[turns.length - 1]));
 const debris = turns.map((grid) => outline(pad(light(grid), 16, 16, 1, 1)));
 await save("debris", debris);
 // #endregion
 
-// #region Debris disintegrate: the rock splits around these points and each piece flies outward
+// #region Debris disintegrate: it splits around these points and each piece flies outward
 const seeds = [
   [11, 10],
   [17, 9],
@@ -165,7 +165,7 @@ const seeds = [
   [20, 20],
   [14, 21],
 ];
-const whole = pad(light(rock), 32, 32, 9, 9);
+const whole = pad(light(debrisGrid), 32, 32, 9, 9);
 const burst = [
   { travel: 0.12, size: 9, spark: 0 },
   { travel: 0.45, size: 4, spark: 9 },

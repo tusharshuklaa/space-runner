@@ -109,7 +109,7 @@ describe("Score", () => {
     );
   });
 
-  test("knows the best Score on this device, before and after a save", () => {
+  test("knows this device's best, before and after a save", () => {
     storage.set("tsSRLB", JSON.stringify([{ "1": 10 }, { "2": 50 }]));
     const score = new Score();
     expect(score.best).toBe(0);

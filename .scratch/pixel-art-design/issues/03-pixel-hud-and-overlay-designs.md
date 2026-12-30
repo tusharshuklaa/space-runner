@@ -16,5 +16,6 @@
 
 - Shipped in the 2D game: HUD, start and game-over overlays, Settings, boards as grids, one focus ring, no zoom lock. Written up for 3D in [overlay-contract.md](../overlay-contract.md). The Fire row is contract only.
 - Evidence: scripted checks in headless Chromium at seven sizes, results in the contract's Contrast and Worst cases tables. Debris is not in the 2D game, so its distinction rests on the asset contract.
-- Unproven: real phones, Safari, Firefox, screen readers, colour-blind players. Known limit: text-only 200% outgrows the fixed 80px HUD (page zoom is fine).
+- Unproven: real phones, Safari, Firefox, screen readers, colour-blind players. Accepted limit: text-only 200% outgrows the fixed 80px HUD (page zoom is fine).
 - Left as is: Reset Scores deletes at once, with no confirmation or undo.
+- Changed after review: the HUD's `BEST` is read out as "Best", since it is this device's best and a Personal Best can be higher. Settings open or closed is read from the gear's `aria-expanded` only.

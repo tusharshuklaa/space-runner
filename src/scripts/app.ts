@@ -2,11 +2,12 @@ import addStars from "./add-stars";
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
 import endRun from "./end-run";
+import isLeftoverPress from "./is-leftover-press";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
+import recordRun from "./record-run";
 import Score from "./Score";
-import showGameOverInfo from "./show-game-over-info";
 import showGlobalLeaderboard from "./show-global-leaderboard";
 import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
@@ -22,8 +23,10 @@ const playfield = $(".gameContainer") as HTMLElement;
 
 let screenHeight = 500;
 let isMusicOn = true;
+let gameOverShownAt = -Infinity;
 
 const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
+const hitSound = new Sound("./dist/assets/audio/hit.mp3");
 const obsts = new Obstacles(".obstacle");
 const scoreSystem = new Score();
 let player: Character;
@@ -40,9 +43,8 @@ const init = () => {
 
   // Play button click handler
   playBtn.addEventListener("click", startGame);
-  // A key still held from the last Run must not press Play Again.
   playBtn.addEventListener("keydown", (e) => {
-    if (e.repeat) e.preventDefault();
+    if (isLeftoverPress(e, gameOverShownAt)) e.preventDefault();
   });
 
   // Music button setting listener
@@ -56,7 +58,7 @@ const init = () => {
   // Settings button event listener
   settingsButton.addEventListener("click", toggleSettings);
   document.addEventListener("keydown", (e) => {
-    const isOpen = ($("#settingsModal") as HTMLElement).classList.contains("isOpen");
+    const isOpen = settingsButton.getAttribute("aria-expanded") === "true";
     if (e.key === "Escape" && isOpen) toggleSettings();
   });
 
@@ -138,6 +140,11 @@ const gameOver = () => {
   player.destroyJumping();
   obsts.pause();
 
+  if (isMusicOn) {
+    bgMusic.stop();
+    hitSound.play();
+  }
+
   // Ends the pull with the Ship's centre on the Event Horizon.
   playfield.style.setProperty("--pull", `${screenHeight - player.getTop() - player.height / 2}px`);
   endRun(
@@ -149,22 +156,14 @@ const gameOver = () => {
 };
 
 const saveRun = () => {
-  if (isMusicOn) {
-    // Stop background music
-    bgMusic.stop();
-    const hitSound = new Sound("./dist/assets/audio/hit.mp3");
-    hitSound.play();
-  }
-
-  const oldBest = scoreSystem.best;
-  scoreSystem.save(obsts.score);
-  showGameOverInfo(obsts.score, oldBest);
+  recordRun(scoreSystem, obsts.score);
   showGlobalLeaderboard(syncCloudBest(obsts.score));
 };
 
 const showGameOver = () => {
   overlay.classList.add("isGameOver");
   overlay.classList.remove("hidden");
+  gameOverShownAt = performance.now();
   playBtn.focus();
 
   offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));

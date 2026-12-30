@@ -17,6 +17,12 @@ describe("index.html page", () => {
     expect(html).not.toMatch(/user-scalable|maximum-scale/);
   });
 
+  test("calls this device's best Best, since a Personal Best can be higher", () => {
+    const hud = /<header[\s\S]*<\/header>/.exec(html)![0];
+    expect(hud).toContain(">Best<");
+    expect(hud).not.toContain("Personal");
+  });
+
   test("never advertises Fire, which this version does not have", () => {
     expect(html).not.toMatch(/\bfire\b/i);
   });
