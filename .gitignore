@@ -19,3 +19,8 @@ node_modules/
 graphify-out/
 
 .dev.html
+
+# Firebase emulator output
+firebase-debug.log
+firestore-debug.log
+.firebase/

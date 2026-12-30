@@ -1,4 +1,6 @@
+import pendingBest from "./cloud/pending-best";
 import { __LEADERBOARD_KEY__ } from "./constants";
+import readLocalBoard from "./read-local-board";
 import { $, getReadableDate, getSortedScore } from "./util";
 
 export default class Score {
@@ -14,9 +16,7 @@ export default class Score {
     const topScoreElem = $("#tScore") as HTMLElement;
     const leaderboard = $("#leaderboard") as HTMLElement;
 
-    const scores: Array<ITopScore> = this.topScores?.length
-      ? this.topScores
-      : (JSON.parse(localStorage.getItem(__LEADERBOARD_KEY__) || "[]") as Array<ITopScore>);
+    const scores: Array<ITopScore> = this.topScores?.length ? this.topScores : readLocalBoard();
 
     if (scores.length) {
       // Sorting array in descending order
@@ -50,6 +50,8 @@ export default class Score {
   }
 
   save(score: number): void {
+    // A Run below the top five is not on the board, so hold it in case the cloud save fails.
+    pendingBest.keep(score);
     if (
       !Number.isNaN(score) &&
       (this.topScores.length < 5 || (score > this.lowestScore && this.lowestScore !== 0)) &&

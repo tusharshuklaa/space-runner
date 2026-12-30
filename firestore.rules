@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Anything not matched here is denied.
+    function isPlayer() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Publishing also needs a proven email; Google Players already have one.
+    function canPublish() {
+      return isPlayer() && request.auth.token.email_verified == true;
+    }
+
+    // The caller's Profile as it will be once this write lands.
+    function hasProfileAfter() {
+      return existsAfter(/databases/$(database)/documents/players/$(request.auth.uid));
+    }
+
+    function profileAfter() {
+      return getAfter(/databases/$(database)/documents/players/$(request.auth.uid)).data;
+    }
+
+    // Private Profile.
+    match /players/{uid} {
+      // A public ID is set once, by a verified Player, and only to an ID recorded as theirs.
+      function publicIdAllowed() {
+        return resource != null && 'publicId' in resource.data
+          ? request.resource.data.get('publicId', null) == resource.data.publicId
+          : !('publicId' in request.resource.data) || (canPublish()
+            && request.resource.data.publicId is string
+            && request.resource.data.publicId.matches('[A-Za-z0-9]{20}')
+            && getAfter(/databases/$(database)/documents/publicIds/$(request.resource.data.publicId)).data.uid == uid);
+      }
+
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['personalBest', 'updatedAt', 'publicId'])
+        && request.resource.data.personalBest is int
+        && request.resource.data.personalBest > 0
+        && request.resource.data.personalBest <= 100000
+        && (resource == null || request.resource.data.personalBest >= resource.data.personalBest)
+        && request.resource.data.updatedAt == request.time
+        // A deleted account's token stays valid for up to an hour; it must not rebuild anything.
+        && (resource != null
+          || !exists(/databases/$(database)/documents/deletedPlayers/$(uid)))
+        && publicIdAllowed();
+
+      // Only as part of deleting the account: the mark goes in and the public records go out.
+      allow delete: if isPlayer() && request.auth.uid == uid
+        && existsAfter(/databases/$(database)/documents/deletedPlayers/$(uid))
+        && (resource == null || !('publicId' in resource.data) || (
+          !existsAfter(/databases/$(database)/documents/publicIds/$(resource.data.publicId))
+          && !existsAfter(/databases/$(database)/documents/leaderboard/$(resource.data.publicId))));
+    }
+
+    // Permanent, unreadable mark of a deleted account. Holds no personal data.
+    match /deletedPlayers/{uid} {
+      allow create, update: if isPlayer() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['deletedAt'])
+        && request.resource.data.deletedAt == request.time
+        && !hasProfileAfter();
+    }
+
+    // Unreadable owner of each public ID. One per Player: it must match their Profile.
+    match /publicIds/{publicId} {
+      allow delete: if isPlayer() && resource.data.uid == request.auth.uid && !hasProfileAfter();
+      allow create: if canPublish()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && profileAfter().publicId == publicId;
+    }
+
+    // Public board: a Score and its time, nothing that identifies the Player.
+    match /leaderboard/{publicId} {
+      allow get: if true;
+      allow list: if request.query.limit <= 10;
+      allow delete: if isPlayer() && !hasProfileAfter()
+        && get(/databases/$(database)/documents/publicIds/$(publicId)).data.uid == request.auth.uid;
+      allow create, update: if canPublish()
+        && profileAfter().publicId == publicId
+        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
+        && request.resource.data.score is int
+        && request.resource.data.score == profileAfter().personalBest
+        && (resource == null || request.resource.data.score > resource.data.score)
+        && request.resource.data.updatedAt == request.time;
+    }
+  }
+}

@@ -46,6 +46,24 @@ describe("Score", () => {
     expect(elements.get("#tScore")?.textContent).toBe("60");
   });
 
+  test("holds a Run below the top five as pending best", () => {
+    storage.set("tsSRLB", JSON.stringify([60, 50, 40, 30, 20].map((s) => ({ [s]: s }))));
+    const score = new Score();
+    score.updateLeaderboard();
+
+    score.save(10);
+
+    expect(storage.get("tsSRPB")).toBe("10");
+  });
+
+  test("holds no implausible Score as pending best", () => {
+    for (const value of [0, Number.NaN, -4, 12.5, 100_001]) {
+      new Score().save(value);
+    }
+
+    expect(storage.has("tsSRPB")).toBe(false);
+  });
+
   test("ignores zero and non-numeric scores", () => {
     const score = new Score();
 
@@ -53,6 +71,22 @@ describe("Score", () => {
     score.save(Number.NaN);
 
     expect(storage.has("tsSRLB")).toBe(false);
+  });
+
+  test("skips stored entries that are not a plausible Score", () => {
+    for (const raw of ["not json", "{}", "[null]"]) {
+      storage.set("tsSRLB", raw);
+
+      new Score().updateLeaderboard();
+
+      expect(elements.get("#leaderboard")?.innerHTML).toBe("");
+    }
+    storage.set("tsSRLB", '[{"1":"<img src=x>"},{"2":40}]');
+
+    new Score().updateLeaderboard();
+
+    expect(elements.get("#tScore")?.textContent).toBe("40");
+    expect(elements.get("#leaderboard")?.innerHTML).not.toContain("<img");
   });
 
   test("renders a leaderboard loaded from storage", () => {

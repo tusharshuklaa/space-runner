@@ -5,7 +5,9 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const staticRoot = resolve(root, "dist");
 const devHtml = resolve(root, ".dev.html");
 const source = await Bun.file(resolve(root, "index.html")).text();
-await Bun.write(devHtml, source.replace("./dist/game.js", "./src/scripts/app.ts"));
+// The policy is for the published page only: the dev server and emulators need local origins.
+const page = source.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+await Bun.write(devHtml, page.replace("./dist/game.js", "./src/scripts/app.ts"));
 
 const homepage = (await import("../.dev.html")).default;
 

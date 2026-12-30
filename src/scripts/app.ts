@@ -1,8 +1,12 @@
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
+import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
+import offerSignInHint from "./offer-sign-in-hint";
 import Score from "./Score";
 import AddStars from "./StarryBg";
+import showGlobalLeaderboard from "./show-global-leaderboard";
+import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
 import { $ } from "./util";
 
@@ -27,7 +31,6 @@ const init = () => {
   fetchMusicPreference();
   scoreSystem.updateLeaderboard();
   screenHeight = document.documentElement.clientHeight;
-  player = new Character("#character", obsts.width, screenHeight);
   // Create random holes in pipes
   obsts.createHoles();
 
@@ -45,11 +48,18 @@ const init = () => {
   // Settings button event listener
   settingsButton.addEventListener("click", toggleSettings);
 
-  // Re-start game on window re-size
+  // Only re-measure: running init() again would bind every listener twice.
   window.onresize = () => {
-    init();
+    screenHeight = document.documentElement.clientHeight;
   };
 };
+
+// Never awaited: the game must not wait for the network.
+// The Run's Score is passed: it can be below the local board, which may hold another Player's.
+const syncCloudBest = (score: number) =>
+  loadCloud()
+    .then((cloud) => cloud?.savePersonalBest(score))
+    .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
 
 const toggleSettings = (e: MouseEvent) => {
   e.preventDefault();
@@ -110,6 +120,8 @@ const playBgMusic = () => {
 };
 
 const startGame = () => {
+  // Built per Run so it measures the current screen.
+  player = new Character("#character", obsts.width, screenHeight);
   // Reset pipe positions
   obsts.resetPosition();
   // Play background music in loop
@@ -160,6 +172,7 @@ const gameOver = () => {
   }
 
   scoreSystem.save(obsts.score);
+  showGlobalLeaderboard(syncCloudBest(obsts.score));
   showGameOverInfo();
   lastScore.textContent = `${obsts.score}`;
   overlay.classList.remove("hidden");
@@ -172,9 +185,13 @@ const gameOver = () => {
   obsts.score = 0;
   obsts.pause();
   playBtn.textContent = "Play Again";
+
+  offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   // Initialize the game!
   init();
+  // Also does the first cloud sync.
+  showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));
 });
