@@ -333,7 +333,7 @@ kbd {
   height: 80px;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: safe center;
   padding: 0 calc(var(--s-2) + env(safe-area-inset-right)) 0 calc(var(--s-2) + env(safe-area-inset-left));
   box-shadow: inset 0 -4px var(--c-panel);
 }
@@ -466,7 +466,7 @@ kbd {
 
 .signInHint {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5em, 100%), 1fr));
   gap: 4px var(--s-1);
 }
 
@@ -565,7 +565,7 @@ kbd {
   display: grid;
   grid-template: repeat(5, var(--row)) / 1fr 1fr;
   grid-auto-flow: column;
-  column-gap: var(--s-2);
+  column-gap: 2em;
 }
 
 .globalScores > li {
@@ -578,7 +578,7 @@ kbd {
 }
 
 /* In em, so enlarged text switches too: two columns of 6 digits, then rank + Score + date. */
-@container (max-width: 17.9em) {
+@container (max-width: 18.9em) {
   .globalScores {
     grid-template: repeat(10, var(--row)) / 1fr;
   }
@@ -703,7 +703,7 @@ kbd {
 }
 
 .authorName {
-  font: var(--t-m) var(--font-pixel);
+  font: var(--t-s) var(--font-pixel);
   text-transform: uppercase;
 }
 
@@ -744,20 +744,27 @@ kbd {
 
 /* As wide as "Music off", so the toggle never resizes. */
 #musicLabel {
-  min-width: 9em;
+  min-width: min(9em, 100%);
   text-align: left;
 }
 /* #endregion */
 
 /* #region Screens */
 @media (min-width: 768px) {
-  .stat,
-  .title {
+  .stat {
     font: var(--t-l) var(--font-pixel);
   }
 }
 
 @media (min-width: 768px) and (min-height: 501px) {
+  .title {
+    font: var(--t-l) var(--font-pixel);
+  }
+
+  .lead {
+    max-width: 400px;
+  }
+
   .lead,
   .gameOverInfo {
     gap: var(--s-2);
@@ -780,12 +787,12 @@ kbd {
 }
 
 /* Short screens: the gear gets a strip on the left instead of below. */
-@media (max-height: 500px) {
+@media (max-height: 500px) and (min-width: 400px) {
   .screen {
     bottom: 0;
-    left: calc(72px + env(safe-area-inset-left));
+    left: calc(64px + env(safe-area-inset-left));
     padding-block: var(--s-1);
-    padding-left: 0;
+    padding-left: var(--s-1);
   }
 
   .settingsModal {
@@ -810,7 +817,8 @@ kbd {
   }
 
   .screen:has(.boards li, .globalBoard:not(.hidden)) > .lead {
-    width: 300px;
+    flex: 0 1 358px;
+    min-width: 300px;
   }
 
   .boards {
