@@ -2,7 +2,7 @@ import addStars from "./add-stars";
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
 import endRun from "./end-run";
-import isLeftoverPress from "./is-leftover-press";
+import guardGameOver from "./guard-game-over";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
@@ -23,7 +23,6 @@ const playfield = $(".gameContainer") as HTMLElement;
 
 let screenHeight = 500;
 let isMusicOn = true;
-let gameOverShownAt = -Infinity;
 
 const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
 const hitSound = new Sound("./dist/assets/audio/hit.mp3");
@@ -43,9 +42,6 @@ const init = () => {
 
   // Play button click handler
   playBtn.addEventListener("click", startGame);
-  playBtn.addEventListener("keydown", (e) => {
-    if (isLeftoverPress(e, gameOverShownAt)) e.preventDefault();
-  });
 
   // Music button setting listener
   musicBtn.addEventListener("click", setMusicPreference);
@@ -163,7 +159,7 @@ const saveRun = () => {
 const showGameOver = () => {
   overlay.classList.add("isGameOver");
   overlay.classList.remove("hidden");
-  gameOverShownAt = performance.now();
+  guardGameOver($(".screen") as HTMLElement);
   playBtn.focus();
 
   offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));

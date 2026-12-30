@@ -46,6 +46,7 @@ Buttons are at least 48px high, everything else tappable at least 44x44, 8px bet
 - Edges are drawn as inset shadows, so no state changes a size. `--edge` lets the ring and the edge share `box-shadow`.
 - Forced colours drop shadows and fills, so buttons get a real 2px border there (dashed when disabled), and icons keep a dark backing.
 - `touch-action: manipulation` on the page: pinch-zoom works, double-tap zoom does not, or quick Boosts would trigger it.
+- **Play Again waits for a pause.** It ignores keys, clicks and taps until 400ms have passed since game over and since the last press, so a player still tapping Boost does not restart by accident. It looks the same meanwhile. The hint's Sign in and Dismiss wait too; the gear and Settings do not. Full rule: [motion contract](motion-contract.md#death).
 
 ## Content rules
 
