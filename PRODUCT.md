@@ -51,12 +51,12 @@ Explicitly undecided:
 
 - Name: `Space Runner`
 - Author attribution: Tushar Shukla (links in `index.html` and `readme.md`).
-- No binding visual system, palette, typography, or asset set carries forward; existing UFO, audio, and font assets may be improved or replaced.
+- No binding visual system, palette, typography, or asset set carries forward; existing audio and font assets may be improved or replaced.
 
 ## Evidence on Hand
 
 - Playable v1.2 source and built bundle: `index.html`, `src/scripts/*.ts`, `dist/styles/essential.css`, `dist/styles/style.css`, `dist/game.js`.
-- Existing media/font assets under `dist/assets/` (`images/ufo.svg`, `images/cog.svg`, `images/flag.svg`, `images/sound.svg`, `images/mute.svg`, `images/favicon.ico`, `audio/bgMusic.ogg`, `audio/hit.mp3`, `fonts/BungeeOutline-Regular.ttf`, `fonts/PressStart2P-Regular.ttf`).
+- Existing media/font assets under `dist/assets/` (pixel sprite sheets and icons in `images/`, drawn by `scripts/generate-sprites.ts`; `audio/bgMusic.ogg`, `audio/hit.mp3`, `fonts/PressStart2P-Regular.ttf`).
 - Audio provenance: `bgMusic.ogg` and `hit.mp3` are CC0; sources in `dist/assets/audio/LICENSES.md`.
 - Project docs: `readme.md`, `LICENSE.md`, `AGENTS.md`.
 - Absences (do not fabricate): no backend/auth code, no `three.js` setup, no `DESIGN.md` or brand guidelines, no mobile/tablet playtest findings, and no player metrics or testimonials.
@@ -72,4 +72,4 @@ Explicitly undecided:
 ## Accessibility & Inclusion
 
 - Confirmed: keyboard + touch/pointer parity with single-input mobile play.
-- Open / not yet decided: formal WCAG target, reduced-motion handling (no `prefers-reduced-motion` rules exist today), contrast/color-blind safety for obstacles and HUD, and removing the pinch-zoom lock (`user-scalable=0`) in `index.html`.
+- Open / not yet decided: formal WCAG target, reduced-motion handling (today only the Ship and Black Hole hold still), contrast/color-blind safety for obstacles and HUD, and removing the pinch-zoom lock (`user-scalable=0`) in `index.html`.

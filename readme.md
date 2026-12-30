@@ -6,7 +6,7 @@
 
 ## How to play
 
-`CLICK anywhere` on the page **OR** press `SPACEBAR` | `Arrow-Up` | `w` to make the character (_spaceship with a little alien_) jump.
+`CLICK anywhere` on the page **OR** press `SPACEBAR` | `Arrow-Up` | `w` to make the Ship Boost.
 
 <center style="text-align: center">
 <img alt="Space Runner" style="margin: auto;" src="./dist/assets/images/favicon.png" width="128"/>

@@ -11,6 +11,8 @@
     h2 { font: var(--t-s) var(--font-pixel); margin: var(--s-3) 0 var(--s-2); }
     ul { display: flex; flex-wrap: wrap; gap: var(--s-3); list-style: none; }
     .pair { display: flex; align-items: end; gap: var(--s-2); min-height: 96px; }
+    .frames { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-1); }
+    .frames .sprite { outline: 1px solid var(--c-panel); }
     .swatch { width: 96px; height: 48px; border: 1px solid var(--c-beam); }
     .sprite {
       display: block; overflow: hidden; flex: none;
@@ -57,6 +59,9 @@
   <h2>Sprites</h2>
   <ul id="sprites"></ul>
 
+  <h2>Every frame, in order</h2>
+  <ul id="frames"></ul>
+
   <script>
     // file, logical width and height, frames in the sheet; from/play pick a range of frames.
     const assets = {
@@ -97,6 +102,16 @@
       pair.append(sprite(asset, "1px"), sprite(asset));
       item.append(pair, name);
       document.querySelector("#sprites").append(item);
+    }
+
+    const strips = Object.values(assets).filter((asset) => asset.frames > 1);
+    for (const [file, asset] of new Map(strips.map((asset) => [asset.file, asset]))) {
+      const item = document.createElement("li");
+      const frames = document.createElement("div");
+      frames.className = "frames";
+      for (let from = 0; from < asset.frames; from++) frames.append(sprite({ ...asset, from, play: 0 }));
+      item.append(frames, `${file}.png, ${asset.frames} frames`);
+      document.querySelector("#frames").append(item);
     }
 
     for (const token of ["void", "hole", "panel", "danger", "beam", "debris", "ship", "text"]) {

@@ -6,7 +6,10 @@ const staticRoot = resolve(root, "dist");
 const devHtml = resolve(root, ".dev.html");
 const source = await Bun.file(resolve(root, "index.html")).text();
 // The policy is for the published page only: the dev server and emulators need local origins.
-const page = source.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
+const page = source
+  .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+  // Bun inlines the font into the CSS here, so its preload would go unused and warn.
+  .replace(/<link rel='preload' as='font'[^>]*>/, "");
 await Bun.write(devHtml, page.replace("./dist/game.js", "./src/scripts/app.ts"));
 
 const homepage = (await import("../.dev.html")).default;
