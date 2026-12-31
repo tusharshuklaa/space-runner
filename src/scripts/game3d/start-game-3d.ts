@@ -10,6 +10,7 @@ import showProfilePanel from "../show-profile-panel";
 import Sound from "../sound";
 import toggleSettings from "../toggle-settings";
 import { $ } from "../util";
+import createBeamClearFeedback from "./create-beam-clear-feedback";
 import createRenderer from "./create-renderer";
 import createSimulation, { type DeathCause } from "./create-simulation";
 import isBoostKey3d from "./is-boost-key-3d";
@@ -39,6 +40,18 @@ export default function startGame3d(): void {
   canvas.setAttribute("aria-hidden", "true");
   playfield.appendChild(canvas);
 
+  const clearStrip = document.createElement("div");
+  clearStrip.className = "clearStrip3d";
+  clearStrip.setAttribute("aria-hidden", "true");
+  playfield.appendChild(clearStrip);
+
+  const scorePop = document.createElement("span");
+  scorePop.className = "scorePop3d";
+  scorePop.setAttribute("aria-hidden", "true");
+  scorePop.textContent = "+10";
+  playfield.appendChild(scorePop);
+
+  const clearFeedback = createBeamClearFeedback(playfield, scorePop);
   const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
   const hitSound = new Sound("./dist/assets/audio/hit.mp3");
   const scoreSystem = new Score();
@@ -71,6 +84,7 @@ export default function startGame3d(): void {
 
   const startRun = () => {
     currentScore.textContent = "0";
+    clearFeedback.clear();
     playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
     simulation.start();
     overlay.classList.add("hidden");
@@ -81,7 +95,7 @@ export default function startGame3d(): void {
 
   const showGameOver = () => {
     // Advance dying -> gameover immediately if endRun's timer beat the next rAF tick.
-    if (simulation.getState().phase === "dying") {
+    if (simulation.getState().phase === "dying" && !simulation.skipDeath()) {
       simulation.step(1);
     }
     overlay.classList.add("isGameOver");
@@ -92,6 +106,7 @@ export default function startGame3d(): void {
   };
 
   const handleDeath = (cause: DeathCause) => {
+    clearFeedback.clear();
     if (isMusicOn) {
       bgMusic.stop();
       hitSound.play();
@@ -128,6 +143,10 @@ export default function startGame3d(): void {
   };
 
   renderer.setOnDeath(handleDeath);
+  renderer.setOnBeamClear((event, screenPos) => {
+    currentScore.textContent = `${event.score}`;
+    clearFeedback.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
+  });
   updateMusicButton();
   scoreSystem.updateLeaderboard();
 

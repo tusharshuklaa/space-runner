@@ -222,3 +222,237 @@ describe("createSimulation", () => {
     expect(sim.skipDeath()).toBe(false);
   });
 });
+
+describe("createSimulation beams", () => {
+  test("spawns Beams on schedule at the horizon with ~25% Gap height bounded inside Corridor, reuses pool, and resets cleanly", () => {
+    const seq = [0, 0.5, 0.9999];
+    let idx = 0;
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        beamPoolSize: 4,
+        beamGapHeight: 3,
+        beamGapMargin: 1.2,
+        beamInitialSpawnDistance: 56,
+        beamSpawnDistance: 70,
+        beamSpawnIntervalMs: 2500,
+        beamDespawnOffsetZ: 16,
+        shipStartY: 2.7,
+        forwardSpeed: 14,
+        gravity: 0,
+      },
+      { rng: () => seq[idx++ % seq.length] },
+    );
+
+    expect(sim.getState().beams.every((b) => !b.active)).toBe(true);
+
+    sim.start();
+    const activeAfterStart = sim.getState().beams.filter((b) => b.active);
+    expect(activeAfterStart).toHaveLength(1);
+    expect(activeAfterStart[0].z).toBe(56);
+    expect(activeAfterStart[0].gapBottom).toBeCloseTo(1.2, 6);
+    expect(activeAfterStart[0].gapTop).toBeCloseTo(4.2, 6);
+
+    // Advance 2.499s: no second Beam yet.
+    sim.step(2.499);
+    expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(1);
+
+    // Advance 0.001s (total 2.5s): second Beam spawns at ship.z + 70.
+    sim.step(0.001);
+    const activeAt2500 = sim.getState().beams.filter((b) => b.active);
+    expect(activeAt2500).toHaveLength(2);
+    expect(activeAt2500[1].z).toBeCloseTo(sim.getState().ship.z + 70, 5);
+    expect(activeAt2500[1].gapBottom).toBeCloseTo(4.5, 5);
+    expect(activeAt2500[1].gapTop).toBeCloseTo(7.5, 5);
+
+    // Advance to 5.0s: third Beam spawns near upper bound, still cleanly inside Corridor.
+    sim.step(2.5);
+    const third = sim.getState().beams.find((b) => b.id === 3);
+    expect(third).toBeDefined();
+    expect(third!.gapTop - third!.gapBottom).toBeCloseTo(3, 6);
+    expect(third!.gapBottom).toBeGreaterThanOrEqual(1.2);
+    expect(third!.gapTop).toBeLessThanOrEqual(10.8);
+
+    // Pool identity stays bounded and reset recycles every Beam.
+    const poolRef = sim.getState().beams[0];
+    sim.reset();
+    expect(sim.getState().beams).toHaveLength(4);
+    expect(sim.getState().beams[0]).toBe(poolRef);
+    expect(sim.getState().beams.every((b) => !b.active)).toBe(true);
+  });
+
+  test("awards +10 once per cleared Beam passing clearOffsetZ, emits onBeamClear, and recycles passed Beams", () => {
+    const clears: { beamId: number; z: number; score: number; elapsedMs: number }[] = [];
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        gravity: 0,
+        forwardSpeed: 10,
+        beamPoolSize: 2,
+        beamGapHeight: 4,
+        beamGapMargin: 1,
+        beamInitialSpawnDistance: 20,
+        beamSpawnDistance: 20,
+        beamSpawnIntervalMs: 2500,
+        beamClearOffsetZ: 1.5,
+        beamDespawnOffsetZ: 2,
+        beamClearScore: 10,
+      },
+      {
+        // Gap centered around y = 6 (minBottom = 1, maxBottom = 7, roll = 0.5 -> gapBottom = 4, gapTop = 8).
+        rng: () => 0.5,
+        onBeamClear: (e) => clears.push(e),
+      },
+    );
+
+    sim.start();
+    const firstBeam = sim.getState().beams[0];
+    expect(firstBeam.z).toBe(20);
+
+    // At t = 2.14s, ship.z = 21.4 < 20 + 1.5 (not cleared yet).
+    sim.step(2.14);
+    expect(sim.getState().score).toBe(0);
+    expect(clears).toHaveLength(0);
+
+    // At t = 2.16s, ship.z = 21.6 > 21.5 -> Beam 1 clears (+10).
+    sim.step(0.02);
+    expect(sim.getState().score).toBe(10);
+    expect(clears).toHaveLength(1);
+    expect(clears[0].beamId).toBe(1);
+    expect(clears[0].z).toBe(20);
+    expect(clears[0].score).toBe(10);
+    expect(sim.getState().lastBeamClear).toEqual(clears[0]);
+
+    // Advance to t = 7.36s: Beam 2 (spawned at t=2.5s, z=45) and Beam 3 (t=5.0s, z=70) clear too, reusing the 2-slot pool.
+    for (let i = 0; i < 52; i++) {
+      sim.step(0.1);
+    }
+    expect(sim.getState().score).toBe(30);
+    expect(clears).toHaveLength(3);
+    expect(sim.getState().beams).toHaveLength(2);
+    expect(sim.getState().beams[0]).toBe(firstBeam);
+  });
+
+  test("crashes on upper or lower Beam segment without awarding +10, freezes Ship & Beams, and runs 600ms crash death timeline", () => {
+    const clears: number[] = [];
+    const baseOverrides = {
+      corridorHeight: 12,
+      eventHorizonY: 0,
+      ceilingY: 12,
+      gravity: 0,
+      forwardSpeed: 10,
+      shipRadius: 0.5,
+      beamWidth: 10,
+      beamDepth: 1.2,
+      beamGapHeight: 3,
+      beamGapMargin: 1.2,
+      beamInitialSpawnDistance: 10,
+      beamSpawnDistance: 70,
+      beamSpawnIntervalMs: 5000,
+      beamClearOffsetZ: 1.5,
+      crashDeathMs: 600,
+      skipDeathFromMs: 190,
+    };
+
+    // Gap at roll=0.5: minBottom=1.2, maxBottom=7.8 -> gapBottom=4.5, gapTop=7.5.
+    // Upper hit: Ship center at 7.2 -> top = 7.7 > 7.5 (crash).
+    const upper = createSimulation(
+      { ...baseOverrides, shipStartY: 7.2 },
+      { rng: () => 0.5, onBeamClear: (e) => clears.push(e.beamId) },
+    );
+    upper.start();
+    // Single coarse step past Beam (z = 10 ± 0.6) -> must NOT tunnel and must NOT award +10!
+    upper.step(1.3);
+    expect(upper.getState().phase).toBe("dying");
+    expect(upper.getState().deathCause).toBe("crash");
+    expect(upper.getState().score).toBe(0);
+    expect(clears).toHaveLength(0);
+    expect(upper.getState().boostActive).toBe(false);
+    expect(upper.boost()).toBe(false);
+    const frozenBeamZ = upper.getState().beams[0].z;
+    // Contact starts when shipZ + 0.5 == 10 - 0.6 = 9.4 -> tHit = 0.89s -> deathElapsedMs = 410ms.
+    expect(upper.getState().ship.z).toBeCloseTo(8.9, 5);
+    expect(upper.getState().deathElapsedMs).toBeCloseTo(410, 4);
+
+    // Lower hit: Ship center at 4.8 -> bottom = 4.3 < 4.5 (crash).
+    const lower = createSimulation({ ...baseOverrides, shipStartY: 4.8 }, { rng: () => 0.5 });
+    lower.start();
+    lower.step(0.89);
+    expect(lower.getState().phase).toBe("playing");
+    lower.step(0.01);
+    expect(lower.getState().phase).toBe("dying");
+    expect(lower.getState().deathCause).toBe("crash");
+    expect(lower.getState().score).toBe(0);
+    expect(lower.getState().beams[0].z).toBe(frozenBeamZ);
+
+    // Verify exact 0->70->190->480->600ms crash death timing & Esc skip at 190ms.
+    lower.step(0.06); // ~70ms
+    expect(lower.getState().phase).toBe("dying");
+    expect(lower.skipDeath()).toBe(false);
+    lower.step(0.119); // ~189ms
+    expect(lower.skipDeath()).toBe(false);
+    lower.step(0.001); // ~190ms
+    expect(lower.getState().phase).toBe("dying");
+    lower.step(0.29); // ~480ms
+    expect(lower.getState().phase).toBe("dying");
+    lower.step(0.119); // ~599ms
+    expect(lower.getState().phase).toBe("dying");
+    lower.step(0.001); // ~600ms
+    expect(lower.getState().phase).toBe("gameover");
+
+    // Reduced motion ends crash death at 190ms.
+    const reduced = createSimulation(
+      { ...baseOverrides, shipStartY: 4.8, reducedDeathMs: 190 },
+      { rng: () => 0.5, reducedMotion: true },
+    );
+    reduced.start();
+    reduced.step(0.9);
+    expect(reduced.getState().phase).toBe("dying");
+    reduced.step(0.179);
+    expect(reduced.getState().phase).toBe("dying");
+    reduced.step(0.001);
+    expect(reduced.getState().phase).toBe("gameover");
+
+    // Esc skip succeeds at 190ms without starting a new Run.
+    const skipped = createSimulation({ ...baseOverrides, shipStartY: 4.8 }, { rng: () => 0.5 });
+    skipped.start();
+    skipped.step(0.89);
+    skipped.step(0.01); // 10ms into death
+    expect(skipped.skipDeath()).toBe(false);
+    skipped.step(0.18); // 190ms into death
+    expect(skipped.skipDeath()).toBe(true);
+    expect(skipped.getState().phase).toBe("gameover");
+  });
+
+  test("setBeamParams lets difficulty ramp tighten Gap height and spawn cadence safely", () => {
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipRadius: 0.5,
+        shipStartY: 6,
+        gravity: 0,
+        forwardSpeed: 10,
+        beamGapHeight: 3,
+        beamGapMargin: 1.2,
+        beamInitialSpawnDistance: 100,
+        beamSpawnDistance: 70,
+        beamSpawnIntervalMs: 2500,
+      },
+      { rng: () => 0.5 },
+    );
+    sim.setBeamParams({ gapHeight: 2, spawnIntervalMs: 1000 });
+    sim.start();
+    const first = sim.getState().beams[0];
+    expect(first.gapTop - first.gapBottom).toBeCloseTo(2, 6);
+
+    sim.step(1.0);
+    expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(2);
+  });
+});
