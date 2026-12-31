@@ -221,6 +221,81 @@ describe("createSimulation", () => {
     expect(sim.getState().phase).toBe("gameover");
     expect(sim.skipDeath()).toBe(false);
   });
+
+  test("pauses only while playing, freezes step and Boost/timers, and clears pause on resume/start/reset", () => {
+    const sim = createSimulation({
+      shipStartY: 6,
+      gravity: -20,
+      forwardSpeed: 10,
+      boostVelocity: 10,
+      boostDurationMs: 180,
+    });
+
+    // Cannot pause while idle.
+    expect(sim.isPaused()).toBe(false);
+    expect(sim.getState().paused).toBe(false);
+    expect(sim.setPaused(true)).toBe(false);
+    expect(sim.isPaused()).toBe(false);
+
+    sim.start();
+    sim.boost();
+    sim.step(0.05);
+    const snapshot = structuredClone(sim.getState());
+
+    expect(sim.setPaused(true)).toBe(true);
+    expect(sim.isPaused()).toBe(true);
+    expect(sim.getState().paused).toBe(true);
+    // Double-pause is a no-op returning false.
+    expect(sim.setPaused(true)).toBe(false);
+
+    // While paused: step and Boost do nothing, timers stay frozen.
+    sim.step(1.0);
+    expect(sim.boost()).toBe(false);
+    expect(sim.getState().ship).toEqual(snapshot.ship);
+    expect(sim.getState().elapsedMs).toBe(snapshot.elapsedMs);
+    expect(sim.getState().boostActive).toBe(snapshot.boostActive);
+    expect(sim.getState().boostElapsedMs).toBe(snapshot.boostElapsedMs);
+
+    // Resume restores stepping and Boost cleanly.
+    expect(sim.setPaused(false)).toBe(true);
+    expect(sim.isPaused()).toBe(false);
+    expect(sim.setPaused(false)).toBe(false);
+    sim.step(0.05);
+    expect(sim.getState().ship.z).toBeGreaterThan(snapshot.ship.z);
+    expect(sim.getState().boostElapsedMs).toBeCloseTo(100, 6);
+
+    // Reset and start clear paused state.
+    expect(sim.setPaused(true)).toBe(true);
+    sim.reset();
+    expect(sim.isPaused()).toBe(false);
+    expect(sim.getState().paused).toBe(false);
+
+    sim.start();
+    expect(sim.setPaused(true)).toBe(true);
+    sim.start();
+    expect(sim.isPaused()).toBe(false);
+    expect(sim.getState().paused).toBe(false);
+  });
+
+  test("refuses to pause while dying or gameover", () => {
+    const sim = createSimulation({
+      shipStartY: 4,
+      eventHorizonY: 0,
+      gravity: -8,
+      eventHorizonDeathMs: 280,
+    });
+
+    sim.start();
+    sim.step(1.0);
+    expect(sim.getState().phase).toBe("dying");
+    expect(sim.setPaused(true)).toBe(false);
+    expect(sim.isPaused()).toBe(false);
+
+    sim.step(0.28);
+    expect(sim.getState().phase).toBe("gameover");
+    expect(sim.setPaused(true)).toBe(false);
+    expect(sim.isPaused()).toBe(false);
+  });
 });
 
 describe("createSimulation beams", () => {

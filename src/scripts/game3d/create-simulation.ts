@@ -31,6 +31,7 @@ interface ShipState {
 
 export interface SimulationState {
   phase: RunPhase;
+  paused: boolean;
   ship: ShipState;
   score: number;
   forwardSpeed: number;
@@ -47,6 +48,8 @@ export interface SimulationState {
 
 export interface Simulation {
   getState: () => Readonly<SimulationState>;
+  isPaused: () => boolean;
+  setPaused: (paused: boolean) => boolean;
   start: () => void;
   reset: () => void;
   boost: () => boolean;
@@ -62,6 +65,7 @@ const freshState = (
   beams: readonly BeamState[],
 ): SimulationState => ({
   phase: "idle",
+  paused: false,
   ship: { x: 0, y: config.shipStartY, z: 0, vy: 0 },
   score: 0,
   forwardSpeed: config.forwardSpeed,
@@ -117,8 +121,19 @@ export default function createSimulation(
     spawnBeam(config.beamInitialSpawnDistance);
   };
 
+  const setPaused = (paused: boolean): boolean => {
+    if (paused) {
+      if (state.phase !== "playing" || state.paused) return false;
+      state.paused = true;
+      return true;
+    }
+    if (!state.paused) return false;
+    state.paused = false;
+    return true;
+  };
+
   const boost = (): boolean => {
-    if (state.phase !== "playing") return false;
+    if (state.phase !== "playing" || state.paused) return false;
     state.ship.vy = config.boostVelocity;
     state.boostActive = true;
     state.boostElapsedMs = 0;
@@ -229,7 +244,7 @@ export default function createSimulation(
   };
 
   const step = (dtSeconds: number) => {
-    if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return;
+    if (!Number.isFinite(dtSeconds) || dtSeconds <= 0 || state.paused) return;
 
     const dtMs = dtSeconds * 1000;
     if (state.phase === "dying") {
@@ -303,6 +318,8 @@ export default function createSimulation(
 
   return {
     getState: () => state,
+    isPaused: () => state.paused,
+    setPaused,
     start,
     reset,
     boost,

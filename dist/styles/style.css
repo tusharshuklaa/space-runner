@@ -213,6 +213,38 @@ body.isMode3d .clearStrip {
   opacity: 0;
   pointer-events: none;
 }
+
+body.isMode3d:has(.pauseOverlay:not(.hidden)) .gameContainer {
+  opacity: 0.25;
+}
+
+body.isMode3d .pauseOverlay {
+  position: absolute;
+  inset: var(--hud) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--s-2);
+  z-index: 5;
+}
+
+body.isMode3d .pauseCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 320px;
+  padding: var(--s-3);
+  text-align: center;
+  background-color: var(--c-hole);
+  border: 4px solid var(--c-beam);
+  box-shadow: inset 0 0 0 4px var(--c-void);
+}
+
+body.isMode3d .pauseResumeBtn {
+  min-width: min(12em, 100%);
+}
 /* #endregion */
 
 /* #region Controls */
