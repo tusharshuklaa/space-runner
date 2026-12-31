@@ -67,10 +67,15 @@ for (const [name, press] of Object.entries({ tap, space, enter })) {
   });
 }
 
-test("Boost keys that cannot press the button still count", () => {
+test("Boost and Fire keys that cannot press the button still count", () => {
   gameOver(1000);
   fire(page, "keydown", 1500, { key: "w" });
   tap(1700);
+  expect(runs).toBe(0);
+
+  gameOver(5000);
+  fire(page, "keydown", 5500, { key: "f" });
+  tap(5700);
   expect(runs).toBe(0);
 });
 

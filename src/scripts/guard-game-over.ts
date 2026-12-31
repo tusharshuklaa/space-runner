@@ -1,12 +1,13 @@
-import isBoostKey from "./is-boost-key";
-
 const pauseMs = 400;
+// Include both Boost and Fire keys (even on repeat) so leftover presses never restart a Run.
+const isRunKey = (e: KeyboardEvent) =>
+  [" ", "ArrowUp", "w", "W", "f", "F", "Enter"].includes(e.key);
 
 let lastInputAt: number;
 let isLeftover: boolean;
 
 const noteInput = (e: Event) => {
-  if ("key" in e && e.key !== "Enter" && !isBoostKey(e as KeyboardEvent)) return;
+  if ("key" in e && !isRunKey(e as KeyboardEvent)) return;
   // A release or a key repeat belongs to the press before it.
   if (e.type.endsWith("down") && !(e as KeyboardEvent).repeat) {
     isLeftover = e.timeStamp - lastInputAt < pauseMs;

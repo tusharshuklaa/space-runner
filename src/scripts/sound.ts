@@ -5,8 +5,6 @@ export default class Sound {
     const soundEl = document.createElement("audio");
     soundEl.src = src;
     soundEl.setAttribute("preload", "auto");
-    soundEl.setAttribute("controls", "none");
-    soundEl.style.display = "none";
     this.sound = soundEl;
     document.body.appendChild(this.sound);
   }
