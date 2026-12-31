@@ -1,90 +1,10 @@
 /* Moments, timings and reasons: .scratch/pixel-art-design/motion-contract.md */
 
-:root {
-  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* cubic-bezier(0.6, 0, 0.9, 0.4) in 8 steps. */
-  --ease-in-steps: linear(
-    0 0% 12.5%,
-    0.006 12.5% 25%,
-    0.026 25% 37.5%,
-    0.064 37.5% 50%,
-    0.124 50% 62.5%,
-    0.214 62.5% 75%,
-    0.35 75% 87.5%,
-    0.565 87.5% 100%,
-    1 100%
-  );
-}
-
-@keyframes show {
-  from,
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes fadeIn {
   from {
     opacity: 0;
   }
 }
-
-@keyframes fadeOut {
-  to {
-    opacity: 0;
-  }
-}
-
-/* #region Boost */
-@keyframes tilt {
-  33.33% {
-    rotate: -12deg;
-  }
-}
-
-@keyframes puffDrift {
-  from {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 calc(4 * var(--px));
-  }
-}
-
-/* As big as the Ship sprite, hung from the underside of its hull. */
-.puff {
-  position: absolute;
-  left: calc((100% - 16 * var(--px)) / 2);
-  top: calc((100% - 16 * var(--px)) / 2 + 13 * var(--px));
-  width: calc(16 * var(--px));
-  height: calc(16 * var(--px));
-  overflow: hidden;
-  opacity: 0;
-}
-
-.puff::before {
-  content: "";
-  display: block;
-  width: 300%;
-  height: 100%;
-  background: url("../assets/images/thruster-puff.png") 0 0 / 100% 100%;
-  image-rendering: pixelated;
-}
-
-.isBoosting .ship {
-  animation: tilt 180ms var(--ease-out);
-}
-
-.isBoosting .puff {
-  animation: puffDrift 180ms steps(4, start);
-}
-
-.isBoosting .puff::before {
-  animation: playStrip 180ms steps(3) forwards;
-}
-/* #endregion */
 
 /* #region Beam clear */
 @keyframes clearStrip {
@@ -93,131 +13,8 @@
   }
 }
 
-@keyframes scorePop {
-  from,
-  66.67% {
-    opacity: 1;
-  }
-
-  to {
-    opacity: 0;
-    translate: 0 -24px;
-  }
-}
-
-.clearStrip {
-  position: absolute;
-  top: var(--hud);
-  bottom: 0;
-  left: 0;
-  width: 5vw;
-  background: var(--c-text);
-  opacity: 0;
-}
-
-.scorePop {
-  position: absolute;
-  top: 100%;
-  left: calc(100% + var(--s-1));
-  font: var(--t-m) var(--font-pixel);
-  color: var(--c-ship);
-  text-shadow:
-    2px 0 var(--c-void),
-    -2px 0 var(--c-void),
-    0 2px var(--c-void),
-    0 -2px var(--c-void);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.isCleared .clearStrip,
 .isCleared3d .clearStrip3d {
   animation: clearStrip 120ms steps(3);
-}
-
-.isCleared .scorePop {
-  animation: scorePop 480ms steps(8);
-}
-/* #endregion */
-
-/* #region Death */
-@keyframes hitFrame {
-  from {
-    transform: translateX(calc(-200% / 3));
-  }
-}
-
-/* Both cycles in one iteration: a second one would fire the event that scores a Beam. */
-@keyframes shake {
-  0%,
-  50% {
-    translate: 0 calc(-1 * var(--shake));
-  }
-
-  25%,
-  75% {
-    translate: 0 var(--shake);
-  }
-}
-
-@keyframes pull {
-  to {
-    translate: 0 var(--pull);
-    scale: 0.5 1.75;
-  }
-}
-
-@keyframes swallow {
-  from {
-    translate: 0 var(--pull);
-    scale: 0.5 1.75;
-  }
-
-  to {
-    translate: 0 var(--pull);
-    scale: 0;
-  }
-}
-
-@keyframes pulse {
-  50% {
-    scale: 1.15;
-  }
-}
-
-.isCrashing .ship::before {
-  animation: hitFrame 70ms steps(1) forwards;
-}
-
-/* `translate`, not `transform`: a transform holds each Beam's place. */
-.isCrashing #character,
-.isCrashing .obstacle {
-  --shake: calc(2 * var(--px));
-  animation: shake 120ms steps(1) 70ms;
-}
-
-.isCrashing .ship {
-  animation:
-    pull 290ms var(--ease-in-steps) 190ms forwards,
-    swallow 120ms steps(3) 480ms forwards;
-}
-
-.isCrashing .blackHole {
-  animation: pulse 120ms steps(2) 480ms;
-}
-
-.isSwallowing .ship {
-  animation:
-    pull 160ms var(--ease-in-steps) forwards,
-    swallow 120ms steps(3) 160ms forwards;
-}
-
-.isSwallowing .blackHole {
-  animation: pulse 120ms steps(2) 160ms;
-}
-
-.isSwallowed .ship {
-  opacity: 0;
 }
 /* #endregion */
 
@@ -278,30 +75,10 @@
 /* #endregion */
 
 @media (prefers-reduced-motion: reduce) {
-  .isBoosting .ship,
-  .isBoosting .puff::before,
-  .isCleared .clearStrip,
   .isCleared3d .clearStrip3d,
-  .isCrashing #character,
-  .isCrashing .obstacle,
-  .isCrashing .blackHole,
-  .isSwallowing .blackHole,
   .isGameOver > :not(#settingsModal, #toggleSettings),
   #bestLine.isNewBest {
     animation: none;
-  }
-
-  .isBoosting .puff {
-    animation: show 100ms;
-  }
-
-  .isCleared .scorePop {
-    animation: show 480ms;
-  }
-
-  .isCrashing .ship,
-  .isSwallowing .ship {
-    animation: fadeOut 120ms steps(3) 70ms forwards;
   }
 
   .settingsModal {

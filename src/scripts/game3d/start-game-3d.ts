@@ -39,8 +39,6 @@ export default function startGame3d(): void {
   const currentScore = $("#cScore") as HTMLElement;
   const playfield = $(".gameContainer") as HTMLElement;
 
-  document.body.classList.add("isMode3d");
-
   const canvas = document.createElement("canvas");
   canvas.className = "game3dCanvas";
   canvas.setAttribute("aria-hidden", "true");
