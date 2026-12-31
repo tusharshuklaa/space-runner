@@ -450,10 +450,9 @@ export default function createRenderer(
           frame,
           scale: DEBRIS_VISUAL_SCALE,
           reducedMotion,
+          texture: debrisMeshPool.baseTexture,
         };
-        if (debrisHitFlashHandler) {
-          debrisHitFlashHandler(flashEvent);
-        } else {
+        if (!debrisHitFlashHandler || debrisHitFlashHandler(flashEvent) === false) {
           debrisHitFlash.trigger(flashEvent);
         }
         triggerCameraShake(1, 120, 70);

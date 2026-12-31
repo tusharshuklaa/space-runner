@@ -14,6 +14,7 @@ import createBeamClearFeedback from "./create-beam-clear-feedback";
 import createDebrisScorePopPool from "./create-debris-score-pop-pool";
 import createPauseController from "./create-pause-controller";
 import createPauseOverlay from "./create-pause-overlay";
+import createPixelfxHitFlashPool from "./create-pixelfx-hit-flash-pool";
 import createRenderer from "./create-renderer";
 import createSimulation, { type DeathCause } from "./create-simulation";
 import isBoostKey3d from "./is-boost-key-3d";
@@ -71,6 +72,7 @@ export default function startGame3d(): void {
   const scoreSystem = new Score();
   const simulation = createSimulation();
   const renderer = createRenderer(canvas, playfield, simulation);
+  const pixelfxHitFlash = createPixelfxHitFlashPool(renderer.scene);
 
   let isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
 
@@ -139,6 +141,7 @@ export default function startGame3d(): void {
     currentScore.textContent = "0";
     clearFeedback.clear();
     debrisScorePops.clear();
+    pixelfxHitFlash.clear();
     playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
     simulation.start();
     pauseController.reset();
@@ -254,6 +257,10 @@ export default function startGame3d(): void {
   renderer.setOnDebrisDestroyed((event, screenPos) => {
     currentScore.textContent = `${event.score}`;
     debrisScorePops.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
+  });
+  renderer.setDebrisHitFlashHandler(pixelfxHitFlash.trigger);
+  renderer.registerUpdater((_state, dtSeconds) => {
+    pixelfxHitFlash.update(dtSeconds * 1000);
   });
   updateMusicButton();
   scoreSystem.updateLeaderboard();

@@ -35,6 +35,7 @@
   },
   "dependencies": {
     "firebase": "^13.5.1",
+    "pixelfx": "github:patch-gg/pixelfx#5294518",
     "three": "^0.188.0"
   }
 }
