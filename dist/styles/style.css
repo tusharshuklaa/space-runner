@@ -187,6 +187,32 @@ body.isMode3d .clearStrip {
   height: 100%;
   image-rendering: pixelated;
 }
+
+.clearStrip3d {
+  position: absolute;
+  top: var(--hud);
+  bottom: 0;
+  left: 0;
+  width: 5vw;
+  background: var(--c-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scorePop3d {
+  position: absolute;
+  top: var(--hud);
+  left: 0;
+  font: var(--t-m) var(--font-pixel);
+  color: var(--c-ship);
+  text-shadow:
+    2px 0 var(--c-void),
+    -2px 0 var(--c-void),
+    0 2px var(--c-void),
+    0 -2px var(--c-void);
+  opacity: 0;
+  pointer-events: none;
+}
 /* #endregion */
 
 /* #region Controls */

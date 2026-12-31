@@ -13,14 +13,18 @@ import {
   Sprite,
   SpriteMaterial,
   TextureLoader,
+  Vector3,
   WebGLRenderer,
 } from "three";
+import computeCameraShake from "./compute-camera-shake";
 import configurePixelTexture from "./configure-pixel-texture";
-import type { DeathCause, Simulation, SimulationState } from "./create-simulation";
+import createBeamMeshPool from "./create-beam-mesh-pool";
+import type { BeamClearEvent, DeathCause, Simulation, SimulationState } from "./create-simulation";
 import createStarfield from "./create-starfield";
 import SIMULATION_CONFIG from "./simulation-config";
 
 type FrameUpdater = (state: Readonly<SimulationState>, dtSeconds: number) => void;
+type BeamClearHandler = (event: BeamClearEvent, screenPos: { x: number; y: number }) => void;
 
 interface GameRenderer {
   scene: Scene;
@@ -30,6 +34,8 @@ interface GameRenderer {
   resize: () => void;
   dispose: () => void;
   setOnDeath: (handler: (cause: DeathCause) => void) => void;
+  setOnBeamClear: (handler: BeamClearHandler) => void;
+  triggerCameraShake: (amplitudePx: number, durationMs?: number) => void;
   registerUpdater: (updater: FrameUpdater) => () => void;
 }
 
@@ -149,9 +155,17 @@ export default function createRenderer(
   const starfield = createStarfield(logicalPixelSize(container.clientHeight || 800));
   scene.add(starfield.points);
 
+  const beamMeshPool = createBeamMeshPool(scene, loader, SIMULATION_CONFIG.beamPoolSize);
+  const projScratch = new Vector3();
+
   const updaters = new Set<FrameUpdater>();
   let onDeath: ((cause: DeathCause) => void) | null = null;
+  let onBeamClear: BeamClearHandler | null = null;
+  let lastBeamClearSeen: BeamClearEvent | null = simulation.getState().lastBeamClear;
   let lastPhase = simulation.getState().phase;
+  let shakeAmplitudePx = 0;
+  let shakeDurationMs = 0;
+  let shakeElapsedMs = 0;
   let rafId = 0;
   let lastTimeMs = 0;
   let ambientMs = 0;
@@ -189,6 +203,10 @@ export default function createRenderer(
 
   const applyDeathVisuals = (state: Readonly<SimulationState>) => {
     const { ship: shipState, deathElapsedMs: t } = state;
+    if (state.deathCause === "crash") {
+      // Hit frame (frame 2): solid text silhouette per asset-contract.md.
+      shipTex.offset.x = 2 / SHIP_FRAMES;
+    }
     if (reducedMotion) {
       ship.position.set(shipState.x, shipState.y, shipState.z);
       shipMat.opacity = t < 70 ? 1 : 1 - stepValue((t - 70) / 120, 3);
@@ -200,6 +218,11 @@ export default function createRenderer(
     const swallowStartMs = pullStartMs + pullDurationMs;
     const swallowDurationMs = 120;
     const targetY = SIMULATION_CONFIG.eventHorizonY;
+
+    if (t < pullStartMs) {
+      ship.position.set(shipState.x, state.deathStartY, shipState.z);
+      return;
+    }
 
     if (t < swallowStartMs) {
       const p = sampleEaseInSteps((t - pullStartMs) / pullDurationMs);
@@ -267,12 +290,29 @@ export default function createRenderer(
     }
   };
 
+  const logicalPxToWorldY = (heightPx: number): number => {
+    const visibleHeight = 2 * 15 * Math.tan((camera.fov * Math.PI) / 360);
+    return (visibleHeight / Math.max(1, heightPx)) * logicalPixelSize(heightPx);
+  };
+
   const renderFrame = (dtSeconds: number) => {
     const state = simulation.getState();
     const { z } = state.ship;
 
-    camera.position.set(0, 12, z - 15);
-    camera.lookAt(0, 5.2, z + 1);
+    const crashShakePx =
+      state.phase === "dying" && state.deathCause === "crash"
+        ? computeCameraShake(state.deathElapsedMs - 70, 120, 2, reducedMotion)
+        : 0;
+    const hitShakePx =
+      shakeDurationMs > 0
+        ? computeCameraShake(shakeElapsedMs, shakeDurationMs, shakeAmplitudePx, reducedMotion)
+        : 0;
+    const shakeWorldY =
+      (crashShakePx + hitShakePx) * logicalPxToWorldY(container.clientHeight || 800);
+
+    camera.position.set(0, 12 + shakeWorldY, z - 15);
+    camera.lookAt(0, 5.2 + shakeWorldY, z + 1);
+    camera.updateMatrixWorld();
 
     const vortexFrame = reducedMotion ? 0 : Math.floor(ambientMs / 125) % VORTEX_FRAMES;
     vortexTex.offset.x = vortexFrame / VORTEX_FRAMES;
@@ -281,6 +321,7 @@ export default function createRenderer(
     rails.position.z = Math.floor(z / RAIL_STEP_Z) * RAIL_STEP_Z;
     starfield.points.position.set(0, 0, z - 15);
 
+    beamMeshPool.sync(state.beams, SIMULATION_CONFIG.eventHorizonY, SIMULATION_CONFIG.ceilingY);
     applyShipVisuals(state);
 
     for (const update of updaters) {
@@ -290,6 +331,16 @@ export default function createRenderer(
     renderer.render(scene, camera);
   };
 
+  const projectShipToContainer = (state: Readonly<SimulationState>) => {
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    projScratch.set(state.ship.x, state.ship.y, state.ship.z).project(camera);
+    return {
+      x: (projScratch.x * 0.5 + 0.5) * width,
+      y: (-projScratch.y * 0.5 + 0.5) * height,
+    };
+  };
+
   const tick = (nowMs: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(tick);
@@ -297,7 +348,16 @@ export default function createRenderer(
     const rawDt = lastTimeMs === 0 ? 0 : (nowMs - lastTimeMs) / 1000;
     lastTimeMs = nowMs;
     const dtSeconds = Math.min(MAX_FRAME_DT_SECONDS, Math.max(0, rawDt));
-    ambientMs += dtSeconds * 1000;
+    const dtMs = dtSeconds * 1000;
+    ambientMs += dtMs;
+
+    if (shakeDurationMs > 0) {
+      shakeElapsedMs += dtMs;
+      if (shakeElapsedMs >= shakeDurationMs) {
+        shakeDurationMs = 0;
+        shakeAmplitudePx = 0;
+      }
+    }
 
     simulation.step(dtSeconds);
     const state = simulation.getState();
@@ -307,6 +367,13 @@ export default function createRenderer(
     lastPhase = state.phase;
 
     renderFrame(dtSeconds);
+
+    if (state.lastBeamClear !== lastBeamClearSeen) {
+      lastBeamClearSeen = state.lastBeamClear;
+      if (state.lastBeamClear && onBeamClear) {
+        onBeamClear(state.lastBeamClear, projectShipToContainer(state));
+      }
+    }
   };
 
   const start = () => {
@@ -340,6 +407,7 @@ export default function createRenderer(
     rimMat.dispose();
     rails.geometry.dispose();
     (rails.material as LineBasicMaterial).dispose();
+    beamMeshPool.dispose();
     starfield.dispose();
     renderer.dispose();
   };
@@ -353,6 +421,15 @@ export default function createRenderer(
     dispose,
     setOnDeath: (handler) => {
       onDeath = handler;
+    },
+    setOnBeamClear: (handler) => {
+      onBeamClear = handler;
+    },
+    triggerCameraShake: (amplitudePx, durationMs = 120) => {
+      if (reducedMotion || amplitudePx === 0 || durationMs <= 0) return;
+      shakeAmplitudePx = amplitudePx;
+      shakeDurationMs = durationMs;
+      shakeElapsedMs = 0;
     },
     registerUpdater: (updater) => {
       updaters.add(updater);

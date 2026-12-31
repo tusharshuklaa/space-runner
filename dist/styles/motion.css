@@ -130,7 +130,8 @@
   pointer-events: none;
 }
 
-.isCleared .clearStrip {
+.isCleared .clearStrip,
+.isCleared3d .clearStrip3d {
   animation: clearStrip 120ms steps(3);
 }
 
@@ -280,6 +281,7 @@
   .isBoosting .ship,
   .isBoosting .puff::before,
   .isCleared .clearStrip,
+  .isCleared3d .clearStrip3d,
   .isCrashing #character,
   .isCrashing .obstacle,
   .isCrashing .blackHole,

@@ -14,6 +14,18 @@ export interface SimulationConfig {
   readonly crashDeathMs: number;
   readonly reducedDeathMs: number;
   readonly skipDeathFromMs: number;
+  readonly beamPoolSize: number;
+  readonly beamWidth: number;
+  readonly beamDepth: number;
+  readonly beamGapHeight: number;
+  readonly beamGapMargin: number;
+  readonly beamInitialSpawnDistance: number;
+  readonly beamSpawnDistance: number;
+  readonly beamSpawnIntervalMs: number;
+  // Z offset behind Ship where a cleared Beam awards +10 (use 15 to match camera Z pass).
+  readonly beamClearOffsetZ: number;
+  readonly beamDespawnOffsetZ: number;
+  readonly beamClearScore: number;
 }
 
 const SIMULATION_CONFIG: SimulationConfig = {
@@ -32,6 +44,17 @@ const SIMULATION_CONFIG: SimulationConfig = {
   crashDeathMs: 600,
   reducedDeathMs: 190,
   skipDeathFromMs: 190,
+  beamPoolSize: 8,
+  beamWidth: 10,
+  beamDepth: 1.2,
+  beamGapHeight: 3, // 25% of corridorHeight (12).
+  beamGapMargin: 1.2,
+  beamInitialSpawnDistance: 56,
+  beamSpawnDistance: 70,
+  beamSpawnIntervalMs: 2500,
+  beamClearOffsetZ: 1.5,
+  beamDespawnOffsetZ: 16,
+  beamClearScore: 10,
 };
 
 export default SIMULATION_CONFIG;
