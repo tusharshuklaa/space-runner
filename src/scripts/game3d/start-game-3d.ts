@@ -11,14 +11,17 @@ import Sound from "../sound";
 import toggleSettings from "../toggle-settings";
 import { $ } from "../util";
 import createBeamClearFeedback from "./create-beam-clear-feedback";
+import createDebrisScorePopPool from "./create-debris-score-pop-pool";
 import createPauseController from "./create-pause-controller";
 import createPauseOverlay from "./create-pause-overlay";
 import createRenderer from "./create-renderer";
 import createSimulation, { type DeathCause } from "./create-simulation";
 import isBoostKey3d from "./is-boost-key-3d";
+import isFireKey3d from "./is-fire-key-3d";
 
 const UI_TARGET_SELECTOR =
-  "button, a, input, select, textarea, label, form, .settingsModal, .gear, .overlay, .pauseOverlay";
+  "button, a, input, select, textarea, label, form, .settingsModal, .gear, .overlay, .pauseOverlay, .fireBtn3d";
+const EDITABLE_TARGET_SELECTOR = "input, textarea, select, [contenteditable='true']";
 
 const syncCloudBest = (score: number) =>
   loadCloud()
@@ -54,8 +57,17 @@ export default function startGame3d(): void {
   playfield.appendChild(scorePop);
 
   const clearFeedback = createBeamClearFeedback(playfield, scorePop);
+  const debrisScorePops = createDebrisScorePopPool(playfield);
+  const fireBtn = document.createElement("button");
+  fireBtn.type = "button";
+  fireBtn.className = "btn btnPrimary fireBtn3d hidden";
+  fireBtn.setAttribute("aria-label", "Fire");
+  fireBtn.textContent = "Fire";
+  (playfield.parentElement ?? document.body).appendChild(fireBtn);
+
   const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
   const hitSound = new Sound("./dist/assets/audio/hit.mp3");
+  const fireSound = new Sound("./dist/assets/audio/fire.wav");
   const scoreSystem = new Score();
   const simulation = createSimulation();
   const renderer = createRenderer(canvas, playfield, simulation);
@@ -82,6 +94,13 @@ export default function startGame3d(): void {
 
   const isSettingsOpen = () => settingsButton.getAttribute("aria-expanded") === "true";
 
+  const isUiBlocked = () =>
+    !overlay.classList.contains("hidden") || isSettingsOpen() || pauseController.isPaused();
+
+  const syncFireButton = () => {
+    fireBtn.classList.toggle("hidden", isUiBlocked() || simulation.getState().phase !== "playing");
+  };
+
   let pauseOverlay: ReturnType<typeof createPauseOverlay>;
   const pauseController = createPauseController({
     simulation,
@@ -100,24 +119,33 @@ export default function startGame3d(): void {
       } else {
         pauseOverlay.hide();
       }
+      syncFireButton();
     },
   });
   pauseOverlay = createPauseOverlay(playfield.parentElement ?? document.body, () => {
     pauseController.resume();
   });
 
-  const isUiBlocked = () =>
-    !overlay.classList.contains("hidden") || isSettingsOpen() || pauseController.isPaused();
+  const triggerFire = (): boolean => {
+    if (isUiBlocked() || !simulation.fire()) return false;
+    if (isMusicOn) {
+      fireSound.sound.currentTime = 0;
+      fireSound.play();
+    }
+    return true;
+  };
 
   const startRun = () => {
     currentScore.textContent = "0";
     clearFeedback.clear();
+    debrisScorePops.clear();
     playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
     simulation.start();
     pauseController.reset();
     overlay.classList.add("hidden");
     // A hidden button keeps focus for one more frame; blur so a quick key never restarts.
     playBtn.blur();
+    syncFireButton();
     playBgMusic();
   };
 
@@ -128,6 +156,7 @@ export default function startGame3d(): void {
     }
     overlay.classList.add("isGameOver");
     overlay.classList.remove("hidden");
+    syncFireButton();
     guardGameOver($(".screen") as HTMLElement);
     playBtn.focus();
     offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
@@ -135,6 +164,8 @@ export default function startGame3d(): void {
 
   const handleDeath = (cause: DeathCause) => {
     clearFeedback.clear();
+    debrisScorePops.clear();
+    syncFireButton();
     if (isMusicOn) {
       bgMusic.stop();
       hitSound.play();
@@ -154,6 +185,7 @@ export default function startGame3d(): void {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape" && isSettingsOpen()) {
       toggleSettings();
+      syncFireButton();
       return;
     }
     if (pauseController.isPaused()) {
@@ -163,8 +195,14 @@ export default function startGame3d(): void {
       }
       return;
     }
-    if (isUiBlocked() || !isBoostKey3d(e)) return;
-    if (simulation.boost()) {
+    if (isUiBlocked()) return;
+    if (e.target instanceof Element && e.target.closest(EDITABLE_TARGET_SELECTOR)) return;
+    if (isFireKey3d(e)) {
+      if (e.key === " ") e.preventDefault();
+      if (triggerFire() && e.key !== " ") e.preventDefault();
+      return;
+    }
+    if (isBoostKey3d(e) && simulation.boost()) {
       e.preventDefault();
     }
   };
@@ -179,17 +217,43 @@ export default function startGame3d(): void {
     pauseController.pause();
   };
 
+  const onContextMenu = (e: MouseEvent) => {
+    if (isUiBlocked()) return;
+    if (e.target instanceof Element && e.target.closest(UI_TARGET_SELECTOR)) return;
+    e.preventDefault();
+  };
+
   const onPointerDown = (e: PointerEvent) => {
     if (isUiBlocked()) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
     if (e.target instanceof Element && e.target.closest(UI_TARGET_SELECTOR)) return;
+    if (e.pointerType === "mouse" && e.button === 2) {
+      e.preventDefault();
+      triggerFire();
+      return;
+    }
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     simulation.boost();
+  };
+
+  const onFireBtnPointerDown = (e: PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    triggerFire();
+  };
+
+  const onFireBtnClick = (e: MouseEvent) => {
+    e.stopPropagation();
+    if (e.detail === 0) triggerFire();
   };
 
   renderer.setOnDeath(handleDeath);
   renderer.setOnBeamClear((event, screenPos) => {
     currentScore.textContent = `${event.score}`;
     clearFeedback.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
+  });
+  renderer.setOnDebrisDestroyed((event, screenPos) => {
+    currentScore.textContent = `${event.score}`;
+    debrisScorePops.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
   });
   updateMusicButton();
   scoreSystem.updateLeaderboard();
@@ -199,7 +263,13 @@ export default function startGame3d(): void {
   resetScores.addEventListener("click", () => {
     scoreSystem.resetLeaderBoard();
   });
-  settingsButton.addEventListener("click", toggleSettings);
+  settingsButton.addEventListener("click", () => {
+    toggleSettings();
+    syncFireButton();
+  });
+  fireBtn.addEventListener("pointerdown", onFireBtnPointerDown);
+  fireBtn.addEventListener("click", onFireBtnClick);
+  playfield.addEventListener("contextmenu", onContextMenu);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("pointerdown", onPointerDown);
   document.addEventListener("visibilitychange", onVisibilityChange);

@@ -20,6 +20,15 @@
 - Changes: volume lowered 7.5 dB, converted from WAV to MP3
 - sha256: `bd78cc684246bc024dfc794ebef340ece9d6d78d5209a4188f89d238e3ef8c13` (original WAV: `26ade96e607a37cb97040f7e13e13d2fe2699c6cd1480dd5abf98855bb7590e1`)
 
+## fire.wav
+
+- Sound: original synthesized retro pulse blaster (95ms, 22050 Hz, 16-bit mono PCM, descending 980 Hz → 176 Hz square/pulse wave with fast decay)
+- Author: Space Runner contributors (generated in-repo)
+- Source: original synthesis (no external samples)
+- License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+- Created: 2026-12-31
+- sha256: `3627e85bae73c6b2193878c8ee3aa05cd1d99ee10c1723743feea475130f8a33`
+
 ## Replaced files
 
 Both remain in git history. Neither is covered by the licenses above.
