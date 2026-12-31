@@ -10,12 +10,14 @@ import showProfilePanel from "../show-profile-panel";
 import Sound from "../sound";
 import toggleSettings from "../toggle-settings";
 import { $ } from "../util";
+import createPauseController from "./create-pause-controller";
+import createPauseOverlay from "./create-pause-overlay";
 import createRenderer from "./create-renderer";
 import createSimulation, { type DeathCause } from "./create-simulation";
 import isBoostKey3d from "./is-boost-key-3d";
 
 const UI_TARGET_SELECTOR =
-  "button, a, input, select, textarea, label, form, .settingsModal, .gear, .overlay";
+  "button, a, input, select, textarea, label, form, .settingsModal, .gear, .overlay, .pauseOverlay";
 
 const syncCloudBest = (score: number) =>
   loadCloud()
@@ -65,14 +67,40 @@ export default function startGame3d(): void {
     }
   };
 
+  const isSettingsOpen = () => settingsButton.getAttribute("aria-expanded") === "true";
+
+  let pauseOverlay: ReturnType<typeof createPauseOverlay>;
+  const pauseController = createPauseController({
+    simulation,
+    isSettingsOpen,
+    isMusicOn: () => isMusicOn,
+    pauseAudio: () => {
+      bgMusic.stop();
+    },
+    resumeAudio: playBgMusic,
+    resetFrameClock: () => {
+      renderer.resetClock();
+    },
+    onPauseChange: (paused) => {
+      if (paused) {
+        pauseOverlay.show();
+      } else {
+        pauseOverlay.hide();
+      }
+    },
+  });
+  pauseOverlay = createPauseOverlay(playfield.parentElement ?? document.body, () => {
+    pauseController.resume();
+  });
+
   const isUiBlocked = () =>
-    !overlay.classList.contains("hidden") ||
-    settingsButton.getAttribute("aria-expanded") === "true";
+    !overlay.classList.contains("hidden") || isSettingsOpen() || pauseController.isPaused();
 
   const startRun = () => {
     currentScore.textContent = "0";
     playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
     simulation.start();
+    pauseController.reset();
     overlay.classList.add("hidden");
     // A hidden button keeps focus for one more frame; blur so a quick key never restarts.
     playBtn.blur();
@@ -109,15 +137,31 @@ export default function startGame3d(): void {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const isSettingsOpen = settingsButton.getAttribute("aria-expanded") === "true";
-    if (e.key === "Escape" && isSettingsOpen) {
+    if (e.key === "Escape" && isSettingsOpen()) {
       toggleSettings();
+      return;
+    }
+    if (pauseController.isPaused()) {
+      if (e.key === "Escape" && !e.repeat) {
+        e.preventDefault();
+        pauseController.resume();
+      }
       return;
     }
     if (isUiBlocked() || !isBoostKey3d(e)) return;
     if (simulation.boost()) {
       e.preventDefault();
     }
+  };
+
+  const onVisibilityChange = () => {
+    if (document.hidden) {
+      pauseController.pause();
+    }
+  };
+
+  const onWindowBlur = () => {
+    pauseController.pause();
   };
 
   const onPointerDown = (e: PointerEvent) => {
@@ -139,6 +183,8 @@ export default function startGame3d(): void {
   settingsButton.addEventListener("click", toggleSettings);
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("pointerdown", onPointerDown);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  window.addEventListener("blur", onWindowBlur);
 
   renderer.start();
   showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));

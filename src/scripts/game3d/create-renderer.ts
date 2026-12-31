@@ -16,6 +16,7 @@ import {
   WebGLRenderer,
 } from "three";
 import configurePixelTexture from "./configure-pixel-texture";
+import createFrameClock from "./create-frame-clock";
 import type { DeathCause, Simulation, SimulationState } from "./create-simulation";
 import createStarfield from "./create-starfield";
 import SIMULATION_CONFIG from "./simulation-config";
@@ -27,6 +28,7 @@ interface GameRenderer {
   camera: PerspectiveCamera;
   start: () => void;
   stop: () => void;
+  resetClock: () => void;
   resize: () => void;
   dispose: () => void;
   setOnDeath: (handler: (cause: DeathCause) => void) => void;
@@ -150,10 +152,10 @@ export default function createRenderer(
   scene.add(starfield.points);
 
   const updaters = new Set<FrameUpdater>();
+  const frameClock = createFrameClock(MAX_FRAME_DT_SECONDS);
   let onDeath: ((cause: DeathCause) => void) | null = null;
   let lastPhase = simulation.getState().phase;
   let rafId = 0;
-  let lastTimeMs = 0;
   let ambientMs = 0;
   let disposed = false;
 
@@ -294,9 +296,13 @@ export default function createRenderer(
     if (disposed) return;
     rafId = requestAnimationFrame(tick);
 
-    const rawDt = lastTimeMs === 0 ? 0 : (nowMs - lastTimeMs) / 1000;
-    lastTimeMs = nowMs;
-    const dtSeconds = Math.min(MAX_FRAME_DT_SECONDS, Math.max(0, rawDt));
+    if (simulation.getState().paused) {
+      frameClock.reset();
+      renderFrame(0);
+      return;
+    }
+
+    const dtSeconds = frameClock.tick(nowMs);
     ambientMs += dtSeconds * 1000;
 
     simulation.step(dtSeconds);
@@ -309,9 +315,13 @@ export default function createRenderer(
     renderFrame(dtSeconds);
   };
 
+  const resetClock = () => {
+    frameClock.reset();
+  };
+
   const start = () => {
     if (disposed || rafId !== 0) return;
-    lastTimeMs = 0;
+    frameClock.reset();
     rafId = requestAnimationFrame(tick);
   };
 
@@ -349,6 +359,7 @@ export default function createRenderer(
     camera,
     start,
     stop,
+    resetClock,
     resize,
     dispose,
     setOnDeath: (handler) => {
