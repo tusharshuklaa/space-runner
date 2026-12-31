@@ -1,14 +1,14 @@
 # Audio licenses
 
-## bgMusic.ogg
+## bgMusic.ogg and bgMusic.mp3
 
 - Track: "Interstellar Fleet 1", loop version (`OGG/Interstellar Fleet 1 [LOOP].ogg` in `interstellar_fleet_1.zip`)
 - Author: Zane Little Music
 - Source: https://opengameart.org/content/interstellar-fleet-1
 - License: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as shown on the source page
 - Downloaded: 2026-12-30
-- Changes: renamed only
-- sha256: `f8be29e21b4c15fca84160410c12deb8ed03fddc1aa706f2af6b60eabab3bd6d`
+- Changes: Ogg renamed only; MP3 fallback transcoded from the Ogg loop at 128 kbps.
+- sha256 (Ogg): `f8be29e21b4c15fca84160410c12deb8ed03fddc1aa706f2af6b60eabab3bd6d`
 
 ## hit.mp3
 

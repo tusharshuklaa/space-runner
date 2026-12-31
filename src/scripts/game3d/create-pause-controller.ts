@@ -38,7 +38,7 @@ export default function createPauseController(deps: PauseControllerDeps): PauseC
   const resume = (): boolean => {
     if (!simulation.setPaused(false)) return false;
     resetFrameClock();
-    if (simulation.getState().phase === "playing" && isMusicOn()) {
+    if (isMusicOn()) {
       resumeAudio();
     }
     onPauseChange?.(false);

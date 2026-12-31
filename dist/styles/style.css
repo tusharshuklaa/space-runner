@@ -17,6 +17,18 @@ main:has(#overlay:not(.hidden)) .gameContainer {
   image-rendering: pixelated;
 }
 
+.countdown3d {
+  position: absolute;
+  inset: var(--hud) 0 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font: 64px var(--font-pixel);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ship);
+  text-shadow: 4px 4px var(--c-hole);
+}
+
 .clearStrip3d {
   position: absolute;
   right: 0;

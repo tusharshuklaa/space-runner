@@ -7,7 +7,6 @@ const makeHarness = (options: { settingsOpen?: boolean; musicOn?: boolean } = {}
   const simulation = createSimulation({
     shipStartY: 6,
     gravity: -20,
-    forwardSpeed: 10,
     eventHorizonY: 0,
     eventHorizonDeathMs: 280,
   });

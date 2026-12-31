@@ -10,7 +10,9 @@ export default class Sound {
   }
 
   play(): void {
-    void this.sound.play();
+    void this.sound.play().catch((error) => {
+      if (error.name !== "AbortError") console.warn("Audio playback failed", this.sound.src, error);
+    });
   }
 
   stop(): void {
