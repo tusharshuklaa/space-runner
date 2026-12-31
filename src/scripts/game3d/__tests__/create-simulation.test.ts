@@ -347,7 +347,8 @@ describe("createSimulation beams", () => {
     sim.step(2.5);
     const third = sim.getState().beams.find((b) => b.id === 3);
     expect(third).toBeDefined();
-    expect(third!.gapTop - third!.gapBottom).toBeCloseTo(3, 6);
+    expect(third!.gapTop - third!.gapBottom).toBeGreaterThanOrEqual(2.5);
+    expect(third!.gapTop - third!.gapBottom).toBeLessThanOrEqual(3);
     expect(third!.gapBottom).toBeGreaterThanOrEqual(1.2);
     expect(third!.gapTop).toBeLessThanOrEqual(10.8);
 
@@ -525,13 +526,14 @@ describe("createSimulation beams", () => {
       },
       { rng: () => 0.5 },
     );
-    sim.setBeamParams({ gapHeight: 2, spawnIntervalMs: 1000 });
     sim.start();
-    const first = sim.getState().beams[0];
-    expect(first.gapTop - first.gapBottom).toBeCloseTo(2, 6);
+    sim.setBeamParams({ gapHeight: 2, spawnIntervalMs: 1000 });
+    expect(sim.getState().beams[0].gapTop - sim.getState().beams[0].gapBottom).toBeCloseTo(3, 6);
 
     sim.step(1.0);
-    expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(2);
+    const active = sim.getState().beams.filter((b) => b.active);
+    expect(active).toHaveLength(2);
+    expect(active[1].gapTop - active[1].gapBottom).toBeCloseTo(2, 6);
   });
 });
 
@@ -768,5 +770,124 @@ describe("createSimulation debris and fire", () => {
     expect(noHitSim.getState().deathCause).toBe("crash");
     expect(noHitSim.getState().ship.z).toBeCloseTo(18.8, 5);
     expect(noHitSim.getState().deathElapsedMs).toBeCloseTo(120, 4);
+  });
+});
+
+describe("createSimulation difficulty ramp", () => {
+  test("ramps forwardSpeed, tightens upcoming Beam Gaps without altering active Beams, speeds up Debris spawns, and resets cleanly on start/reset", () => {
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        shipRadius: 0.55,
+        gravity: 0,
+        forwardSpeed: 14,
+        beamPoolSize: 6,
+        beamDepth: 1.2,
+        beamGapHeight: 3,
+        beamGapMargin: 1.2,
+        beamInitialSpawnDistance: 12,
+        beamSpawnDistance: 70,
+        beamSpawnIntervalMs: 2500,
+        beamClearOffsetZ: 1.5,
+        beamDespawnOffsetZ: 40,
+        debrisPoolSize: 8,
+        debrisRadius: 0.75,
+        debrisVerticalMargin: 1.4,
+        debrisBeamClearanceZ: 5,
+        debrisInitialSpawnDistance: 20,
+        debrisSpawnDistance: 72,
+        debrisSpawnIntervalMs: 1800,
+        debrisDespawnOffsetZ: 40,
+        projectilePoolSize: 4,
+        projectileSpeed: 80,
+        projectileRadius: 0.35,
+        fireCooldownMs: 360,
+      },
+      { rng: () => 0.5 },
+    );
+
+    sim.start();
+    expect(sim.getState().forwardSpeed).toBe(14);
+    const firstBeam = sim.getState().beams[0];
+    const initialGap = firstBeam.gapTop - firstBeam.gapBottom;
+    expect(initialGap).toBeCloseTo(3, 6);
+
+    // Destroy initial Debris at y=6 -> +5 Score raises forwardSpeed immediately.
+    expect(sim.fire()).toBe(true);
+    sim.step(0.3);
+    expect(sim.getState().score).toBe(5);
+    expect(sim.getState().forwardSpeed).toBeGreaterThan(14);
+    // Already-active Beam keeps its original Gap height.
+    expect(firstBeam.gapTop - firstBeam.gapBottom).toBeCloseTo(initialGap, 6);
+
+    // Clear Beam 1 (+10 Score -> 15 total) -> speed rises further.
+    const speedAfterDebris = sim.getState().forwardSpeed;
+    sim.step(0.8);
+    expect(sim.getState().score).toBe(15);
+    expect(sim.getState().forwardSpeed).toBeGreaterThan(speedAfterDebris);
+
+    // Advance past ramped Debris/Beam spawn intervals: new Debris spawns before 1800ms, new Beam has tighter Gap.
+    sim.step(0.65); // total 1.75s < 1.8s baseline Debris interval
+    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
+
+    sim.step(0.7); // total 2.45s < 2.5s baseline Beam interval
+    const spawnedBeam = sim.getState().beams.find((b) => b.active && b.id !== firstBeam.id);
+    expect(spawnedBeam).toBeDefined();
+    expect(spawnedBeam!.gapTop - spawnedBeam!.gapBottom).toBeLessThan(3);
+
+    // reset() restores baseline speed and difficulty state.
+    sim.reset();
+    expect(sim.getState().score).toBe(0);
+    expect(sim.getState().forwardSpeed).toBe(14);
+
+    // start() after a high-scoring Run resets speed, Gap height, and spawn intervals back to baseline.
+    sim.start();
+    expect(sim.getState().forwardSpeed).toBe(14);
+    const freshBeam = sim.getState().beams.find((b) => b.active)!;
+    expect(freshBeam.gapTop - freshBeam.gapBottom).toBeCloseTo(3, 6);
+    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
+    // Destroy initial Debris at z=20 so Beam 1 clears cleanly (+5 Debris +10 Beam).
+    expect(sim.fire()).toBe(true);
+    sim.step(1.2);
+    expect(sim.getState().phase).toBe("playing");
+    expect(sim.getState().score).toBe(15);
+  });
+
+  test("start() resets difficulty parameters cleanly even after mid-Run setBeamParams/setDebrisParams", () => {
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        gravity: 0,
+        forwardSpeed: 14,
+        beamGapHeight: 3,
+        beamGapMargin: 1.2,
+        beamInitialSpawnDistance: 100,
+        beamSpawnDistance: 100,
+        beamSpawnIntervalMs: 2500,
+        debrisInitialSpawnDistance: 120,
+        debrisSpawnDistance: 100,
+        debrisSpawnIntervalMs: 1800,
+      },
+      { rng: () => 0.5 },
+    );
+
+    sim.start();
+    sim.setBeamParams({ gapHeight: 2.2, spawnIntervalMs: 1000 });
+    sim.setDebrisParams({ spawnIntervalMs: 800 });
+
+    // Start a fresh Run: baseline Gap (3) and baseline intervals (2500ms / 1800ms) must return.
+    sim.start();
+    expect(sim.getState().forwardSpeed).toBe(14);
+    expect(sim.getState().beams[0].gapTop - sim.getState().beams[0].gapBottom).toBeCloseTo(3, 6);
+
+    sim.step(1.7);
+    expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(1);
+    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
   });
 });

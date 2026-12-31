@@ -1,3 +1,4 @@
+import computeDifficulty from "./compute-difficulty";
 import createBeamPool, { type BeamState } from "./create-beam-pool";
 import createDebrisPool, { type DebrisState } from "./create-debris-pool";
 import createProjectilePool, { type ProjectileState } from "./create-projectile-pool";
@@ -172,6 +173,14 @@ export default function createSimulation(
     );
   };
 
+  const applyDifficulty = () => {
+    const difficulty = computeDifficulty(state.score, config);
+    state.forwardSpeed = difficulty.forwardSpeed;
+    beamGapHeight = difficulty.beamGapHeight;
+    beamSpawnIntervalMs = difficulty.beamSpawnIntervalMs;
+    debrisSpawnIntervalMs = difficulty.debrisSpawnIntervalMs;
+  };
+
   const reset = () => {
     beamPool.reset();
     debrisPool.reset();
@@ -186,6 +195,7 @@ export default function createSimulation(
       debrisPool.items,
       projectilePool.items,
     );
+    applyDifficulty();
   };
 
   const start = () => {
@@ -202,6 +212,7 @@ export default function createSimulation(
       debrisPool.items,
       projectilePool.items,
     );
+    applyDifficulty();
     state.phase = "playing";
     spawnBeam(config.beamInitialSpawnDistance);
     spawnDebris(config.debrisInitialSpawnDistance);
@@ -411,6 +422,7 @@ export default function createSimulation(
 
       if (hitDebris) {
         state.score += config.debrisDestroyScore;
+        applyDifficulty();
         const event: DebrisDestroyedEvent = {
           id: hitDebris.id,
           x: hitDebris.x,
@@ -482,12 +494,14 @@ export default function createSimulation(
       return;
     }
 
+    // Integrate this step with pre-hit speed so mid-step Debris scores do not speed up the whole step retroactively.
+    const stepSpeed = state.forwardSpeed;
     resolveProjectiles(dtSeconds, dtSeconds, true);
 
     const { ship } = state;
     const nextY = ship.y + ship.vy * dtSeconds + 0.5 * config.gravity * dtSeconds * dtSeconds;
     const nextVy = ship.vy + config.gravity * dtSeconds;
-    const nextZ = ship.z + state.forwardSpeed * dtSeconds;
+    const nextZ = ship.z + stepSpeed * dtSeconds;
 
     if (nextY > config.ceilingY) {
       ship.y = config.ceilingY;
@@ -505,6 +519,7 @@ export default function createSimulation(
       if (!beam.cleared && beam.z + 1e-9 < ship.z - config.beamClearOffsetZ) {
         beam.cleared = true;
         state.score += config.beamClearScore;
+        applyDifficulty();
         const event: BeamClearEvent = {
           beamId: beam.id,
           z: beam.z,
