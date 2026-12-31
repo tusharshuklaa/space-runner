@@ -98,4 +98,32 @@ describe("Score", () => {
     expect(elements.get("#tScore")?.textContent).toBe("50");
     expect(elements.get("#leaderboard")?.innerHTML).toContain("<span>50</span>");
   });
+
+  test("renders a row as Score then date, with no filler between them", () => {
+    storage.set("tsSRLB", JSON.stringify([{ corrupt: 100_000 }]));
+
+    new Score().updateLeaderboard();
+
+    expect(elements.get("#leaderboard")?.innerHTML).toBe(
+      '<li class="lbScore"><span>100000</span><span class="lbDate">A few days ago!</span></li>',
+    );
+  });
+
+  test("knows this device's best, before and after a save", () => {
+    storage.set("tsSRLB", JSON.stringify([{ "1": 10 }, { "2": 50 }]));
+    const score = new Score();
+    expect(score.best).toBe(0);
+
+    score.updateLeaderboard();
+    expect(score.best).toBe(50);
+
+    score.save(70);
+    expect(score.best).toBe(70);
+  });
+
+  test("shows 0 as the best when the board is empty", () => {
+    new Score().updateLeaderboard();
+
+    expect(elements.get("#tScore")?.textContent).toBe("0");
+  });
 });

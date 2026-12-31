@@ -1,13 +1,17 @@
+import addStars from "./add-stars";
 import Character from "./character";
 import { __MUSIC_PREF_KEY__ } from "./constants";
+import endRun from "./end-run";
+import guardGameOver from "./guard-game-over";
 import loadCloud from "./load-cloud";
 import Obstacles from "./obstacles";
 import offerSignInHint from "./offer-sign-in-hint";
+import recordRun from "./record-run";
 import Score from "./Score";
-import AddStars from "./StarryBg";
 import showGlobalLeaderboard from "./show-global-leaderboard";
 import showProfilePanel from "./show-profile-panel";
 import Sound from "./sound";
+import toggleSettings from "./toggle-settings";
 import { $ } from "./util";
 
 const playBtn = $("#startGameBtn") as HTMLElement;
@@ -15,11 +19,13 @@ const overlay = $("#overlay") as HTMLElement;
 const musicBtn = $("#toggleMusic") as HTMLElement;
 const settingsButton = $("#toggleSettings") as HTMLElement;
 const canvasEl = $("#starry") as HTMLCanvasElement;
+const playfield = $(".gameContainer") as HTMLElement;
 
 let screenHeight = 500;
 let isMusicOn = true;
 
 const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
+const hitSound = new Sound("./dist/assets/audio/hit.mp3");
 const obsts = new Obstacles(".obstacle");
 const scoreSystem = new Score();
 let player: Character;
@@ -27,7 +33,7 @@ let player: Character;
 const init = () => {
   const resetScores = $("#resetScores") as HTMLElement;
 
-  AddStars(canvasEl);
+  addStars(canvasEl);
   fetchMusicPreference();
   scoreSystem.updateLeaderboard();
   screenHeight = document.documentElement.clientHeight;
@@ -47,6 +53,10 @@ const init = () => {
 
   // Settings button event listener
   settingsButton.addEventListener("click", toggleSettings);
+  document.addEventListener("keydown", (e) => {
+    const isOpen = settingsButton.getAttribute("aria-expanded") === "true";
+    if (e.key === "Escape" && isOpen) toggleSettings();
+  });
 
   // Only re-measure: running init() again would bind every listener twice.
   window.onresize = () => {
@@ -61,32 +71,6 @@ const syncCloudBest = (score: number) =>
     .then((cloud) => cloud?.savePersonalBest(score))
     .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
 
-const toggleSettings = (e: MouseEvent) => {
-  e.preventDefault();
-  e.stopImmediatePropagation();
-
-  const modal = $("#settingsModal") as HTMLElement;
-  const author = $("#authorName") as HTMLElement;
-
-  if (modal.classList.contains("lsil")) {
-    settingsButton.classList.remove("rotateR");
-    settingsButton.classList.add("rotateL");
-    modal.classList.remove("lsil");
-    modal.classList.add("bod");
-    setTimeout(() => {
-      modal.classList.add("hidden");
-      modal.classList.remove("bod");
-      author.classList.remove("animatedText");
-    }, 1500);
-  } else {
-    settingsButton.classList.remove("rotateL");
-    settingsButton.classList.add("rotateR");
-    author.classList.add("animatedText");
-    modal.classList.remove("hidden");
-    modal.classList.add("lsil");
-  }
-};
-
 const fetchMusicPreference = () => {
   const musicPref = localStorage.getItem(__MUSIC_PREF_KEY__) || "false";
   isMusicOn = musicPref === "true";
@@ -95,13 +79,8 @@ const fetchMusicPreference = () => {
 };
 
 const toggleMusicPrefBtn = () => {
-  const toggelClass = "btn--checked";
-
-  if (isMusicOn) {
-    musicBtn.classList.remove(toggelClass);
-  } else {
-    musicBtn.classList.add(toggelClass);
-  }
+  musicBtn.setAttribute("aria-pressed", `${isMusicOn}`);
+  ($("#musicLabel") as HTMLElement).textContent = isMusicOn ? "Music on" : "Music off";
 };
 
 const setMusicPreference = () => {
@@ -130,6 +109,9 @@ const startGame = () => {
   player.enableJumping();
   // Remove overlay
   overlay.classList.add("hidden");
+  // A hidden button keeps focus for one more frame, so a quick Boost key would start a second Run.
+  playBtn.blur();
+  playfield.classList.remove("isSwallowed");
   player.initiateGravity(screenHeight, hitDetection);
 
   obsts.move();
@@ -149,42 +131,36 @@ const hitDetection = (gravity: number) => {
   }
 };
 
-const showGameOverInfo = () => {
-  const lastScoreMsg = $("#c_lastscore") as HTMLElement;
-  const gameOverText = $("#gameOverText") as HTMLElement;
-  const greet = $("#greet") as HTMLElement;
-  gameOverText.classList.remove("hidden");
-  lastScoreMsg.classList.remove("hidden");
-  greet.classList.add("hidden");
-};
-
 const gameOver = () => {
-  const lastScore = $("#lastScore") as HTMLElement;
-
   player.stopJumping();
   player.destroyJumping();
+  obsts.pause();
 
   if (isMusicOn) {
-    // Stop background music
     bgMusic.stop();
-    const hitSound = new Sound("./dist/assets/audio/hit.mp3");
     hitSound.play();
   }
 
-  scoreSystem.save(obsts.score);
+  // Ends the pull with the Ship's centre on the Event Horizon.
+  playfield.style.setProperty("--pull", `${screenHeight - player.getTop() - player.height / 2}px`);
+  endRun(
+    playfield,
+    player.isAtEventHorizon(screenHeight) ? "eventHorizon" : "crash",
+    saveRun,
+    showGameOver,
+  );
+};
+
+const saveRun = () => {
+  recordRun(scoreSystem, obsts.score);
   showGlobalLeaderboard(syncCloudBest(obsts.score));
-  showGameOverInfo();
-  lastScore.textContent = `${obsts.score}`;
+};
+
+const showGameOver = () => {
+  overlay.classList.add("isGameOver");
   overlay.classList.remove("hidden");
-  lastScore.classList.add("highlight");
-
-  setTimeout(() => {
-    lastScore.classList.remove("highlight");
-  }, 1500);
-
-  obsts.score = 0;
-  obsts.pause();
-  playBtn.textContent = "Play Again";
+  guardGameOver($(".screen") as HTMLElement);
+  playBtn.focus();
 
   offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
 };

@@ -1,4 +1,6 @@
 import { headerHeight } from "./constants";
+import isBoostKey from "./is-boost-key";
+import replay from "./replay";
 import { $, getStyle } from "./util";
 
 export default class Character {
@@ -37,6 +39,7 @@ export default class Character {
   jump(): void {
     this.stopJumping();
     this.isJumping = true;
+    replay(this.player, "isBoosting");
     let jumpCount = 0;
     const jumpPx = this.screenHeight * 0.005274;
     this.jumpInterval = window.setInterval(() => {
@@ -62,12 +65,17 @@ export default class Character {
     // Prevdnt jumping actions from end-user
     document.removeEventListener("click", this.jumpHandler);
     document.removeEventListener("keyup", this.jumpOnKeypressHandler);
+    this.player.classList.remove("isBoosting");
   }
 
   jumpOnKeypress(e: KeyboardEvent): void {
-    if (e.key === " " || e.key === "ArrowUp" || e.key === "w") {
+    if (isBoostKey(e)) {
       this.jump();
     }
+  }
+
+  isAtEventHorizon(screenHeight: number): boolean {
+    return this.getTop() > screenHeight - this.height;
   }
 
   // fallow-ignore-next-line complexity -- existing 2D collision logic; replaced by the 3D rewrite
@@ -77,8 +85,7 @@ export default class Character {
     const obstacleCleared = characterZone - this.obstacleWidth;
     // Height of hole is 25% of pipe's height
     const clearPassageHeight = (screenHeight - headerHeight) * 0.25 - this.height;
-    // When top of character exceeds the screenHeight - characterHeight, bottom is reached
-    const characterHitsBottom = characterTop > screenHeight - this.height;
+    const characterHitsBottom = this.isAtEventHorizon(screenHeight);
     // Pipe's left is > character's right and pipe's right is less than character's left.
     const pipe1InCharacterZone =
       obstacle.pipe1Left < characterZone && obstacle.pipe1Left > obstacleCleared;

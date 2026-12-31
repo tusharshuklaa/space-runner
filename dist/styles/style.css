@@ -1,95 +1,8 @@
 /* #region Animations */
-@keyframes standOut {
-  from {
-    transform: translateY(0);
-    color: darkslateblue;
-  }
+/* Moves a horizontal strip of frames through its box. */
+@keyframes playStrip {
   to {
-    transform: translateY(-1.5rem);
-  }
-}
-
-@keyframes lightSpeedInLeft {
-  0% {
-    -webkit-transform: translate3d(-100%, 0, 0) skewX(30deg);
-    transform: translate3d(-100%, 0, 0) skewX(30deg);
-    opacity: 0;
-  }
-
-  60% {
-    -webkit-transform: skewX(-20deg);
-    transform: skewX(-20deg);
-    opacity: 1;
-  }
-
-  80% {
-    -webkit-transform: skewX(5deg);
-    transform: skewX(5deg);
-  }
-
-  to {
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
-  }
-}
-
-@keyframes bounceOutDown {
-  20% {
-    -webkit-transform: translate3d(0, 10px, 0) scaleY(0.985);
-    transform: translate3d(0, 10px, 0) scaleY(0.985);
-  }
-
-  40%,
-  45% {
-    opacity: 1;
-    -webkit-transform: translate3d(0, -20px, 0) scaleY(0.9);
-    transform: translate3d(0, -20px, 0) scaleY(0.9);
-  }
-
-  to {
-    opacity: 0;
-    -webkit-transform: translate3d(0, 2000px, 0) scaleY(3);
-    transform: translate3d(0, 2000px, 0) scaleY(3);
-  }
-}
-
-@keyframes mergeLeftLine {
-  0% {
-    left: -70vw;
-  }
-
-  50% {
-    left: 70vw;
-  }
-
-  100% {
-    left: 0;
-  }
-}
-
-@keyframes mergeRightLine {
-  0% {
-    right: -70vw;
-  }
-
-  50% {
-    right: 70vw;
-  }
-
-  100% {
-    right: 0;
-  }
-}
-
-@keyframes shrink {
-  0% {
-    font-size: 2.5vmin;
-    letter-spacing: 3vw;
-  }
-
-  100% {
-    font-size: 5vmin;
-    letter-spacing: 0.5vw;
+    transform: translateX(var(--strip-end, -100%));
   }
 }
 
@@ -103,176 +16,51 @@
   }
 }
 
-@keyframes changeColor1 {
-  80% {
-    filter: hue-rotate(0deg);
-  }
-  80.01% {
-    filter: hue-rotate(135deg);
-  }
-  100% {
-    filter: hue-rotate(135deg);
-  }
-}
-
-@keyframes changeColor2 {
-  80% {
-    filter: hue-rotate(135deg);
-  }
-  80.01% {
-    filter: hue-rotate(0deg);
-  }
-  100% {
-    filter: hue-rotate(0deg);
-  }
-}
-
-@keyframes changeBorderStyle {
-  0% {
-    border-style: dotted;
-  }
-
-  50% {
-    border-style: dashed;
-  }
-
-  100% {
-    border-style: solid;
-    border-color: #0a946f;
-  }
-}
-
-@keyframes zoomInside {
-  0% {
-    transform: scale(7);
-  }
-
-  75% {
-    transform: scale(0.3);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes rotateRight {
-  0% {
-    transform: rotate(0deg) scale(1);
-  }
-
-  50% {
-    transform: rotate(180deg) scale(1.2);
-  }
-
-  100% {
-    transform: rotate(360deg) scale(1);
-  }
-}
-
-@keyframes rotateLeft {
-  0% {
-    transform: rotate(360deg) scale(1);
-  }
-
-  50% {
-    transform: rotate(180deg) scale(1.2);
-  }
-
-  100% {
-    transform: rotate(0deg) scale(1);
-  }
-}
-
 /* #endregion */
 
-.lsil {
-  animation-name: lightSpeedInLeft;
-}
-
-.bod {
-  animation-name: bounceOutDown;
-}
-
-.header {
-  height: 80px;
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: transparent;
-  padding: 0 1rem;
-  color: #fff;
-  box-shadow: 0px -0.5rem 0.8rem 0px #fff;
-  overflow: hidden;
-}
-
-.title {
-  margin: 0;
-  font-size: 5vmin;
-  font-family: "Bungee Outline", cursive;
-  letter-spacing: 0.5vmin;
-  animation: shrink 6s linear;
-  color: #00fec3;
-  position: relative;
-  text-align: center;
-}
-
-.title::before,
-.title::after {
-  content: "";
-  display: inline-block;
-  height: 0;
-  width: 30vmin;
-  border-bottom: 0.5vmin solid;
-  position: absolute;
-  bottom: -0.5vh;
-  animation-duration: 1s;
-  animation-timing-function: linear;
-  animation-delay: 6s;
-  animation-direction: normal;
-  animation-fill-mode: forwards;
-  animation-play-state: running;
-}
-
-.title::before {
-  left: -70vw;
-  right: auto;
-  animation-name: mergeLeftLine;
-}
-
-.title::after {
-  left: auto;
-  right: -70vw;
-  animation-name: mergeRightLine;
-}
-
-@media (max-width: 767px) {
-  .title {
-    font-size: 9vmin;
-    line-height: 0.9;
-    animation: none;
-  }
-
-  .title::before,
-  .title::after {
-    animation-delay: 1s;
-  }
-
-  .title::before {
-    margin-left: 10vw;
-  }
-
-  .title::after {
-    margin-right: 10vw;
-  }
-}
-
+/* #region Playfield */
 .gameContainer {
   overflow: hidden;
   margin: auto;
-  height: calc(100vh - 80px);
+  height: calc(100vh - var(--hud));
   user-select: none;
+}
+
+main:has(#overlay:not(.hidden)) .gameContainer {
+  opacity: 0.25;
+}
+
+/* Event Horizon rim */
+.gameContainer::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(2 * var(--px));
+  background: url("../assets/images/event-horizon-rim.png") 0 0 / calc(8 * var(--px)) 100%;
+  image-rendering: pixelated;
+}
+
+/* Centred under the Ship, lower half off-screen, behind the Beams. */
+.blackHole {
+  position: absolute;
+  z-index: -1;
+  left: calc(5vw + 2.5vh - 32 * var(--px));
+  bottom: calc(-16 * var(--px));
+  width: calc(64 * var(--px));
+  height: calc(32 * var(--px));
+  overflow: hidden;
+}
+
+.blackHole::before {
+  content: "";
+  display: block;
+  width: 600%;
+  height: 100%;
+  background: url("../assets/images/black-hole-vortex.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  animation: playStrip 750ms steps(6) infinite;
 }
 
 .obstacle {
@@ -304,8 +92,34 @@
 .pipe {
   width: 100%;
   height: 100%;
-  background-color: transparent;
-  background-image: linear-gradient(green 196px, transparent 196px, transparent 412px, green 412px);
+  position: relative;
+}
+
+/* The Beam above and below the Gap: cap, side rails, then rows. */
+.pipe::before,
+.pipe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background:
+    url("../assets/images/gap-cap.png") top / calc(8 * var(--px)) calc(4 * var(--px)) repeat-x,
+    linear-gradient(var(--c-beam) 0 0) left / var(--px) 100% no-repeat,
+    linear-gradient(var(--c-beam) 0 0) right / var(--px) 100% no-repeat,
+    url("../assets/images/beam-tile.png") top / calc(8 * var(--px)) calc(8 * var(--px));
+  image-rendering: pixelated;
+}
+
+/* Flipped, so its cap faces the Gap. */
+.pipe::before {
+  top: 0;
+  height: var(--gap-top, 37.5%);
+  transform: scaleY(-1);
+}
+
+.pipe::after {
+  top: calc(var(--gap-top, 37.5%) + 25%);
+  bottom: 0;
 }
 
 .hole {
@@ -320,763 +134,682 @@
   width: 5vh;
   height: 5vh;
   position: absolute;
-  top: 80px;
+  top: var(--hud);
   will-change: top;
-  position: absolute;
   left: 5vw;
-  background-image: url("../assets/images/ufo.svg");
 }
 
+/* 16 logical pixels, centred on the hitbox and never smaller than it. */
+.ship {
+  position: absolute;
+  inset: calc((100% - 16 * var(--px)) / 2);
+  overflow: hidden;
+}
+
+/* Idle uses two of the three frames; the third is the hit flash. */
+.ship::before {
+  content: "";
+  display: block;
+  width: 300%;
+  height: 100%;
+  background: url("../assets/images/ship.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+  --strip-end: calc(-200% / 3);
+  animation: playStrip 500ms steps(2) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ship::before,
+  .blackHole::before {
+    animation: none;
+  }
+}
+
+#starry {
+  position: fixed;
+  z-index: -1;
+  image-rendering: pixelated;
+}
+/* #endregion */
+
+/* #region Controls */
+h1,
+h2 {
+  font: var(--t-m) var(--font-pixel);
+  text-transform: uppercase;
+}
+
+/* Edges are shadows so no state changes size; --edge survives the focus ring below. */
+.btn {
+  --edge: inset 0 0 0 4px var(--c-beam);
+  min-height: 48px;
+  padding: var(--s-1) 12px;
+  font: var(--t-s) var(--font-pixel);
+  text-transform: uppercase;
+  color: var(--c-text);
+  background-color: var(--c-panel);
+  box-shadow: var(--edge);
+}
+
+.btnPrimary {
+  --edge: inset 0 -4px var(--c-debris);
+  color: var(--c-void);
+  background-color: var(--c-ship);
+}
+
+.btnDanger {
+  --edge: 0 0 transparent;
+  background-color: var(--c-danger);
+}
+
+@media (hover: hover) {
+  .btn:hover {
+    color: var(--c-void);
+    background-color: var(--c-beam);
+  }
+
+  .btnPrimary:hover {
+    background-color: var(--c-text);
+  }
+
+  .btnDanger:hover {
+    --edge: inset 0 0 0 4px var(--c-text);
+    color: var(--c-text);
+    background-color: var(--c-danger);
+  }
+}
+
+.btn:active {
+  transform: translateY(4px);
+}
+
+.btnPrimary:active {
+  --edge: 0 0 transparent;
+}
+
+.btn:disabled {
+  --edge: 0 0 transparent;
+  color: color-mix(in srgb, var(--c-text) 60%, transparent);
+  background-color: var(--c-hole);
+  outline: 4px dashed var(--c-panel);
+  outline-offset: -4px;
+  transform: none;
+  cursor: not-allowed;
+}
+
+.textLink {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-width: 44px;
+  min-height: 44px;
+  font: var(--t-s) var(--font-body);
+  color: var(--c-text);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.textLink:disabled {
+  color: color-mix(in srgb, var(--c-text) 60%, transparent);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font: 16px / 16px var(--font-pixel);
+  text-transform: uppercase;
+  background-color: var(--c-hole);
+  border: 2px solid var(--c-beam);
+}
+
+/* The one focus ring. The dark gap keeps it visible on bright fills. */
+:focus-visible {
+  outline: 4px solid var(--c-ship);
+  outline-offset: 4px;
+  box-shadow:
+    0 0 0 4px var(--c-void),
+    var(--edge, 0 0 transparent);
+}
+/* #endregion */
+
+/* #region HUD */
+.header {
+  height: var(--hud);
+  display: flex;
+  justify-content: space-between;
+  align-items: safe center;
+  padding: 0 calc(var(--s-2) + env(safe-area-inset-right)) 0 calc(var(--s-2) + env(safe-area-inset-left));
+  box-shadow: inset 0 -4px var(--c-panel);
+}
+
+.stat {
+  font: var(--t-m) var(--font-pixel);
+  color: var(--c-ship);
+}
+
+.stat > span {
+  display: block;
+}
+
+.stat > .statLabel {
+  font: var(--t-s) var(--font-pixel);
+  text-transform: uppercase;
+  color: var(--c-text);
+}
+
+.statBest {
+  text-align: right;
+}
+
+/* Two 6-digit numbers side by side. */
+@media (max-width: 359px) {
+  .stat {
+    font: var(--t-s) var(--font-pixel);
+  }
+}
+/* #endregion */
+
+/* #region Start and game over */
 .overlay {
   position: absolute;
-  top: 80px;
-  width: 100%;
-  height: calc(100% - 80px);
+  inset: var(--hud) 0 0;
+}
+
+/* Scrolls when short. Ends above the gear, so nothing slides under it. */
+.screen {
+  position: absolute;
+  inset: 0 0 calc(72px + env(safe-area-inset-bottom));
   display: flex;
-  justify-content: center;
-  align-items: center;
   flex-direction: column;
-  color: #fff;
-}
-
-.overlay > * {
-  margin: 1.5vmin auto;
-}
-
-.score {
-  font-size: 1rem;
-  height: 90%;
-  display: flex;
   align-items: center;
-  padding-right: 5rem;
+  justify-content: safe center;
+  gap: var(--s-2);
+  padding: var(--s-2) calc(var(--s-2) + env(safe-area-inset-right)) var(--s-2)
+    calc(var(--s-2) + env(safe-area-inset-left));
+  overflow-y: auto;
+  scroll-padding: var(--s-2);
 }
 
-.score > .scoreNum {
-  text-shadow: 0px 0px 1rem #ff3824;
+/* Nothing behind Settings can be seen or focused. */
+.overlay:has(#settingsModal:not(.hidden)) .screen {
+  visibility: hidden;
 }
 
-@media (max-width: 767px) {
-  .score {
-    padding-right: 0;
-  }
-
-  .score > span:first-child {
-    display: none;
-  }
-}
-
-.topScore {
-  background-image: url("../assets/images/flag.svg");
-  background-repeat: no-repeat;
-  padding-right: 0;
-  padding-left: 5rem;
-  background-size: auto 80%;
-  background-position-y: 100%;
-}
-
-@media (max-width: 767px) {
-  .topScore {
-    padding-left: 0;
-    background-size: 50%;
-    background-position-x: center;
-  }
-}
-
-#greet,
-#gameOverText {
-  font-size: 5vmin;
-  font-family: "Bungee Outline", cursive;
-  letter-spacing: 0.5rem;
-  color: #ff3824;
-  text-shadow: 0px 0px 1rem #ff3824;
+.lead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  flex: none;
+  width: 100%;
+  max-width: 358px;
   text-align: center;
 }
 
-.scoreList {
-  padding: 1rem 0.5rem 1rem 3rem;
-  background-color: rgba(0, 0, 0, 0.6);
+.startInfo,
+.gameOverInfo {
+  display: grid;
+  gap: var(--s-1);
 }
 
-.lbScore {
-  font-size: 1.5vmin;
-  margin: 2vmin 1vmin;
-  color: #0ff0fc;
+.startInfo {
+  gap: var(--s-3);
+  margin-bottom: var(--s-2);
 }
 
-.lbScore > span {
-  color: #d6ff00;
-  text-shadow: 0px 0px 1vmin #ff3824;
+.legend {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  font: var(--t-s) var(--font-pixel);
+  text-transform: uppercase;
 }
 
-/* Room for the fixed sign-in hint, kept even without it so Play never moves. */
-.overlay:has(.globalBoard:not(.hidden)) {
-  padding-bottom: 5rem;
-}
-
-@media (max-width: 767px) {
-  .overlay:has(.globalBoard:not(.hidden)) {
-    padding-bottom: 8rem;
-  }
-}
-
-@media (max-height: 500px) {
-  .overlay:has(.globalBoard:not(.hidden)) {
-    padding-bottom: 2.75rem;
-  }
-}
-
-/* Takes only the height left over, and scrolls on short screens. */
-.boards {
+.keys {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 1.5vmin;
-  max-width: 100%;
-  min-height: 3rem;
-  overflow-y: auto;
+  gap: var(--s-1);
 }
 
-.boards:focus-visible {
-  outline: 3px solid #ff3824;
-  outline-offset: -3px;
+.keys > kbd {
+  padding-block: 6px;
 }
 
-/* An empty local board, or one with nothing to compare against, needs no heading. */
-.localBoard:has(ol:empty),
-.localBoard:has(~ .globalBoard.hidden) .boardTitle {
+.finalScore {
+  font: var(--t-xl) var(--font-pixel);
+  color: var(--c-ship);
+}
+
+.bestLine {
+  font: var(--t-m) var(--font-pixel);
+  text-transform: uppercase;
+}
+
+.bestLine.isNewBest::before {
+  content: "★ " / "";
+}
+
+.bestLine.isNewBest::after {
+  content: " ★" / "";
+}
+
+#startGameBtn {
+  min-width: min(12em, 100%);
+}
+
+.signInHintRegion {
+  width: 100%;
+}
+
+/* Kept after every Run, so the late hint moves nothing. */
+#gameOverInfo:not(.hidden) ~ .signInHintRegion {
+  min-height: 76px;
+}
+
+.signInHint {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8.5em, 100%), 1fr));
+  gap: 4px var(--s-1);
+}
+
+.signInHint > p {
+  grid-column: 1 / -1;
+}
+
+.signInHint > .btn {
+  padding-inline: var(--s-1);
+}
+
+/* The hint text takes two lines here. */
+@media (max-width: 359px) {
+  #gameOverInfo:not(.hidden) ~ .signInHintRegion {
+    min-height: 100px;
+  }
+}
+/* #endregion */
+
+/* #region Boards */
+.boards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  flex: none;
+  width: 100%;
+  max-width: 358px;
+}
+
+.localBoard:has(ol:empty) {
   display: none;
 }
 
 .boardTitle {
-  font-size: max(10px, 1.5vmin);
+  margin-bottom: var(--s-1);
+  font: var(--t-s) var(--font-pixel);
   text-align: center;
-  text-transform: uppercase;
-  margin-bottom: 0.5rem;
 }
 
-.globalBoard {
-  width: 17rem;
-  max-width: 100%;
-  font-size: max(10px, 1.5vmin);
+.scoreList,
+.globalBody {
+  container-type: inline-size;
+  padding: var(--s-1);
+  background-color: var(--c-hole);
+  border: 4px solid var(--c-beam);
+}
+
+.scoreList,
+.globalScores {
+  --row: 24px;
+  list-style: none;
+  counter-reset: rank;
+}
+
+.boards li {
+  display: grid;
+  column-gap: var(--s-1);
+  text-align: right;
+  counter-increment: rank;
+}
+
+.boards li::before {
+  content: counter(rank);
+  color: var(--c-text);
+  text-align: left;
+}
+
+/* Rank, Score, date. Room for 6 digits, so Scores line up. */
+.lbScore {
+  grid-template-columns: 2em minmax(6em, auto) minmax(0, 1fr);
+}
+
+.boards li,
+.globalScores {
+  font: 16px / var(--row) var(--font-pixel);
+  color: var(--c-ship);
+}
+
+.lbDate {
+  font: 16px / var(--row) var(--font-body);
+  color: var(--c-text);
+  overflow-wrap: anywhere;
+}
+
+/* `font` resets this, so it is set on the numbers themselves. */
+#cScore,
+#tScore,
+#lastScore,
+.boards li,
+.lbDate {
+  font-variant-numeric: tabular-nums;
 }
 
 /* The list and its status share one cell, so the height never changes. */
 .globalBody {
   display: grid;
-  padding: 0.75rem;
-  border: 2px dotted #0ff0fc;
-  background-color: rgba(0, 0, 0, 0.6);
 }
 
 .globalBody > * {
   grid-area: 1 / 1;
 }
 
-/* Ranks 1-5 and 6-10 side by side. Two classes, to keep the rows while empty (beats ol:empty). */
-.globalBoard .globalScores {
+/* Ranks 1-5 and 6-10 side by side. */
+.globalScores {
   display: grid;
+  grid-template: repeat(5, var(--row)) / 1fr 1fr;
   grid-auto-flow: column;
-  grid-template-rows: repeat(5, 2em);
-  grid-auto-columns: 1fr;
-  align-items: center;
-  list-style: decimal inside;
-  color: #d6ff00;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  column-gap: 2em;
+}
+
+.globalScores > li {
+  grid-template-columns: 2em 1fr;
 }
 
 .globalStatus {
   place-self: center;
   text-align: center;
-  line-height: 2em;
 }
 
-/* Landscape phones: fit all ten rows without scrolling. */
-@media (max-height: 500px) {
-  .boardTitle {
-    margin-bottom: 0.25rem;
-  }
-
-  .globalBody {
-    padding: 0.25rem 0.75rem;
-  }
-
-  .globalBoard .globalScores {
-    grid-template-rows: repeat(5, 1.5em);
+/* In em, so enlarged text switches too: two columns of 6 digits, then rank + Score + date. */
+@container (max-width: 18.9em) {
+  .globalScores {
+    grid-template: repeat(10, var(--row)) / 1fr;
   }
 }
 
-.spaceBtn {
-  display: inline-block;
-  font-size: 2.5vmin;
-  margin: 5vmin;
-  padding: 1.5vmin 3vmin;
-  transition: all 0.5s;
-  filter: hue-rotate(0deg);
-  color: #fff;
-  text-decoration: none;
-  border-top-left-radius: 2rem 0.5rem;
-  border-top-right-radius: 2rem 0.5rem;
-  border-bottom-right-radius: 2rem 0.5rem;
-  border-bottom-left-radius: 2rem 0.5rem;
-  text-transform: uppercase;
-  cursor: pointer;
-}
+@container (max-width: 14.4em) {
+  .lbScore {
+    grid-template-columns: 2em 1fr;
+  }
 
-.spaceBtn,
-.spaceBtn::before {
-  background: rgba(73, 155, 234, 1);
-  background: -moz-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -webkit-gradient(
-    left bottom,
-    right top,
-    color-stop(0%, rgba(73, 155, 234, 1)),
-    color-stop(100%, rgba(26, 188, 156, 1))
-  );
-  background: -webkit-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -o-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: -ms-linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#499bea', endColorstr='#1abc9c', GradientType=1 );
-}
-
-.spaceBtn:hover {
-  filter: hue-rotate(135deg);
-}
-
-.btn-shiny {
-  box-shadow: 0px 0px 5rem 0px #0ff0fc, 0px 0px 4rem 0px #00fec3, 0px 0px 3rem 0px #d6ff00;
-}
-
-.btn-mini {
-  font-size: 0.8rem;
-  margin: 0;
-}
-
-.settings {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 0.5rem;
-  margin: 0;
-  background: rgba(0, 0, 0);
-  flex: 0 0 auto;
-}
-
-.music {
-  display: flex;
-}
-
-/* Ripple button */
-.btn {
-  width: 100px;
-  height: 50px;
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: hue-rotate(0deg);
-  border-radius: calc(50px / 2);
-  overflow: hidden;
-  -webkit-animation: changeColor2 0.6s ease forwards;
-  animation: changeColor2 0.6s ease forwards;
-}
-
-@media (max-width: 767px) {
-  .btn {
-    transform: scale(0.8) translateX(-10px);
+  .lbDate {
+    grid-column: 1 / -1;
   }
 }
+/* #endregion */
 
-.btn > * {
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
+/* #region Settings */
+.gear {
+  position: fixed;
+  left: calc(var(--s-2) + env(safe-area-inset-left));
+  bottom: calc(var(--s-2) + env(safe-area-inset-bottom));
+  width: 48px;
+  padding: 0;
 }
 
-.btn .ripple.ripple--dark {
-  z-index: 1;
-  -webkit-transform: scale(4.8);
-  transform: scale(4.8);
-  -webkit-transition: 0.6s ease;
-  transition: 0.6s ease;
-}
-
-.btn .ripple.ripple--light {
-  z-index: 2;
-  -webkit-transform: scale(1);
-  transform: scale(1);
-  -webkit-transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease, -webkit-transform 0s ease;
-}
-
-.btn.btn--checked {
-  filter: hue-rotate(135deg);
-  -webkit-animation: changeColor1 0.6s ease forwards;
-  animation: changeColor1 0.6s ease forwards;
-}
-
-.btn.btn--checked .ripple.ripple--dark {
-  z-index: 2;
-  -webkit-transform: scale(1);
-  transform: scale(1);
-  -webkit-transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, -webkit-transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease;
-  transition: z-index 0s 0.6s ease, transform 0s ease, -webkit-transform 0s ease;
-}
-
-.btn.btn--checked .ripple.ripple--light {
-  z-index: 1;
-  -webkit-transform: scale(4.8);
-  transform: scale(4.8);
-  -webkit-transition: 0.6s ease;
-  transition: 0.6s ease;
-}
-
-.toggle {
-  width: 35px;
-  height: 35px;
-  position: absolute;
-  top: 8px;
-  border-radius: 50%;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toggle img {
-  width: 60%;
-}
-
-.toggle.toggle--dark {
-  left: 8px;
-  background: none;
-}
-
-.toggle.toggle--dark img {
-  display: none;
-}
-
-.btn--checked .toggle.toggle--dark {
-  background: linear-gradient(45deg, rgba(73, 155, 234, 1) 0%, rgba(26, 188, 156, 1) 100%);
-  filter: hue-rotate(-135deg);
-}
-
-.btn--checked .toggle.toggle--dark img {
+.gear::before,
+.musicBtn::before {
+  content: "";
   display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: auto;
+  background: url("../assets/images/settings.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
 }
 
-.toggle.toggle--light {
-  right: 8px;
-  filter: hue-rotate(135deg);
+.gear[aria-expanded="true"]::before {
+  background-image: url("../assets/images/close.png");
 }
 
-.btn--checked .toggle.toggle--light {
-  background: none;
-}
-
-.btn--checked .toggle.toggle--light img {
-  display: none;
-}
-
-.ripple {
-  width: 35px;
-  height: 35px;
-  position: absolute;
-  top: 8px;
-  border-radius: 50%;
-}
-
-.ripple.ripple--dark {
-  left: 8px;
-}
-
-.ripple.ripple--light {
-  right: 8px;
-}
-
-.howToPlay {
-  line-height: 2.5rem;
-}
-
-.howToPlay > code {
-  display: inline-block;
-  border: 1px solid;
-  padding: 0 0.4rem;
-  text-transform: uppercase;
-  border-radius: 4px;
-  box-shadow: -2px 2px 0px 0px;
-  top: -3px;
-  position: relative;
-  letter-spacing: 2px;
-  line-height: 1.5rem;
-}
-
-@media (max-width: 767px) {
-  .howToPlay {
-    line-height: 1.2rem;
-  }
-}
-
-.authorInfo {
-  text-transform: uppercase;
+/* Below the HUD, which shows Best drop to 0 after Reset Scores. */
+.settingsModal {
+  position: fixed;
+  inset: calc(var(--hud) + var(--s-2)) calc(var(--s-2) + env(safe-area-inset-right))
+    calc(72px + env(safe-area-inset-bottom)) calc(var(--s-2) + env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  max-width: 640px;
+  margin-inline: auto;
+  background-color: var(--c-panel);
+  border: 4px solid var(--c-beam);
 }
 
 .info {
-  width: 100%;
-  text-align: center;
-  padding: 4vw;
-  line-height: 1.5rem;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: var(--s-2);
   overflow-y: auto;
+  scroll-padding: var(--s-2);
 }
 
-/* Auto margins space the blocks and, unlike space-around, never clip the top. */
 .info > * {
-  margin-block: auto;
-  flex-shrink: 0;
+  max-width: 480px;
+  margin-inline: auto;
 }
 
-.profile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 2rem;
+.info > * + * {
+  margin-top: var(--s-3);
+}
+
+.info h2 {
+  margin-bottom: var(--s-1);
+}
+
+.info .btn {
+  width: 100%;
+  padding-inline: 4px;
+}
+
+.profile,
+.signInOptions,
+.emailSignIn,
+.verifyEmail,
+.howToPlay {
+  display: grid;
+  gap: var(--s-1);
 }
 
 .profileChip {
-  max-width: 100%;
-  padding: 0.3rem 0.8rem;
-  border: 0.15rem dotted;
-  background-color: #00ffbf;
+  padding: var(--s-1);
+  background-color: var(--c-hole);
   overflow-wrap: anywhere;
 }
 
 /* Reserved before the cloud answers. */
 .profileBest {
-  min-height: 1.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.signInOptions,
-.emailSignIn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-}
-
-.emailSignIn {
-  max-width: 20rem;
-  margin-top: 0.75rem;
+  min-height: 24px;
 }
 
 .emailSignIn input {
   width: 100%;
-  padding: 0.5rem;
-  font: 16px monospace;
-  color: #151515;
-  background: #fff;
-  border: 2px solid darkslateblue;
-  border-radius: 4px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 var(--s-1);
+  font: var(--t-s) var(--font-body);
+  color: var(--c-text);
+  background-color: var(--c-void);
+  border: 4px solid var(--c-beam);
+  border-radius: 0;
 }
 
-/* Four lines reserved, so a message never moves the content below. */
+/* Room for the longest message, so it never moves the content below. */
 .profileStatus {
-  min-height: 4.8rem;
-  line-height: 1.2rem;
+  min-height: 120px;
 }
 
-.profile .spaceBtn:disabled {
-  filter: none;
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.verifyEmail {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-}
-
-.textLink {
-  padding: 0.25rem;
-  font: inherit;
-  color: inherit;
-  text-decoration: underline;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-
-.textLink:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.profile input:focus-visible,
-.profile a:focus-visible,
-.profile button:focus-visible,
-.signInHint button:focus-visible {
-  outline: 3px solid #ff3824;
-  outline-offset: 2px;
-}
-
-.overlay > .signInHintRegion {
-  position: fixed;
-  bottom: 1.5vmin;
-  left: 8vmin;
-  right: 8vmin;
-  margin: 0;
-  display: flex;
-  justify-content: center;
-}
-
-.signInHint {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
-  line-height: 1.5rem;
-  text-align: center;
-  background-color: rgba(0, 0, 0, 0.85);
-  border: 2px dotted #0ff0fc;
-}
-
-/* Landscape phones: stay below the Play button. */
-@media (max-height: 500px) {
-  .overlay > .signInHintRegion {
-    bottom: 0.5vmin;
-  }
-
-  .signInHint {
-    padding: 0.25rem 0.5rem;
+@media (max-width: 359px) {
+  .profileStatus {
+    min-height: 144px;
   }
 }
 
-.gameInstructions {
-  width: 80%;
-  margin: auto;
-}
-
-.gameInstructions h2 {
-  margin: 0;
-  margin-bottom: 2rem;
-  font-size: 2rem;
-}
-
-@media (max-width: 767px) {
-  .gameInstructions {
-    width: 90%;
-  }
-
-  .gameInstructions h2 {
-    font-size: 1.5rem;
-    margin-bottom: 1.5rem;
-  }
-}
-
-.settingsModal {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  margin: auto;
-  width: 80vw;
-  height: 80vh;
-  overflow: hidden;
-  background-color: rgba(250, 250, 250, 0.9);
-  padding: 0.4rem;
-  color: darkslateblue;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-}
-
-@media (max-width: 767px) {
-  .settingsModal {
-    width: 90vw;
-  }
-}
-
-.cogWheel {
-  width: 5vmin;
-  height: 5vmin;
-  background-image: url(../assets/images/cog.svg);
-  background-repeat: no-repeat;
-  background-size: contain;
-  position: fixed;
-  left: 1.5vmin;
-  bottom: 1.5vmin;
-  margin: 0;
-}
-
-.cogWheel.rotateL {
-  animation-name: rotateLeft;
-}
-
-.cogWheel.rotateR {
-  animation-name: rotateRight;
-}
-
-.author > span {
-  letter-spacing: 5px;
-  text-decoration: underline;
-  display: inline-block;
-  text-decoration-style: dotted;
-}
-
-#authorName {
-  font-size: 3rem;
-  margin: 1rem 0;
-  font-family: "Bungee Outline", cursive;
-  line-height: 1.8;
-  font-weight: 900;
-  text-shadow: 0px 0px 1px;
-  text-align: center;
-  margin-bottom: 0;
-}
-
-@media (max-width: 767px) {
-  #authorName {
-    font-size: 2rem;
-    line-height: 0.9;
-  }
-
-  #authorName span:nth-child(7) {
-    display: block !important;
-  }
-}
-
-#authorName.animatedText span {
-  animation: standOut 0.5s 0s linear;
-  display: inline-block;
-  animation-duration: 0.3s;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-
-#authorName.animatedText :nth-child(13n + 0) {
-  animation-delay: -0.6s;
-  color: #640a64;
-}
-
-#authorName.animatedText :nth-child(13n + 1) {
-  animation-delay: -0.5538461538s;
-  color: #780a8c;
-}
-
-#authorName.animatedText :nth-child(13n + 2) {
-  animation-delay: -0.5076923077s;
-  color: #8c0a7d;
-}
-
-#authorName.animatedText :nth-child(13n + 3) {
-  animation-delay: -0.4615384615s;
-  color: #a00a6e;
-}
-
-#authorName.animatedText :nth-child(13n + 4) {
-  animation-delay: -0.4153846154s;
-  color: #b40a96;
-}
-
-#authorName.animatedText :nth-child(13n + 5) {
-  animation-delay: -0.3692307692s;
-  color: #c80a87;
-}
-
-#authorName.animatedText :nth-child(13n + 6) {
-  animation-delay: -0.3230769231s;
-  color: #dc0a78;
-}
-
-#authorName.animatedText :nth-child(13n + 7) {
-  animation-delay: -0.2769230769s;
-  color: #f00a69;
-}
-
-#authorName.animatedText :nth-child(13n + 8) {
-  animation-delay: -0.2307692308s;
-  color: #690a91;
-}
-
-#authorName.animatedText :nth-child(13n + 9) {
-  animation-delay: -0.1846153846s;
-  color: #7d0a82;
-}
-
-#authorName.animatedText :nth-child(13n + 10) {
-  animation-delay: -0.1384615385s;
-  color: #910a73;
-}
-
-#authorName.animatedText :nth-child(13n + 11) {
-  animation-delay: -0.0923076923s;
-  color: #a50a64;
-}
-
-#authorName.animatedText :nth-child(13n + 12) {
-  animation-delay: -0.0461538462s;
-  color: #b90a8c;
+.authorName {
+  font: var(--t-s) var(--font-pixel);
+  text-transform: uppercase;
 }
 
 .contactInfo {
-  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-1);
+  margin-top: var(--s-1);
+}
+
+.settings {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  padding: var(--s-2);
+  background-color: var(--c-void);
+}
+
+.settings > .btn {
+  flex: 1 1 auto;
+}
+
+.musicBtn {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  gap: var(--s-1);
 }
 
-.ciItem {
-  text-transform: uppercase;
-  margin: 1rem;
-  border: 0.15rem dotted;
-  padding: 0.5rem 0.8rem;
-  background-color: #00ffbf;
-  animation: changeBorderStyle 1.2s ease infinite;
-  text-decoration: none;
+.musicBtn::before {
+  margin: 0;
+  background-image: url("../assets/images/mute.png");
 }
 
-@media (max-width: 767px) {
-  .ciItem {
-    margin: 0.4rem 0.2rem;
-    font-size: 0.45rem;
-    padding: 0.1rem 0.3rem;
+.musicBtn[aria-pressed="true"]::before {
+  background-image: url("../assets/images/sound-on.png");
+}
+
+/* As wide as "Music off", so the toggle never resizes. */
+#musicLabel {
+  width: 9em;
+  text-align: left;
+}
+/* #endregion */
+
+/* #region Screens */
+@media (min-width: 768px) {
+  .stat {
+    font: var(--t-l) var(--font-pixel);
   }
 }
 
-.lastscore {
-  display: flex;
-  align-items: center;
-  font-size: 2.5vmin;
+@media (min-width: 768px) and (min-height: 501px) {
+  .title {
+    font: var(--t-l) var(--font-pixel);
+  }
+
+  .lead {
+    max-width: 400px;
+  }
+
+  .lead,
+  .gameOverInfo {
+    gap: var(--s-2);
+  }
+
+  .boards {
+    flex-direction: row;
+    justify-content: center;
+    max-width: none;
+  }
+
+  .boards > * {
+    flex: 0 1 358px;
+  }
+
+  .scoreList,
+  .globalScores {
+    --row: 32px;
+  }
 }
 
-.lastscore > #lastScore {
-  color: #00cbfa;
-  font-size: 6vmin;
-  margin: 0 2vmin;
-  text-shadow: -2px 2px 1px orangered;
+/* Short screens: the gear gets a strip on the left instead of below. */
+@media (max-height: 500px) and (min-width: 400px) {
+  .screen {
+    bottom: 0;
+    left: calc(64px + env(safe-area-inset-left));
+    padding-block: var(--s-1);
+    padding-left: var(--s-1);
+  }
+
+  .settingsModal {
+    top: calc(var(--s-2) + env(safe-area-inset-top));
+    bottom: calc(var(--s-2) + env(safe-area-inset-bottom));
+    left: calc(72px + env(safe-area-inset-left));
+  }
+
+  /* No room below the HUD, so Settings covers it. */
+  body:has(#settingsModal:not(.hidden)) .header {
+    visibility: hidden;
+  }
 }
 
-.lastscore > span.highlight {
-  animation: zoomInside 3s ease-in-out;
+/* Landscape phones: Play left, boards right, and only the boards scroll. */
+@media (max-height: 500px) and (min-width: 667px) {
+  .screen:has(.boards li, .globalBoard:not(.hidden)) {
+    flex-direction: row;
+    align-items: safe center;
+    justify-content: center;
+    gap: var(--s-1);
+  }
+
+  .screen:has(.boards li, .globalBoard:not(.hidden)) > .lead {
+    flex: 0 1 358px;
+    min-width: 300px;
+  }
+
+  .boards {
+    flex: 0 1 358px;
+    max-height: 100%;
+    overflow-y: auto;
+  }
 }
 
-#starry {
-  position: fixed;
-  width: 100%;
-  height: auto;
-  z-index: -1;
-  background-color: #151515;
+/* Zoomed-in phones: the whole panel scrolls, or its buttons would fill it. */
+@media (max-height: 320px) {
+  .settingsModal {
+    overflow-y: auto;
+    scroll-padding: var(--s-2);
+  }
+
+  .info {
+    flex: none;
+    overflow: visible;
+  }
 }
+
+/* Shadows and fills are dropped here, so controls get a real edge. */
+@media (forced-colors: active) {
+  .btn {
+    border: 2px solid;
+  }
+
+  .btn:disabled {
+    border-style: dashed;
+  }
+
+  .gear::before,
+  .musicBtn::before {
+    forced-color-adjust: none;
+    background-color: var(--c-void);
+  }
+}
+/* #endregion */

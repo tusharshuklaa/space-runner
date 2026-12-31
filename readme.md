@@ -6,10 +6,10 @@
 
 ## How to play
 
-`CLICK anywhere` on the page **OR** press `SPACEBAR` | `Arrow-Up` | `w` to make the character (_spaceship with a little alien_) jump.
+`CLICK anywhere` on the page **OR** press `SPACEBAR` | `Arrow-Up` | `w` to make the Ship Boost.
 
 <center style="text-align: center">
-<img alt="Space Runner" style="margin: auto;" src="./dist/assets/images/ufo.svg" width="250"/>
+<img alt="Space Runner" style="margin: auto;" src="./dist/assets/images/favicon.png" width="128"/>
 </center>
 
 Dodge the random space obstacles and pass through the visible openings. The more debris you pass through, the more you will score. You earn `10 points` for clearing one obstacle.
@@ -21,7 +21,7 @@ The game is temporarily hosted on github and can be played [here](https://tushar
 ### Features
 
 * Space Theme
-* Soothing background music
+* Chiptune background music
 * Settings to enable/disable music
 * Button to reset Leaderboard
 * Locally saved Leaderboard
@@ -29,7 +29,7 @@ The game is temporarily hosted on github and can be played [here](https://tushar
 
 ### Supported Devices for playing
 
-Currently the game is not much optimized to be played on mobile (haven't tested for tablet) and is only good for Desktop/Laptop. However the optimization is under development and soon would be available.
+Any current desktop or mobile browser, in portrait or landscape. Layouts are checked in Chromium from 320px wide; real phones are not tested yet.
 
 ### Screenshot
 
@@ -83,7 +83,7 @@ This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md
 ## Acknowledgments
 
 * Inspired by this [video](https://www.youtube.com/watch?v=3SsYZDJdeXk&t=692s) by [ShawnJBeaton](www.twitter.com/ShawnJBeaton)
-* Amazing background music [Jarico - Island](https://www.youtube.com/watch?v=opYAyx1Humc) from [No Copyright Sounds - Best OF](https://www.youtube.com/channel/UCSzcVCMElb5kfvJWqC6vH2Q)
-* Images from [SVG Repo](https://www.svgrepo.com/)
+* Background music [Interstellar Fleet 1](https://opengameart.org/content/interstellar-fleet-1) by Zane Little Music and hit sound by [Juhani Junkala](https://opengameart.org/content/512-sound-effects-8-bit-style), both CC0 (see [audio licenses](dist/assets/audio/LICENSES.md))
+* Pixel art is original, drawn by [scripts/generate-sprites.ts](scripts/generate-sprites.ts) (`bun run sprites`)
 * Many other inspirations from [Codepen](https://codepen.io/)
 * And the amazing [Google Fonts](https://fonts.google.com/)

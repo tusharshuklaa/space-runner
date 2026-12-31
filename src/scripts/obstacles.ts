@@ -1,7 +1,9 @@
-import { headerHeight, pipeColorPalette } from "./constants";
+import { headerHeight } from "./constants";
+import replay from "./replay";
 import { $, getStyle, getTranslateX } from "./util";
 
 export default class Obstacles {
+  playfield: HTMLElement;
   obstacles: NodeListOf<HTMLElement>;
   holes: NodeListOf<HTMLElement>;
   width: number;
@@ -9,6 +11,7 @@ export default class Obstacles {
   currentScore: HTMLElement;
 
   constructor(selector: string) {
+    this.playfield = $(".gameContainer") as HTMLElement;
     this.obstacles = $(selector) as NodeListOf<HTMLElement>;
     this.holes = $(".hole") as NodeListOf<HTMLElement>;
     this.width = getStyle(this.obstacles[0], "width");
@@ -38,26 +41,20 @@ export default class Obstacles {
     // It should return -35 to -95
     const random = -(Math.random() * 60 + 35);
     const hole = o.querySelector(".hole")! as HTMLElement;
-    const topPos = `${100 + random}%`;
-    const bottomPos = `${125 + random}%`;
     const pipe = o.querySelector(".pipe")! as HTMLElement;
-    const pipeColor = pipeColorPalette[Math.floor(Math.random() * pipeColorPalette.length)];
-    const backgroundVal = `linear-gradient(
-      ${pipeColor} ${topPos},
-      transparent ${topPos},
-      transparent ${bottomPos},
-      ${pipeColor} ${bottomPos}
-    )`;
     hole.style.top = `${random}%`;
-    pipe.style.backgroundImage = backgroundVal;
+    pipe.style.setProperty("--gap-top", `${100 + random}%`);
   }
 
   updateScore(): void {
     this.score += 10;
     this.currentScore.textContent = this.score.toString();
+    replay(this.playfield, "isCleared");
   }
 
   resetPosition(): void {
+    this.score = 0;
+    this.currentScore.textContent = "0";
     let initialPosition = 50;
     this.obstacles.forEach((o) => {
       initialPosition = initialPosition + 25;
@@ -66,7 +63,7 @@ export default class Obstacles {
   }
 
   pause(): void {
-    this.currentScore.textContent = "0";
+    this.playfield.classList.remove("isCleared");
     this.obstacles.forEach((o) => {
       const pipeLeft = getTranslateX(o) + 3;
       o.classList.remove("moving");

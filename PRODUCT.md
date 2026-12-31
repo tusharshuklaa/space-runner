@@ -29,7 +29,6 @@ Existing v1.2 baseline (in repo today):
 - DOM/CSS gameplay with a starry `<canvas>` backdrop, two scrolling obstacle beams with randomized 25% vertical gaps, `10` points per cleared obstacle, and top-5 local leaderboard (`tsSRLB`).
 - Single-input controls: click anywhere, `Space`, `ArrowUp`, or `w`.
 - Music (`bgMusic.ogg`) and hit SFX (`hit.mp3`) with persisted mute preference (`tsSRMP`), plus a settings/how-to-play/author-credits modal.
-- Known baseline gaps: `webpack.config.js` / `webpack.config.prod.js` reference `./src/scripts/App.ts` while the file is `src/scripts/app.ts`; `readme.md` still notes desktop-only support despite `max-width: 767px` CSS rules; `index.html` locks viewport zoom (`user-scalable=0`).
 
 Confirmed constraints and direction:
 - Guests must always be able to play immediately with local scores; sign-in is strictly optional.
@@ -51,14 +50,15 @@ Explicitly undecided:
 
 - Name: `Space Runner`
 - Author attribution: Tushar Shukla (links in `index.html` and `readme.md`).
-- No binding visual system, palette, typography, or asset set carries forward; existing UFO, audio, and font assets may be improved or replaced.
+- No binding visual system, palette, typography, or asset set carries forward; existing audio and font assets may be improved or replaced.
 
 ## Evidence on Hand
 
 - Playable v1.2 source and built bundle: `index.html`, `src/scripts/*.ts`, `dist/styles/essential.css`, `dist/styles/style.css`, `dist/game.js`.
-- Existing media/font assets under `dist/assets/` (`images/ufo.svg`, `images/cog.svg`, `images/flag.svg`, `images/sound.svg`, `images/mute.svg`, `images/favicon.ico`, `audio/bgMusic.ogg`, `audio/hit.mp3`, `fonts/BungeeOutline-Regular.ttf`, `fonts/PressStart2P-Regular.ttf`).
+- Existing media/font assets under `dist/assets/` (pixel sprite sheets and icons in `images/`, drawn by `scripts/generate-sprites.ts`; `audio/bgMusic.ogg`, `audio/hit.mp3`, `fonts/PressStart2P-Regular.ttf`).
+- Audio provenance: `bgMusic.ogg` and `hit.mp3` are CC0; sources in `dist/assets/audio/LICENSES.md`.
 - Project docs: `readme.md`, `LICENSE.md`, `AGENTS.md`.
-- Absences (do not fabricate): no backend/auth code, no `three.js` setup, no `DESIGN.md` or brand guidelines, no mobile/tablet playtest findings, no player metrics or testimonials, and no documented redistribution license for `dist/assets/audio/bgMusic.ogg` beyond README credit (`Jarico - Island`).
+- Absences (do not fabricate): no `three.js` setup, no `DESIGN.md` or brand guidelines, no mobile/tablet playtest findings, and no player metrics or testimonials.
 
 ## Product Principles
 
@@ -71,4 +71,5 @@ Explicitly undecided:
 ## Accessibility & Inclusion
 
 - Confirmed: keyboard + touch/pointer parity with single-input mobile play.
-- Open / not yet decided: formal WCAG target, reduced-motion handling (no `prefers-reduced-motion` rules exist today), contrast/color-blind safety for obstacles and HUD, and removing the pinch-zoom lock (`user-scalable=0`) in `index.html`.
+- In place: pinch-zoom works; one visible focus ring on every control; targets of at least 44px; text contrast of at least 4.5:1; Beams, Debris, Ship and HUD told apart by shape, texture and luminance, not hue alone (see `.scratch/pixel-art-design/overlay-contract.md`); reduced motion for every moment (see the [motion contract](.scratch/pixel-art-design/motion-contract.md)).
+- Open / not yet decided: formal WCAG target, and testing with colour-blind and screen-reader players.

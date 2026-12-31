@@ -25,7 +25,6 @@ export default async function showProfilePanel(
   const password = $("#signInPassword") as HTMLInputElement;
   const submit = $("#emailSubmit") as HTMLButtonElement;
   const hint = $("#signInHint") as HTMLElement;
-  const modal = $("#settingsModal") as HTMLElement;
   const toggle = $("#toggleSettings") as HTMLElement;
   const forgot = $("#forgotPassword") as HTMLButtonElement;
   const playerOptions = $("#playerOptions") as HTMLElement;
@@ -278,11 +277,11 @@ export default async function showProfilePanel(
     );
   });
 
-  // Capture runs before app.ts stops the event, while the modal is still closed.
+  // Capture runs before app.ts opens the modal.
   toggle.addEventListener(
     "click",
     () => {
-      if (!modal.classList.contains("lsil")) sync();
+      if (toggle.getAttribute("aria-expanded") !== "true") sync();
     },
     { capture: true },
   );
@@ -292,7 +291,7 @@ export default async function showProfilePanel(
     // Keeps this click from reaching anything behind the modal.
     event.stopPropagation();
     hint.classList.add("hidden");
-    if (!modal.classList.contains("lsil")) toggle.click();
+    if (toggle.getAttribute("aria-expanded") !== "true") toggle.click();
     google.focus();
   });
   for (const id of ["#dismissSignInHint", "#startGameBtn"]) {

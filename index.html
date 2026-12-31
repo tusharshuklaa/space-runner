@@ -7,28 +7,29 @@
     connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com/recaptcha/;
     frame-src https://space-runner-6017e.firebaseapp.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/;
     object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Space Runner</title>
   <meta name='referrer' content='strict-origin'></meta>
-  <link rel='shortcut icon prefetch' as='image' href='./dist/assets/images/favicon.ico' type='image/x-icon' />
-  <link rel='preload' as='font' href='./dist/assets/fonts/BungeeOutline-Regular.ttf' type='font/ttf' crossOrigin='anonymous'></link>
+  <link rel='icon' href='./dist/assets/images/favicon.png' type='image/png' />
+  <link rel='preload' as='font' href='./dist/assets/fonts/PressStart2P-Regular.ttf' type='font/ttf' crossorigin='anonymous' />
   <link rel='preload' href='./dist/styles/essential.css' as='style' />
   <link rel='stylesheet' href='./dist/styles/essential.css' />
   <link rel="stylesheet" href="./dist/styles/style.css" />
-  <script type='module' src="./dist/game.js"></script>
+  <link rel="stylesheet" href="./dist/styles/motion.css" />
+  <!-- blocking: the stored Scores are in place before the first paint, so nothing jumps. -->
+  <script type='module' src="./dist/game.js" blocking="render"></script>
 </head>
 
 <body>
   <canvas id="starry"></canvas>
   <header class="header">
-    <div class="score">
-      <span>Score: </span>
-      <span id="cScore" class="scoreNum">0</span>
+    <div class="stat">
+      <span class="statLabel">Score</span>
+      <span id="cScore">0</span>
     </div>
-    <h1 class="title">Space Runner</h1>
-    <div class="score topScore">
-      <span>Top Score: </span>
-      <span id="tScore" class="scoreNum">0</span>
+    <div class="stat statBest">
+      <span class="statLabel">Best</span>
+      <span id="tScore">0</span>
     </div>
   </header>
 
@@ -44,68 +45,81 @@
         <div class="hole"></div>
       </div>
 
-      <div id="character"></div>
+      <div id="character">
+        <div class="puff"></div>
+        <div class="ship"></div>
+        <span class="scorePop" aria-hidden="true">+10</span>
+      </div>
+      <div class="blackHole"></div>
+      <div class="clearStrip"></div>
     </section>
 
     <section class="overlay" id="overlay">
-      <div class="userIntro">
-        <h2 id="greet">Ready, Steady, SWOOOSH!</h2></span></h2>
-        <h2 id="gameOverText" class="hidden">GAME OVER!</h2>
-      </div>
-      <div class="lastscore hidden" id="c_lastscore">
-        <span>You scored</span>
-        <span id="lastScore"></span>
-        <span>points!</span>
-      </div>
-      <div class="boards" id="boards" role="group" aria-label="Scores">
-        <section class="localBoard" aria-labelledby="localTitle">
-          <h2 class="boardTitle" id="localTitle">This device</h2>
-          <ol id="leaderboard" class="scoreList"></ol>
-        </section>
-        <section class="globalBoard hidden" id="globalBoard" aria-labelledby="globalTitle">
-          <h2 class="boardTitle" id="globalTitle">Global top 10</h2>
-          <div class="globalBody">
-            <ol id="globalScores" class="globalScores"></ol>
-            <p class="globalStatus" id="globalStatus" role="status"></p>
+      <div class="screen">
+        <div class="lead">
+          <div class="startInfo" id="startInfo">
+            <h1 class="title">Space Runner</h1>
+            <p class="legend">
+              <span class="keys"><kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> <kbd>Tap</kbd></span>
+              <span>Boost</span>
+            </p>
           </div>
-        </section>
-      </div>
-      <button class="spaceBtn btn-shiny" id="startGameBtn">Play</button>
-      <div class="signInHintRegion" role="status">
-        <div class="signInHint hidden" id="signInHint">
-          <p>Sign in to save your progress.</p>
-          <button type="button" class="spaceBtn btn-mini" id="openSignIn">Sign in</button>
-          <button type="button" class="spaceBtn btn-mini" id="dismissSignInHint">Dismiss</button>
+          <div class="gameOverInfo hidden" id="gameOverInfo">
+            <h2>Game over</h2>
+            <p class="finalScore"><span class="srOnly">Score </span><span id="lastScore"></span></p>
+            <p class="bestLine" id="bestLine"></p>
+          </div>
+          <button type="button" class="btn btnPrimary" id="startGameBtn">Play</button>
+          <div class="signInHintRegion" role="status">
+            <div class="signInHint hidden" id="signInHint">
+              <p>Sign in to save your progress.</p>
+              <button type="button" class="btn" id="openSignIn">Sign in</button>
+              <button type="button" class="btn" id="dismissSignInHint">Dismiss</button>
+            </div>
+          </div>
+        </div>
+        <div class="boards" id="boards" role="group" aria-label="Scores">
+          <section class="localBoard" aria-labelledby="localTitle">
+            <h2 class="boardTitle" id="localTitle">This device</h2>
+            <ol id="leaderboard" class="scoreList" role="list"></ol>
+          </section>
+          <section class="globalBoard hidden" id="globalBoard" aria-labelledby="globalTitle">
+            <h2 class="boardTitle" id="globalTitle">Leaderboard</h2>
+            <div class="globalBody">
+              <ol id="globalScores" class="globalScores" role="list"></ol>
+              <p class="globalStatus" id="globalStatus" role="status"></p>
+            </div>
+          </section>
         </div>
       </div>
-      <button aria-label="Settings button" class="cogWheel animated" id="toggleSettings"></button>
-      <section class="settingsModal animated hidden" id="settingsModal">
+      <button type="button" class="btn gear" id="toggleSettings" aria-label="Settings" aria-expanded="false" aria-controls="settingsModal"></button>
+      <section class="settingsModal hidden" id="settingsModal" role="dialog" aria-label="Settings" tabindex="-1">
         <div class="info">
           <section class="profile hidden" id="profile" aria-labelledby="profileTitle">
-            <h2 id="profileTitle">PROFILE</h2>
+            <h2 id="profileTitle">Profile</h2>
             <p class="profileChip" id="profileChip"></p>
             <p class="profileBest" id="profileBest"></p>
             <div class="signInOptions" id="signInOptions">
               <p>Sign in to keep your Personal Best. New here? Signing in creates your Player, with a password of 8 characters or more.</p>
               <p>Your best Score then shows on the public Leaderboard (email sign-ups: once verified), without your name or email.
                 <a class="textLink" href="https://github.com/tusharshuklaa/space-runner#privacy" target="_blank" rel="noopener">Privacy</a></p>
-              <button type="button" class="spaceBtn btn-mini" id="googleSignIn" disabled>Sign in with Google</button>
+              <button type="button" class="btn btnPrimary" id="googleSignIn" disabled>Sign in with Google</button>
               <form class="emailSignIn" id="emailSignIn">
                 <label for="signInEmail">Email</label>
                 <input id="signInEmail" type="email" autocomplete="email" required>
                 <label for="signInPassword">Password</label>
                 <input id="signInPassword" type="password" autocomplete="current-password" minlength="6" required>
-                <button type="submit" class="spaceBtn btn-mini" id="emailSubmit" disabled>Sign in with email</button>
+                <button type="submit" class="btn" id="emailSubmit" disabled>Sign in with email</button>
                 <button type="button" class="textLink" id="forgotPassword" disabled>Forgot password?</button>
               </form>
             </div>
             <div class="signInOptions hidden" id="playerOptions">
               <div class="verifyEmail hidden" id="verifyEmail">
                 <p>Unverified: public Score won't update. Press Resend email.</p>
-                <button type="button" class="spaceBtn btn-mini" id="checkVerified" disabled>I have verified</button>
-                <button type="button" class="spaceBtn btn-mini" id="resendVerification" disabled>Resend email</button>
+                <button type="button" class="btn" id="checkVerified" disabled>I have verified</button>
+                <button type="button" class="btn" id="resendVerification" disabled>Resend email</button>
               </div>
-              <button type="button" class="spaceBtn btn-mini" id="signOut" disabled>Sign out</button>
+              <button type="button" class="btn" id="signOut" disabled>Sign out</button>
               <button type="button" class="textLink" id="deleteAccount" disabled>Delete account</button>
               <form class="emailSignIn hidden" id="deleteForm" aria-labelledby="deleteWarning">
                 <p id="deleteWarning">Delete your account, Profile and public Score for good? Scores on this device stay.</p>
@@ -113,63 +127,34 @@
                   <label for="deletePassword">Password</label>
                   <input id="deletePassword" type="password" autocomplete="current-password">
                 </div>
-                <button type="submit" class="spaceBtn btn-mini" id="confirmDelete" disabled>Delete for good</button>
+                <button type="submit" class="btn btnDanger" id="confirmDelete" disabled>Delete for good</button>
                 <button type="button" class="textLink" id="cancelDelete">Cancel</button>
               </form>
             </div>
             <p class="profileStatus" id="profileStatus" role="status"></p>
           </section>
 
-          <div class="gameInstructions">
-            <h2>HOW TO PLAY?</h2>
-            <p class="howToPlay">
-              Press <code>SPACEBAR</code>, <code>ARROW-UP</code>, <code>W</code> OR <code>CLICK</code> anywhere to jump.
-              Keep jumping to dodge the COSMIC BEAMS and don't hit the ground!
-            </p>
-          </div>
+          <section class="howToPlay" aria-labelledby="howTitle">
+            <h2 id="howTitle">How to play</h2>
+            <p>Press <kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd>, or click or tap anywhere, to Boost.</p>
+            <p>Fly the Ship through the Gap in each Beam. The Black Hole keeps pulling the Ship down: hit a Beam or reach the Event Horizon and the Run ends.</p>
+          </section>
 
-          <div class="authorInfo">
-            <div class="author">
-              <span>Created By</span>
-              <div id="authorName">
-                <span>T</span>
-                <span>U</span>
-                <span>S</span>
-                <span>H</span>
-                <span>A</span>
-                <span>R</span>
-                <span>&nbsp;</span>
-                <span>S</span>
-                <span>H</span>
-                <span>U</span>
-                <span>K</span>
-                <span>L</span>
-                <span>A</span>
-              </div>
-            </div>
-
+          <section aria-labelledby="creditsTitle">
+            <h2 id="creditsTitle">Created by</h2>
+            <p class="authorName">Tushar Shukla</p>
             <div class="contactInfo">
-              <a target="_blank" rel="nofollow" href="https://twitter.com/_Tushar_Shukla_" class="ciItem twitter">twitter</a>
-              <a target="_blank" rel="nofollow" href="https://github.com/tusharshuklaa" class="ciItem github">github</a>
-              <a target="_blank" rel="nofollow" href="https://codepen.io/tusharshukla" class="ciItem codepen">codepen</a>
-              <a target="_blank" rel="nofollow" href="https://stackoverflow.com/users/2996624/tushar-shukla" class="ciItem stackoverflow">stackoverflow</a>
+              <a target="_blank" rel="nofollow" href="https://twitter.com/_Tushar_Shukla_" class="textLink">Twitter</a>
+              <a target="_blank" rel="nofollow" href="https://github.com/tusharshuklaa" class="textLink">GitHub</a>
+              <a target="_blank" rel="nofollow" href="https://codepen.io/tusharshukla" class="textLink">CodePen</a>
+              <a target="_blank" rel="nofollow" href="https://stackoverflow.com/users/2996624/tushar-shukla" class="textLink">Stack Overflow</a>
             </div>
-          </div>
+          </section>
         </div>
 
         <div class="settings">
-          <button class="btn" id="toggleMusic" aria-label="Music Toggle Button">
-            <div class="ripple ripple--dark"></div>
-            <div class="ripple ripple--light"></div>
-
-            <div class="toggle toggle--dark">
-              <img src="./dist/assets/images/mute.svg" />
-            </div>
-            <div class="toggle toggle--light">
-              <img src="./dist/assets/images/sound.svg" />
-            </div>
-          </button>
-          <button type="button" class="spaceBtn btn-mini" id="resetScores">Reset Scores</button>
+          <button type="button" class="btn musicBtn" id="toggleMusic" aria-pressed="false"><span id="musicLabel">Music off</span></button>
+          <button type="button" class="btn btnDanger" id="resetScores">Reset Scores</button>
         </div>
       </section>
     </section>

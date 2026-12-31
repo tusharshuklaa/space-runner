@@ -18,5 +18,6 @@ describe("getReadableDate", () => {
 
   test("falls back for an invalid timestamp", () => {
     expect(getReadableDate(Number.NaN)).toBe("A few days ago!");
+    expect(getReadableDate(1e20)).toBe("A few days ago!");
   });
 });

@@ -1,6 +1,6 @@
 # Pixel-art design direction
 
-Status: ready-for-agent
+Status: resolved
 Depends on: toolchain-bun. The pixelfx evaluation informs VFX choices but is not a hard blocker — VFX moments are specified as "pending shortlist" if the evaluation lands later.
 
 ## Problem Statement
@@ -57,5 +57,33 @@ Adopt a pixel-art retro direction (ADR-0002): pixel sprites for the Ship and Deb
 
 ## Further Notes
 
-- bgMusic.ogg (Jarico - Island, No Copyright Sounds) has no documented redistribution license — PRODUCT.md flags this. The asset pass must replace it with a freely-licensed track or obtain permission; treat as a blocking sub-item before the game ships publicly.
+- Music license: resolved. `bgMusic.ogg` is now a CC0 track, and `hit.mp3` a CC0 sound; sources are in [LICENSES.md](../../dist/assets/audio/LICENSES.md). The old track (Jarico - Island) had no documented redistribution license.
 - The pixelfx evaluation feeds the VFX shortlist here; if it lands after this spec, mark VFX moments "pending shortlist" and fill them in when the evaluation completes.
+
+## Comments
+
+**2026-12-30, closed.** All four tickets are resolved.
+
+**Contracts for the 3D spec:** [assets](asset-contract.md), [motion](motion-contract.md), [overlays](overlay-contract.md). Every moment plays in [preview.html](preview.html).
+
+**Decisions**
+
+- The direction is applied to the current 2D game as well as written as contracts.
+- Debris and Fire exist only in the contracts and the preview. The game never offers them.
+- Only Esc skips a death. Boost does not.
+- After game over, a Run restarts only after 400ms without a press, for keys, mouse and touch alike.
+
+**Evidence** (headless Chromium, built page with its real Content-Security-Policy, 1280x800, 390x844 and 844x390, normal and reduced motion)
+
+- Restart: Boost every 370ms for 2s after a crash, by key, by tap mid-screen and by tap on Play Again. 18 cases of 8 Runs, touch emulated on the two phone sizes: 0 of 144 restarted by accident. A press 500ms after the last one started exactly one Run, 144 of 144, by Space, Enter, click and tap.
+- Full playthrough: 225 of 225 checks pass.
+- `bun test`: 98 pass, 81 skipped (they need the Firebase emulator). Typecheck, Biome and `bun run quality` pass.
+- Overlay worst cases at seven sizes: see the [overlay contract](overlay-contract.md#worst-cases).
+
+**Accepted limits**
+
+- At 200% text-only zoom the 80px HUD is too small for its numbers. Page zoom is fine.
+- Reset Scores has no confirmation and no undo.
+- Beam width is measured once, at load. Rotating the phone mid-session can misjudge collisions until a reload.
+
+**Still unproven:** real phones, Safari, Firefox, screen readers, colour-blind players, the audio by ear, and pixelfx `impacts/hit-flash` in a browser.
