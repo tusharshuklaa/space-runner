@@ -1,0 +1,145 @@
+import { __MUSIC_PREF_KEY__ } from "../constants";
+import endRun from "../end-run";
+import guardGameOver from "../guard-game-over";
+import loadCloud from "../load-cloud";
+import offerSignInHint from "../offer-sign-in-hint";
+import recordRun from "../record-run";
+import Score from "../Score";
+import showGlobalLeaderboard from "../show-global-leaderboard";
+import showProfilePanel from "../show-profile-panel";
+import Sound from "../sound";
+import toggleSettings from "../toggle-settings";
+import { $ } from "../util";
+import createRenderer from "./create-renderer";
+import createSimulation, { type DeathCause } from "./create-simulation";
+import isBoostKey3d from "./is-boost-key-3d";
+
+const UI_TARGET_SELECTOR =
+  "button, a, input, select, textarea, label, form, .settingsModal, .gear, .overlay";
+
+const syncCloudBest = (score: number) =>
+  loadCloud()
+    .then((cloud) => cloud?.savePersonalBest(score))
+    .catch((error) => console.warn("Cloud sync failed; scores stay on this device.", error));
+
+export default function startGame3d(): void {
+  const playBtn = $("#startGameBtn") as HTMLElement;
+  const overlay = $("#overlay") as HTMLElement;
+  const musicBtn = $("#toggleMusic") as HTMLElement;
+  const musicLabel = $("#musicLabel") as HTMLElement;
+  const settingsButton = $("#toggleSettings") as HTMLElement;
+  const resetScores = $("#resetScores") as HTMLElement;
+  const currentScore = $("#cScore") as HTMLElement;
+  const playfield = $(".gameContainer") as HTMLElement;
+
+  document.body.classList.add("isMode3d");
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "game3dCanvas";
+  canvas.setAttribute("aria-hidden", "true");
+  playfield.appendChild(canvas);
+
+  const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
+  const hitSound = new Sound("./dist/assets/audio/hit.mp3");
+  const scoreSystem = new Score();
+  const simulation = createSimulation();
+  const renderer = createRenderer(canvas, playfield, simulation);
+
+  let isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
+
+  const updateMusicButton = () => {
+    musicBtn.setAttribute("aria-pressed", `${isMusicOn}`);
+    musicLabel.textContent = isMusicOn ? "Music on" : "Music off";
+  };
+
+  const setMusicPreference = () => {
+    isMusicOn = !isMusicOn;
+    updateMusicButton();
+    localStorage.setItem(__MUSIC_PREF_KEY__, isMusicOn.toString());
+  };
+
+  const playBgMusic = () => {
+    if (isMusicOn) {
+      bgMusic.loopOn();
+      bgMusic.play();
+    }
+  };
+
+  const isUiBlocked = () =>
+    !overlay.classList.contains("hidden") ||
+    settingsButton.getAttribute("aria-expanded") === "true";
+
+  const startRun = () => {
+    currentScore.textContent = "0";
+    playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
+    simulation.start();
+    overlay.classList.add("hidden");
+    // A hidden button keeps focus for one more frame; blur so a quick key never restarts.
+    playBtn.blur();
+    playBgMusic();
+  };
+
+  const showGameOver = () => {
+    // Advance dying -> gameover immediately if endRun's timer beat the next rAF tick.
+    if (simulation.getState().phase === "dying") {
+      simulation.step(1);
+    }
+    overlay.classList.add("isGameOver");
+    overlay.classList.remove("hidden");
+    guardGameOver($(".screen") as HTMLElement);
+    playBtn.focus();
+    offerSignInHint().catch((error) => console.warn("Sign-in hint unavailable.", error));
+  };
+
+  const handleDeath = (cause: DeathCause) => {
+    if (isMusicOn) {
+      bgMusic.stop();
+      hitSound.play();
+    }
+    const finalScore = simulation.getState().score;
+    const saveRun = () => {
+      try {
+        recordRun(scoreSystem, finalScore);
+      } catch (error) {
+        console.warn("Could not persist score locally.", error);
+      }
+      showGlobalLeaderboard(syncCloudBest(finalScore));
+    };
+    endRun(playfield, cause, saveRun, showGameOver);
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const isSettingsOpen = settingsButton.getAttribute("aria-expanded") === "true";
+    if (e.key === "Escape" && isSettingsOpen) {
+      toggleSettings();
+      return;
+    }
+    if (isUiBlocked() || !isBoostKey3d(e)) return;
+    if (simulation.boost()) {
+      e.preventDefault();
+    }
+  };
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (isUiBlocked()) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.target instanceof Element && e.target.closest(UI_TARGET_SELECTOR)) return;
+    simulation.boost();
+  };
+
+  renderer.setOnDeath(handleDeath);
+  updateMusicButton();
+  scoreSystem.updateLeaderboard();
+
+  playBtn.addEventListener("click", startRun);
+  musicBtn.addEventListener("click", setMusicPreference);
+  resetScores.addEventListener("click", () => {
+    scoreSystem.resetLeaderBoard();
+  });
+  settingsButton.addEventListener("click", toggleSettings);
+  document.addEventListener("keydown", onKeyDown);
+  document.addEventListener("pointerdown", onPointerDown);
+
+  renderer.start();
+  showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));
+}

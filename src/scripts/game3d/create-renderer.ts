@@ -1,0 +1,364 @@
+import {
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  PlaneGeometry,
+  RepeatWrapping,
+  Scene,
+  Sprite,
+  SpriteMaterial,
+  TextureLoader,
+  WebGLRenderer,
+} from "three";
+import configurePixelTexture from "./configure-pixel-texture";
+import type { DeathCause, Simulation, SimulationState } from "./create-simulation";
+import createStarfield from "./create-starfield";
+import SIMULATION_CONFIG from "./simulation-config";
+
+type FrameUpdater = (state: Readonly<SimulationState>, dtSeconds: number) => void;
+
+interface GameRenderer {
+  scene: Scene;
+  camera: PerspectiveCamera;
+  start: () => void;
+  stop: () => void;
+  resize: () => void;
+  dispose: () => void;
+  setOnDeath: (handler: (cause: DeathCause) => void) => void;
+  registerUpdater: (updater: FrameUpdater) => () => void;
+}
+
+const VOID_COLOR = 0x07060f;
+const PANEL_COLOR = 0x32246a;
+const MAX_FRAME_DT_SECONDS = 0.1;
+
+const SHIP_FRAMES = 3;
+const PUFF_FRAMES = 3;
+const VORTEX_FRAMES = 6;
+const SHIP_SCALE = 2.4;
+const BOOST_TILT_RAD = (12 * Math.PI) / 180;
+const RAIL_STEP_Z = 4;
+const RAIL_SEGMENTS = 28;
+
+// Exact 8-step curve from dist/styles/motion.css (--ease-in-steps).
+const EASE_IN_STEPS = [0, 0.006, 0.026, 0.064, 0.124, 0.214, 0.35, 0.565];
+
+const sampleEaseInSteps = (t: number): number => {
+  const clamped = Math.max(0, Math.min(1, t));
+  if (clamped >= 1) return 1;
+  return EASE_IN_STEPS[Math.floor(clamped * EASE_IN_STEPS.length)];
+};
+
+// Approximates cubic-bezier(0.2, 0.8, 0.2, 1) cleanly without allocations.
+const sampleEaseOut = (t: number): number => {
+  const u = Math.max(0, Math.min(1, t));
+  return 1 - (1 - u) ** 3;
+};
+
+const stepValue = (t: number, steps: number): number =>
+  Math.min(1, Math.floor(Math.max(0, Math.min(1, t)) * steps) / steps);
+
+const logicalPixelSize = (height: number): number => Math.max(1, Math.ceil((height * 0.05) / 16));
+
+const createCorridorRails = (halfWidth: number, y: number): LineSegments => {
+  const verts: number[] = [];
+  for (let i = 0; i < RAIL_SEGMENTS; i++) {
+    const z0 = (i - 2) * RAIL_STEP_Z;
+    const z1 = z0 + 1.5;
+    verts.push(-halfWidth, y, z0, -halfWidth, y, z1);
+    verts.push(halfWidth, y, z0, halfWidth, y, z1);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(verts, 3));
+  const material = new LineBasicMaterial({ color: PANEL_COLOR });
+  const lines = new LineSegments(geometry, material);
+  lines.frustumCulled = false;
+  return lines;
+};
+
+export default function createRenderer(
+  canvas: HTMLCanvasElement,
+  container: HTMLElement,
+  simulation: Simulation,
+): GameRenderer {
+  const renderer = new WebGLRenderer({
+    canvas,
+    antialias: false,
+    powerPreference: "high-performance",
+  });
+  renderer.setClearColor(new Color(VOID_COLOR), 1);
+
+  const scene = new Scene();
+  scene.background = new Color(VOID_COLOR);
+
+  // Perspective camera behind & above the Ship, pitched ~23° downward, dollying along +Z.
+  const camera = new PerspectiveCamera(60, 1, 0.1, 200);
+  const loader = new TextureLoader();
+
+  const shipTex = configurePixelTexture(loader.load("./dist/assets/images/ship.png"), SHIP_FRAMES);
+  const puffTex = configurePixelTexture(
+    loader.load("./dist/assets/images/thruster-puff.png"),
+    PUFF_FRAMES,
+  );
+  const vortexTex = configurePixelTexture(
+    loader.load("./dist/assets/images/black-hole-vortex.png"),
+    VORTEX_FRAMES,
+  );
+  const rimTex = configurePixelTexture(loader.load("./dist/assets/images/event-horizon-rim.png"));
+  rimTex.wrapS = RepeatWrapping;
+  const rimWidth = SIMULATION_CONFIG.corridorWidth * 1.6;
+  rimTex.repeat.set(rimWidth / 1.2, 1);
+
+  const shipMat = new SpriteMaterial({ map: shipTex, transparent: true, depthWrite: false });
+  const ship = new Sprite(shipMat);
+  ship.scale.set(SHIP_SCALE, SHIP_SCALE, 1);
+  scene.add(ship);
+
+  const puffMat = new SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false });
+  const puff = new Sprite(puffMat);
+  // Child of Ship: top-centre sits at hull underside (~13/16 down from center).
+  puff.position.set(0, -13 / 16, -0.01);
+  puff.visible = false;
+  ship.add(puff);
+
+  const vortexGeo = new PlaneGeometry(18, 9);
+  const vortexMat = new MeshBasicMaterial({ map: vortexTex, transparent: true, depthWrite: false });
+  const vortex = new Mesh(vortexGeo, vortexMat);
+  vortex.rotation.x = -Math.PI / 2;
+  vortex.position.set(0, SIMULATION_CONFIG.eventHorizonY - 0.12, 2);
+  scene.add(vortex);
+
+  const rimGeo = new PlaneGeometry(rimWidth, 0.45);
+  const rimMat = new MeshBasicMaterial({ map: rimTex, transparent: true, depthWrite: false });
+  const rim = new Mesh(rimGeo, rimMat);
+  rim.rotation.x = -Math.PI / 2;
+  rim.position.set(0, SIMULATION_CONFIG.eventHorizonY, 0);
+  scene.add(rim);
+
+  const rails = createCorridorRails(
+    SIMULATION_CONFIG.corridorWidth / 2,
+    SIMULATION_CONFIG.eventHorizonY + 0.02,
+  );
+  scene.add(rails);
+
+  const starfield = createStarfield(logicalPixelSize(container.clientHeight || 800));
+  scene.add(starfield.points);
+
+  const updaters = new Set<FrameUpdater>();
+  let onDeath: ((cause: DeathCause) => void) | null = null;
+  let lastPhase = simulation.getState().phase;
+  let rafId = 0;
+  let lastTimeMs = 0;
+  let ambientMs = 0;
+  let disposed = false;
+
+  const reducedMotionQuery = matchMedia("(prefers-reduced-motion: reduce)");
+  let reducedMotion = reducedMotionQuery.matches;
+  simulation.setReducedMotion(reducedMotion);
+
+  const handleReducedMotion = (e: MediaQueryListEvent) => {
+    reducedMotion = e.matches;
+    simulation.setReducedMotion(reducedMotion);
+  };
+  reducedMotionQuery.addEventListener("change", handleReducedMotion);
+
+  const resize = () => {
+    if (disposed) return;
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    // Pass updateStyle=false so no inline style attributes are written (respects CSP).
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height, false);
+    starfield.setPixelSize(logicalPixelSize(height));
+  };
+
+  window.addEventListener("resize", resize);
+  const handleContextLost = (e: Event) => {
+    e.preventDefault();
+    stop();
+  };
+  canvas.addEventListener("webglcontextlost", handleContextLost);
+  resize();
+
+  const applyDeathVisuals = (state: Readonly<SimulationState>) => {
+    const { ship: shipState, deathElapsedMs: t } = state;
+    if (reducedMotion) {
+      ship.position.set(shipState.x, shipState.y, shipState.z);
+      shipMat.opacity = t < 70 ? 1 : 1 - stepValue((t - 70) / 120, 3);
+      return;
+    }
+
+    const pullStartMs = state.deathCause === "crash" ? 190 : 0;
+    const pullDurationMs = state.deathCause === "crash" ? 290 : 160;
+    const swallowStartMs = pullStartMs + pullDurationMs;
+    const swallowDurationMs = 120;
+    const targetY = SIMULATION_CONFIG.eventHorizonY;
+
+    if (t < swallowStartMs) {
+      const p = sampleEaseInSteps((t - pullStartMs) / pullDurationMs);
+      ship.position.set(
+        shipState.x,
+        state.deathStartY + (targetY - state.deathStartY) * p,
+        shipState.z,
+      );
+      ship.scale.set(SHIP_SCALE * (1 - 0.5 * p), SHIP_SCALE * (1 + 0.75 * p), 1);
+      return;
+    }
+
+    const sp = stepValue((t - swallowStartMs) / swallowDurationMs, 3);
+    ship.position.set(shipState.x, targetY, shipState.z);
+    ship.scale.set(SHIP_SCALE * 0.5 * (1 - sp), SHIP_SCALE * 1.75 * (1 - sp), 1);
+
+    // Black Hole pulse: 1 -> 1.15 -> 1 in steps(2) per half.
+    const half = (t - swallowStartMs) / (swallowDurationMs / 2);
+    const pulse = half < 1 ? 1 + 0.15 * stepValue(half, 2) : 1.15 - 0.15 * stepValue(half - 1, 2);
+    vortex.scale.set(pulse, pulse, 1);
+  };
+
+  const applyBoostVisuals = (boostElapsedMs: number) => {
+    puff.visible = true;
+    if (reducedMotion) {
+      puffTex.offset.x = 0;
+      puff.position.y = -13 / 16;
+      return;
+    }
+    const tilt =
+      boostElapsedMs < 60
+        ? BOOST_TILT_RAD * sampleEaseOut(boostElapsedMs / 60)
+        : BOOST_TILT_RAD * (1 - sampleEaseOut((boostElapsedMs - 60) / 120));
+    shipMat.rotation = tilt;
+    const puffFrame = Math.min(PUFF_FRAMES - 1, Math.floor(boostElapsedMs / 60));
+    puffTex.offset.x = puffFrame / PUFF_FRAMES;
+    puff.position.y = -13 / 16 - (4 / 16) * stepValue(boostElapsedMs / 180, 4);
+  };
+
+  const applyShipVisuals = (state: Readonly<SimulationState>) => {
+    const { phase, ship: shipState } = state;
+
+    // Reset baseline before applying phase-specific animation state.
+    ship.visible = phase !== "gameover";
+    shipMat.opacity = 1;
+    shipMat.rotation = 0;
+    ship.scale.set(SHIP_SCALE, SHIP_SCALE, 1);
+    puff.visible = false;
+    vortex.scale.set(1, 1, 1);
+
+    if (phase === "gameover") return;
+
+    // Idle A/B frame loop (2 x 250ms); reduced motion holds frame 0.
+    const idleFrame = reducedMotion ? 0 : Math.floor(ambientMs / 250) % 2;
+    shipTex.offset.x = idleFrame / SHIP_FRAMES;
+
+    if (phase === "dying") {
+      applyDeathVisuals(state);
+      return;
+    }
+
+    ship.position.set(shipState.x, shipState.y, shipState.z);
+    if (state.boostActive) {
+      applyBoostVisuals(state.boostElapsedMs);
+    }
+  };
+
+  const renderFrame = (dtSeconds: number) => {
+    const state = simulation.getState();
+    const { z } = state.ship;
+
+    camera.position.set(0, 12, z - 15);
+    camera.lookAt(0, 5.2, z + 1);
+
+    const vortexFrame = reducedMotion ? 0 : Math.floor(ambientMs / 125) % VORTEX_FRAMES;
+    vortexTex.offset.x = vortexFrame / VORTEX_FRAMES;
+    vortex.position.z = z + 2;
+    rim.position.z = z;
+    rails.position.z = Math.floor(z / RAIL_STEP_Z) * RAIL_STEP_Z;
+    starfield.points.position.set(0, 0, z - 15);
+
+    applyShipVisuals(state);
+
+    for (const update of updaters) {
+      update(state, dtSeconds);
+    }
+
+    renderer.render(scene, camera);
+  };
+
+  const tick = (nowMs: number) => {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+
+    const rawDt = lastTimeMs === 0 ? 0 : (nowMs - lastTimeMs) / 1000;
+    lastTimeMs = nowMs;
+    const dtSeconds = Math.min(MAX_FRAME_DT_SECONDS, Math.max(0, rawDt));
+    ambientMs += dtSeconds * 1000;
+
+    simulation.step(dtSeconds);
+    const state = simulation.getState();
+    if (lastPhase !== "dying" && state.phase === "dying" && state.deathCause) {
+      onDeath?.(state.deathCause);
+    }
+    lastPhase = state.phase;
+
+    renderFrame(dtSeconds);
+  };
+
+  const start = () => {
+    if (disposed || rafId !== 0) return;
+    lastTimeMs = 0;
+    rafId = requestAnimationFrame(tick);
+  };
+
+  const stop = () => {
+    if (rafId !== 0) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const dispose = () => {
+    disposed = true;
+    stop();
+    window.removeEventListener("resize", resize);
+    reducedMotionQuery.removeEventListener("change", handleReducedMotion);
+    canvas.removeEventListener("webglcontextlost", handleContextLost);
+    shipTex.dispose();
+    puffTex.dispose();
+    vortexTex.dispose();
+    rimTex.dispose();
+    shipMat.dispose();
+    puffMat.dispose();
+    vortexGeo.dispose();
+    vortexMat.dispose();
+    rimGeo.dispose();
+    rimMat.dispose();
+    rails.geometry.dispose();
+    (rails.material as LineBasicMaterial).dispose();
+    starfield.dispose();
+    renderer.dispose();
+  };
+
+  return {
+    scene,
+    camera,
+    start,
+    stop,
+    resize,
+    dispose,
+    setOnDeath: (handler) => {
+      onDeath = handler;
+    },
+    registerUpdater: (updater) => {
+      updaters.add(updater);
+      return () => {
+        updaters.delete(updater);
+      };
+    },
+  };
+}

@@ -166,6 +166,13 @@ const showGameOver = () => {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
+  if (new URLSearchParams(window.location.search).get("mode") === "3d") {
+    import("./game3d/start-game-3d")
+      .then((mod) => mod.default())
+      .catch((error) => console.error("Failed to start 3D mode.", error));
+    return;
+  }
+
   // Initialize the game!
   init();
   // Also does the first cloud sync.

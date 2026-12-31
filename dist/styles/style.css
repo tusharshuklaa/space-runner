@@ -170,6 +170,23 @@ main:has(#overlay:not(.hidden)) .gameContainer {
   z-index: -1;
   image-rendering: pixelated;
 }
+
+/* 3D mode (?mode=3d): hide 2D playfield actors and render WebGL canvas inside .gameContainer. */
+body.isMode3d #starry,
+body.isMode3d .gameContainer::after,
+body.isMode3d .obstacle,
+body.isMode3d #character,
+body.isMode3d .blackHole,
+body.isMode3d .clearStrip {
+  display: none;
+}
+
+.game3dCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
 /* #endregion */
 
 /* #region Controls */
