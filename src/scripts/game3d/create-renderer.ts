@@ -52,6 +52,8 @@ interface GameRenderer {
   setOnDeath: (handler: (cause: DeathCause) => void) => void;
   setOnBeamClear: (handler: BeamClearHandler) => void;
   setOnDebrisDestroyed: (handler: DebrisDestroyedHandler) => void;
+  queueBeamClear: (event: BeamClearEvent) => void;
+  queueDebrisDestroyed: (event: DebrisDestroyedEvent) => void;
   setDebrisHitFlashHandler: (handler: DebrisHitFlashHandler | null) => void;
   triggerCameraShake: (amplitudePx: number, durationMs?: number, delayMs?: number) => void;
   registerUpdater: (updater: FrameUpdater) => () => void;
@@ -60,6 +62,12 @@ interface GameRenderer {
 const VOID_COLOR = 0x07060f;
 const PANEL_COLOR = 0x32246a;
 const MAX_FRAME_DT_SECONDS = 0.1;
+
+const CAMERA_OFFSET_Y = 12;
+const CAMERA_OFFSET_Z = 15;
+const CAMERA_LOOK_Y = 5.2;
+const CAMERA_LOOK_Z = 1;
+const CAMERA_TO_SHIP_DISTANCE = Math.hypot(CAMERA_OFFSET_Z, CAMERA_OFFSET_Y);
 
 const SHIP_FRAMES = 3;
 const PUFF_FRAMES = 3;
@@ -173,7 +181,11 @@ export default function createRenderer(
   );
   scene.add(rails);
 
-  const starfield = createStarfield(logicalPixelSize(container.clientHeight || 800));
+  const starfield = createStarfield(
+    container.clientWidth || 800,
+    container.clientHeight || 800,
+    logicalPixelSize(container.clientHeight || 800),
+  );
   scene.add(starfield.points);
 
   const beamMeshPool = createBeamMeshPool(scene, loader, SIMULATION_CONFIG.beamPoolSize);
@@ -185,13 +197,12 @@ export default function createRenderer(
 
   const updaters = new Set<FrameUpdater>();
   const frameClock = createFrameClock(MAX_FRAME_DT_SECONDS);
+  const queuedBeamClears: BeamClearEvent[] = [];
+  const queuedDebrisDestroyed: DebrisDestroyedEvent[] = [];
   let onDeath: ((cause: DeathCause) => void) | null = null;
   let onBeamClear: BeamClearHandler | null = null;
   let onDebrisDestroyed: DebrisDestroyedHandler | null = null;
   let debrisHitFlashHandler: DebrisHitFlashHandler | null = null;
-  let lastBeamClearSeen: BeamClearEvent | null = simulation.getState().lastBeamClear;
-  let lastDebrisDestroyedSeen: DebrisDestroyedEvent | null =
-    simulation.getState().lastDebrisDestroyed;
   let lastPhase = simulation.getState().phase;
   let shakeAmplitudePx = 0;
   let shakeDurationMs = 0;
@@ -220,7 +231,7 @@ export default function createRenderer(
     // Pass updateStyle=false so no inline style attributes are written (respects CSP).
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
-    starfield.setPixelSize(logicalPixelSize(height));
+    starfield.resize(width, height, logicalPixelSize(height));
   };
 
   window.addEventListener("resize", resize);
@@ -321,14 +332,12 @@ export default function createRenderer(
   };
 
   const logicalPxToWorldY = (heightPx: number): number => {
-    const visibleHeight = 2 * 15 * Math.tan((camera.fov * Math.PI) / 360);
+    const visibleHeight = 2 * CAMERA_TO_SHIP_DISTANCE * Math.tan((camera.fov * Math.PI) / 360);
     return (visibleHeight / Math.max(1, heightPx)) * logicalPixelSize(heightPx);
   };
 
-  const renderFrame = (dtSeconds: number) => {
-    const state = simulation.getState();
+  const updateCamera = (state: Readonly<SimulationState>) => {
     const { z } = state.ship;
-
     const crashShakePx =
       state.phase === "dying" && state.deathCause === "crash"
         ? computeCameraShake(state.deathElapsedMs - 70, 120, 2, reducedMotion)
@@ -345,25 +354,24 @@ export default function createRenderer(
     const shakeWorldY =
       (crashShakePx + hitShakePx) * logicalPxToWorldY(container.clientHeight || 800);
 
-    camera.position.set(0, 12 + shakeWorldY, z - 15);
-    camera.lookAt(0, 5.2 + shakeWorldY, z + 1);
+    camera.position.set(0, CAMERA_OFFSET_Y + shakeWorldY, z - CAMERA_OFFSET_Z);
+    camera.lookAt(0, CAMERA_LOOK_Y + shakeWorldY, z + CAMERA_LOOK_Z);
     camera.updateMatrixWorld();
+  };
 
+  const renderFrame = (state: Readonly<SimulationState>) => {
+    const { z } = state.ship;
     const vortexFrame = reducedMotion ? 0 : Math.floor(ambientMs / 125) % VORTEX_FRAMES;
     vortexTex.offset.x = vortexFrame / VORTEX_FRAMES;
     vortex.position.z = z + 2;
     rim.position.z = z;
     rails.position.z = Math.floor(z / RAIL_STEP_Z) * RAIL_STEP_Z;
-    starfield.points.position.set(0, 0, z - 15);
+    starfield.points.position.set(0, 0, z - CAMERA_OFFSET_Z);
 
     beamMeshPool.sync(state.beams, SIMULATION_CONFIG.eventHorizonY, SIMULATION_CONFIG.ceilingY);
     debrisMeshPool.sync(state.debris, ambientMs, reducedMotion);
     projectileMeshPool.sync(state.projectiles);
     applyShipVisuals(state);
-
-    for (const update of updaters) {
-      update(state, dtSeconds);
-    }
 
     renderer.render(scene, camera);
   };
@@ -386,62 +394,10 @@ export default function createRenderer(
     shakeElapsedMs = 0;
   };
 
-  const tick = (nowMs: number) => {
-    if (disposed) return;
-    rafId = requestAnimationFrame(tick);
-
-    if (simulation.getState().paused) {
-      frameClock.reset();
-      renderFrame(0);
-      return;
-    }
-
-    const dtSeconds = frameClock.tick(nowMs);
-    const dtMs = dtSeconds * 1000;
-    ambientMs += dtMs;
-
-    if (shakeDurationMs > 0) {
-      shakeElapsedMs += dtMs;
-      if (shakeElapsedMs >= shakeDelayMs + shakeDurationMs) {
-        shakeDurationMs = 0;
-        shakeDelayMs = 0;
-        shakeAmplitudePx = 0;
-      }
-    }
-
-    debrisHitFlash.update(dtMs);
-    debrisDisintegratePool.update(dtMs);
-
-    simulation.step(dtSeconds);
-    const state = simulation.getState();
-    if (lastPhase !== "playing" && state.phase === "playing") {
-      debrisHitFlash.clear();
-      debrisDisintegratePool.clear();
-      lastDebrisDestroyedSeen = state.lastDebrisDestroyed;
-      lastBeamClearSeen = state.lastBeamClear;
-    }
-    if (lastPhase !== "dying" && state.phase === "dying" && state.deathCause) {
-      onDeath?.(state.deathCause);
-    }
-    lastPhase = state.phase;
-
-    renderFrame(dtSeconds);
-
-    if (state.lastBeamClear !== lastBeamClearSeen) {
-      lastBeamClearSeen = state.lastBeamClear;
-      if (state.lastBeamClear && onBeamClear) {
-        onBeamClear(
-          state.lastBeamClear,
-          projectPointToContainer(state.ship.x, state.ship.y, state.ship.z),
-        );
-      }
-    }
-
-    if (state.lastDebrisDestroyed !== lastDebrisDestroyedSeen) {
-      lastDebrisDestroyedSeen = state.lastDebrisDestroyed;
-      const event = state.lastDebrisDestroyed;
-      if (event) {
-        const frame = reducedMotion ? 0 : Math.floor(ambientMs / DEBRIS_FRAME_MS) % DEBRIS_FRAMES;
+  const flushStepEvents = (state: Readonly<SimulationState>) => {
+    if (queuedDebrisDestroyed.length > 0) {
+      const frame = reducedMotion ? 0 : Math.floor(ambientMs / DEBRIS_FRAME_MS) % DEBRIS_FRAMES;
+      for (const event of queuedDebrisDestroyed) {
         const flashEvent = {
           id: event.id,
           x: event.x,
@@ -465,7 +421,67 @@ export default function createRenderer(
         );
         onDebrisDestroyed?.(event, projectPointToContainer(event.x, event.y, event.z));
       }
+      queuedDebrisDestroyed.length = 0;
     }
+
+    if (queuedBeamClears.length > 0) {
+      for (const event of queuedBeamClears) {
+        onBeamClear?.(event, projectPointToContainer(state.ship.x, state.ship.y, state.ship.z));
+      }
+      queuedBeamClears.length = 0;
+    }
+  };
+
+  const tick = (nowMs: number) => {
+    if (disposed) return;
+    rafId = requestAnimationFrame(tick);
+
+    const preState = simulation.getState();
+    if (preState.paused) {
+      frameClock.reset();
+      updateCamera(preState);
+      renderFrame(preState);
+      return;
+    }
+
+    const dtSeconds = frameClock.tick(nowMs);
+    const dtMs = dtSeconds * 1000;
+    ambientMs += dtMs;
+
+    if (shakeDurationMs > 0) {
+      shakeElapsedMs += dtMs;
+      if (shakeElapsedMs >= shakeDelayMs + shakeDurationMs) {
+        shakeDurationMs = 0;
+        shakeDelayMs = 0;
+        shakeAmplitudePx = 0;
+      }
+    }
+
+    if (lastPhase !== "playing" && preState.phase === "playing") {
+      debrisHitFlash.clear();
+      debrisDisintegratePool.clear();
+      queuedBeamClears.length = 0;
+      queuedDebrisDestroyed.length = 0;
+    }
+
+    // Advance active VFX before step() so newly triggered frame-0 flashes render unchanged.
+    debrisHitFlash.update(dtMs);
+    debrisDisintegratePool.update(dtMs);
+    for (const update of updaters) {
+      update(preState, dtSeconds);
+    }
+
+    simulation.step(dtSeconds);
+    const state = simulation.getState();
+    if (lastPhase !== "dying" && state.phase === "dying" && state.deathCause) {
+      onDeath?.(state.deathCause);
+    }
+    lastPhase = state.phase;
+
+    updateCamera(state);
+    // Fire hit-flash / disintegrate / shake / pop triggers before rendering so destroyed Debris leaves no blank frame.
+    flushStepEvents(state);
+    renderFrame(state);
   };
 
   const resetClock = () => {
@@ -528,6 +544,12 @@ export default function createRenderer(
     },
     setOnDebrisDestroyed: (handler) => {
       onDebrisDestroyed = handler;
+    },
+    queueBeamClear: (event) => {
+      queuedBeamClears.push(event);
+    },
+    queueDebrisDestroyed: (event) => {
+      queuedDebrisDestroyed.push(event);
     },
     setDebrisHitFlashHandler: (handler) => {
       debrisHitFlashHandler = handler;

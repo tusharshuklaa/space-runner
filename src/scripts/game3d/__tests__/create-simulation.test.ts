@@ -458,12 +458,12 @@ describe("createSimulation beams", () => {
     expect(upper.getState().ship.z).toBeCloseTo(8.9, 5);
     expect(upper.getState().deathElapsedMs).toBeCloseTo(410, 4);
 
-    // Lower hit: Ship center at 4.8 -> bottom = 4.3 < 4.5 (crash).
+    // Lower hit: Ship center at 4.8 -> bottom = 4.3 < 4.5 (crash at exact contact t = 0.89s).
     const lower = createSimulation({ ...baseOverrides, shipStartY: 4.8 }, { rng: () => 0.5 });
     lower.start();
-    lower.step(0.89);
+    lower.step(0.88);
     expect(lower.getState().phase).toBe("playing");
-    lower.step(0.01);
+    lower.step(0.02); // enters death at 0.89s, deathElapsedMs = 10ms
     expect(lower.getState().phase).toBe("dying");
     expect(lower.getState().deathCause).toBe("crash");
     expect(lower.getState().score).toBe(0);
@@ -889,5 +889,231 @@ describe("createSimulation difficulty ramp", () => {
     sim.step(1.7);
     expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(1);
     expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
+  });
+});
+
+describe("createSimulation review regressions", () => {
+  test("fires onDebrisDestroyed for every Debris destroyed in one step", () => {
+    const destroyed: { id: number; score: number }[] = [];
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        shipRadius: 0.5,
+        gravity: 0,
+        forwardSpeed: 10,
+        beamPoolSize: 0,
+        debrisPoolSize: 4,
+        debrisRadius: 0.7,
+        debrisVerticalMargin: 1,
+        debrisInitialSpawnDistance: 40,
+        debrisSpawnDistance: 50,
+        debrisSpawnIntervalMs: 200,
+        projectilePoolSize: 4,
+        projectileSpeed: 100,
+        projectileRadius: 0.35,
+        fireCooldownMs: 200,
+      },
+      {
+        rng: () => 0.5,
+        onDebrisDestroyed: (e) => destroyed.push({ id: e.id, score: e.score }),
+      },
+    );
+    sim.start();
+    sim.fire(); // proj 1 at z=0.5, debris 1 at z=40
+    sim.step(0.2); // proj 1 at z=20.5, debris 2 spawns at z=52
+    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(2);
+    expect(sim.fire()).toBe(true); // proj 2 at z=2.5
+    // In 0.5s: proj 1 travels 20.5 -> 70.5 (hits debris 1 at z=40), proj 2 travels 2.5 -> 52.5 (hits debris 2 at z=52).
+    sim.step(0.5);
+    expect(destroyed).toHaveLength(2);
+    expect(destroyed.map((d) => d.score)).toEqual([5, 10]);
+  });
+
+  test("catches fast vertical arc crossing completely through a Debris in one step (no tunneling)", () => {
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: -10,
+        ceilingY: 12,
+        shipStartY: 0,
+        shipRadius: 0.2,
+        gravity: -100,
+        boostVelocity: 40,
+        forwardSpeed: 1,
+        beamPoolSize: 0,
+        debrisPoolSize: 2,
+        debrisRadius: 0.3,
+        debrisVerticalMargin: 0,
+        debrisInitialSpawnDistance: 0.4,
+        debrisSpawnIntervalMs: 10000,
+        crashDeathMs: 1200,
+      },
+      // y range is [-10, 12], roll = (4 - (-10)) / 22 -> debris at y = 4.
+      { rng: () => 14 / 22 },
+    );
+
+    sim.start();
+    sim.boost();
+    // Debris z-overlap interval is [t0=0, t1=0.9]: y(0)=0, yPeak(0.4)=8, y(0.9)=-4.5 (all outside [3.5, 4.5]).
+    // Old [t0, tPeak, t1] sampling missed debris entirely; exact quadratic hits at t=0.1 (ship.z=0.1).
+    sim.step(1.0);
+    expect(sim.getState().phase).toBe("dying");
+    expect(sim.getState().deathCause).toBe("crash");
+    expect(sim.getState().ship.z).toBeCloseTo(0.1, 4);
+  });
+
+  test("single projectile cannot destroy or ghost-save two Debris in one step", () => {
+    const destroyed: number[] = [];
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        shipRadius: 0.5,
+        gravity: 0,
+        forwardSpeed: 10,
+        beamPoolSize: 0,
+        debrisPoolSize: 4,
+        debrisRadius: 0.7,
+        debrisVerticalMargin: 1,
+        debrisInitialSpawnDistance: 10,
+        debrisSpawnDistance: 12,
+        debrisSpawnIntervalMs: 200,
+        projectilePoolSize: 1,
+        projectileSpeed: 50,
+        projectileRadius: 0.35,
+        fireCooldownMs: 1000,
+      },
+      {
+        rng: () => 0.5,
+        onDebrisDestroyed: (e) => destroyed.push(e.id),
+      },
+    );
+
+    sim.start();
+    sim.step(0.2); // debris 1 at z=10, debris 2 spawns at z=14, ship at z=2.
+    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(2);
+    expect(sim.fire()).toBe(true); // single projectile at z=2.5.
+
+    // Single coarse step: projectile destroys debris 1 (t~0.13s), then gets consumed;
+    // Ship must crash into undestroyed debris 2 (contact at z=12.8 -> t=1.08s, 120ms into death).
+    sim.step(1.2);
+    expect(destroyed).toEqual([1]);
+    expect(sim.getState().phase).toBe("dying");
+    expect(sim.getState().deathCause).toBe("crash");
+    expect(sim.getState().ship.z).toBeCloseTo(12.8, 5);
+  });
+
+  test("crash branch uses pre-hit stepSpeed instead of retroactively bumped speed", () => {
+    const exactSim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        shipRadius: 0.5,
+        gravity: 0,
+        forwardSpeed: 14,
+        beamPoolSize: 2,
+        beamDepth: 1.2,
+        beamGapHeight: 2,
+        beamGapMargin: 1,
+        beamInitialSpawnDistance: 20,
+        beamSpawnIntervalMs: 10000,
+        debrisPoolSize: 2,
+        debrisRadius: 0.7,
+        debrisVerticalMargin: 5.5, // minY=5.5, maxY=6.5 -> roll=0 => y=5.5 (within reach of y=6).
+        debrisInitialSpawnDistance: 10,
+        debrisSpawnIntervalMs: 10000,
+        projectilePoolSize: 1,
+        projectileSpeed: 80,
+        projectileRadius: 0.35,
+      },
+      // roll=0 -> Beam gap [1, 3] (solid at y=6), Debris y=5.5 (within Ship/projectile reach).
+      { rng: () => 0 },
+    );
+    exactSim.start();
+    expect(exactSim.fire()).toBe(true);
+    // Beam front hit: z = 20 - 0.6 - 0.5 = 18.9 -> tHit = 18.9 / 14 = 1.35s (150ms into death).
+    // Projectile destroys Debris at z=10 before tHit, bumping forwardSpeed > 14.
+    // Crash z must stay stepSpeed * tHit = 18.9 (not bumped speed * tHit).
+    exactSim.step(1.5);
+    expect(exactSim.getState().score).toBe(5);
+    expect(exactSim.getState().forwardSpeed).toBeGreaterThan(14);
+    expect(exactSim.getState().phase).toBe("dying");
+    expect(exactSim.getState().ship.z).toBeCloseTo(18.9, 5);
+  });
+
+  test("resolveSafeDebrisZ handles exact targetZ === beam.z float boundary without dropping spawn", () => {
+    const sim = createSimulation(
+      {
+        corridorHeight: 12,
+        eventHorizonY: 0,
+        ceilingY: 12,
+        shipStartY: 6,
+        gravity: 0,
+        forwardSpeed: 14,
+        beamPoolSize: 4,
+        beamDepth: 1.2,
+        beamInitialSpawnDistance: 44,
+        beamSpawnIntervalMs: 10000,
+        debrisPoolSize: 4,
+        debrisRadius: 0.75,
+        debrisBeamClearanceZ: 5,
+        debrisInitialSpawnDistance: 44,
+        debrisSpawnIntervalMs: 10000,
+      },
+      { rng: () => 0.5 },
+    );
+
+    sim.start();
+    const beam = sim.getState().beams[0];
+    const activeDebris = sim.getState().debris.filter((d) => d.active);
+    expect(activeDebris).toHaveLength(1);
+    const minSeparation = 1.2 / 2 + 0.75 + 5;
+    expect(activeDebris[0].z).toBeCloseTo(beam.z + minSeparation, 6);
+  });
+
+  test("default beamClearOffsetZ (15) awards +10 at camera exit edge and supports skipDeath(true)", () => {
+    expect(SIMULATION_CONFIG.beamClearOffsetZ).toBe(15);
+    const sim = createSimulation(
+      {
+        shipStartY: 6,
+        gravity: 0,
+        forwardSpeed: 10,
+        beamInitialSpawnDistance: 10,
+        beamSpawnIntervalMs: 10000,
+        debrisPoolSize: 0,
+      },
+      { rng: () => 0.5 },
+    );
+    sim.start();
+    // At t = 2.49s, ship.z = 24.9 < 10 + 15 (not cleared yet).
+    sim.step(2.49);
+    expect(sim.getState().score).toBe(0);
+    // At exact equality t = 2.50s, ship.z = 25.0 === 10 + 15 -> cleared!
+    sim.step(0.01);
+    expect(sim.getState().score).toBe(10);
+
+    // skipDeath(true) finishes death immediately even before skipDeathFromMs (190ms).
+    const deathSim = createSimulation({
+      shipStartY: 4,
+      eventHorizonY: 0,
+      gravity: -8,
+      eventHorizonDeathMs: 280,
+      skipDeathFromMs: 190,
+      beamPoolSize: 0,
+      debrisPoolSize: 0,
+    });
+    deathSim.start();
+    deathSim.step(1.0);
+    expect(deathSim.getState().phase).toBe("dying");
+    expect(deathSim.skipDeath()).toBe(false);
+    expect(deathSim.skipDeath(true)).toBe(true);
+    expect(deathSim.getState().phase).toBe("gameover");
   });
 });

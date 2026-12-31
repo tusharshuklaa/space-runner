@@ -137,6 +137,7 @@ describe("createPixelfxHitFlashPool", () => {
 
     const sprite = sprites()[0];
     expect(sprite.visible).toBe(true);
+    expect(sprite.renderOrder).toBe(1);
     expect(sprite.position.x).toBe(1);
     expect(sprite.position.y).toBe(2);
     expect(sprite.position.z).toBe(3);

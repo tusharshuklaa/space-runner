@@ -27,7 +27,7 @@ describe("index.html page", () => {
     const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
     expect(legend).toContain("<kbd>↑</kbd>");
     expect(legend).toContain("<kbd>W</kbd>");
-    expect(legend).toContain("<kbd>Click</kbd>");
+    expect(legend).toContain("<kbd>L-Click</kbd>");
     expect(legend).toContain("<kbd>Tap</kbd>");
     expect(legend).toContain("<span>Boost</span>");
     expect(legend).toContain("<kbd>Space</kbd>");

@@ -66,7 +66,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
   beamInitialSpawnDistance: 56,
   beamSpawnDistance: 70,
   beamSpawnIntervalMs: 2500,
-  beamClearOffsetZ: 1.5,
+  beamClearOffsetZ: 15,
   beamDespawnOffsetZ: 16,
   beamClearScore: 10,
   debrisPoolSize: 12,
@@ -82,7 +82,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
   projectileSpeed: 65,
   projectileRadius: 0.35,
   projectileMaxDistanceZ: 90,
-  // 360ms cooldown -> ~2.78 shots/sec (within spec's 2–3 shots/s).
+  // 360ms cooldown -> ~2.78 projectiles/sec (within spec's 2–3 projectiles/s).
   fireCooldownMs: 360,
 };
 

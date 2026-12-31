@@ -60,7 +60,6 @@ export default function startGame3d(): void {
   const fireBtn = document.createElement("button");
   fireBtn.type = "button";
   fireBtn.className = "btn btnPrimary fireBtn3d hidden";
-  fireBtn.setAttribute("aria-label", "Fire");
   fireBtn.textContent = "Fire";
   (playfield.parentElement ?? document.body).appendChild(fireBtn);
 
@@ -68,8 +67,16 @@ export default function startGame3d(): void {
   const hitSound = new Sound("./dist/assets/audio/hit.mp3");
   const fireSound = new Sound("./dist/assets/audio/fire.wav");
   const scoreSystem = new Score();
-  const simulation = createSimulation();
-  const renderer = createRenderer(canvas, playfield, simulation);
+  let renderer: ReturnType<typeof createRenderer> | null = null;
+  const simulation = createSimulation(undefined, {
+    onBeamClear: (event) => {
+      renderer?.queueBeamClear(event);
+    },
+    onDebrisDestroyed: (event) => {
+      renderer?.queueDebrisDestroyed(event);
+    },
+  });
+  renderer = createRenderer(canvas, playfield, simulation);
   const pixelfxHitFlash = createPixelfxHitFlashPool(renderer.scene);
 
   let isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
@@ -114,6 +121,8 @@ export default function startGame3d(): void {
       renderer.resetClock();
     },
     onPauseChange: (paused) => {
+      clearFeedback.setPaused(paused);
+      debrisScorePops.setPaused(paused);
       if (paused) {
         pauseOverlay.show();
       } else {
@@ -152,9 +161,7 @@ export default function startGame3d(): void {
 
   const showGameOver = () => {
     // Advance dying -> gameover immediately if endRun's timer beat the next rAF tick.
-    if (simulation.getState().phase === "dying" && !simulation.skipDeath()) {
-      simulation.step(1);
-    }
+    simulation.skipDeath(true);
     overlay.classList.add("isGameOver");
     overlay.classList.remove("hidden");
     syncFireButton();
@@ -198,8 +205,8 @@ export default function startGame3d(): void {
     }
     if (isUiBlocked()) return;
     if (e.target instanceof Element && e.target.closest(EDITABLE_TARGET_SELECTOR)) return;
+    if (e.key === " ") e.preventDefault();
     if (isFireKey3d(e)) {
-      if (e.key === " ") e.preventDefault();
       if (triggerFire() && e.key !== " ") e.preventDefault();
       return;
     }

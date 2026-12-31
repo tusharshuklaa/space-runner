@@ -71,8 +71,9 @@ export default function createDebrisHitFlash(
       depthWrite: false,
     });
     const mesh = new Mesh(geometry, material);
-    // Face -Z toward the trailing camera.
+    // Face -Z toward the trailing camera; render under disintegration (renderOrder 2).
     mesh.rotation.y = Math.PI;
+    mesh.renderOrder = 1;
     mesh.visible = false;
     scene.add(mesh);
     return { mesh, elapsedMs: 0, active: false };

@@ -77,7 +77,7 @@ export interface Simulation {
   setReducedMotion: (enabled: boolean) => void;
   setBeamParams: (params: BeamParams) => void;
   setDebrisParams: (params: DebrisParams) => void;
-  skipDeath: () => boolean;
+  skipDeath: (force?: boolean) => boolean;
   step: (dtSeconds: number) => void;
 }
 
@@ -138,7 +138,7 @@ export default function createSimulation(
       for (const beam of beamPool.items) {
         if (!beam.active) continue;
         const minSeparation = beam.depth / 2 + config.debrisRadius + config.debrisBeamClearanceZ;
-        if (Math.abs(candidateZ - beam.z) < minSeparation) {
+        if (Math.abs(candidateZ - beam.z) < minSeparation - 1e-9) {
           candidateZ = beam.z + minSeparation;
           shifted = true;
         }
@@ -277,9 +277,9 @@ export default function createSimulation(
     }
   };
 
-  const skipDeath = (): boolean => {
+  const skipDeath = (force = false): boolean => {
     if (state.phase !== "dying") return false;
-    if (state.deathElapsedMs + 1e-6 < config.skipDeathFromMs) return false;
+    if (!force && state.deathElapsedMs + 1e-6 < config.skipDeathFromMs) return false;
     state.phase = "gameover";
     return true;
   };
@@ -324,7 +324,7 @@ export default function createSimulation(
       const halfDepth = beam.depth / 2;
       const t0 = Math.max(0, (beam.z - halfDepth - r - ship.z) / speed);
       const t1 = Math.min(dtSeconds, (beam.z + halfDepth + r - ship.z) / speed);
-      if (t0 >= t1) continue;
+      if (t0 > t1 + 1e-9) continue;
 
       const safeMin = beam.gapBottom + r;
       const safeMax = beam.gapTop - r;
@@ -341,6 +341,31 @@ export default function createSimulation(
     return earliest;
   };
 
+  const solveQuadraticEntryTime = (
+    y0: number,
+    vy0: number,
+    gravity: number,
+    target: number,
+    t0: number,
+    t1: number,
+  ): number | null => {
+    if (gravity === 0) {
+      if (vy0 === 0) return null;
+      const t = (target - y0) / vy0;
+      return t >= t0 - 1e-9 && t <= t1 + 1e-9 ? Math.min(t1, Math.max(t0, t)) : null;
+    }
+    const discriminant = vy0 * vy0 - 2 * gravity * (y0 - target);
+    if (discriminant < 0) return null;
+    const sqrtD = Math.sqrt(discriminant);
+    const rA = (-vy0 - sqrtD) / gravity;
+    const rB = (-vy0 + sqrtD) / gravity;
+    const loRoot = Math.min(rA, rB);
+    const hiRoot = Math.max(rA, rB);
+    if (loRoot >= t0 - 1e-9 && loRoot <= t1 + 1e-9) return Math.min(t1, Math.max(t0, loRoot));
+    if (hiRoot >= t0 - 1e-9 && hiRoot <= t1 + 1e-9) return Math.min(t1, Math.max(t0, hiRoot));
+    return null;
+  };
+
   const findProjectileDebrisHitTime = (
     projectile: ProjectileState,
     debris: DebrisState,
@@ -355,22 +380,49 @@ export default function createSimulation(
     return Math.max(0, tEnter);
   };
 
-  const earliestProjectileHitForDebris = (
-    debris: DebrisState,
+  interface PlannedProjectileHit {
+    projectile: ProjectileState;
+    debris: DebrisState;
+    t: number;
+  }
+
+  // Chronologically match each projectile to at most one Debris so one shot cannot save two targets.
+  const planProjectileHits = (
     dtSeconds: number,
-  ): number | null => {
-    let earliest: number | null = null;
+  ): { hits: PlannedProjectileHit[]; destroyedAt: Map<number, number> } => {
+    const candidates: PlannedProjectileHit[] = [];
     for (const projectile of projectilePool.items) {
       if (!projectile.active) continue;
-      const tHit = findProjectileDebrisHitTime(projectile, debris, dtSeconds);
-      if (tHit !== null && (earliest === null || tHit < earliest)) {
-        earliest = tHit;
+      for (const debris of debrisPool.items) {
+        if (!debris.active) continue;
+        const t = findProjectileDebrisHitTime(projectile, debris, dtSeconds);
+        if (t !== null) {
+          candidates.push({ projectile, debris, t });
+        }
       }
     }
-    return earliest;
+    candidates.sort(
+      (a, b) => a.t - b.t || a.projectile.id - b.projectile.id || a.debris.id - b.debris.id,
+    );
+
+    const usedProjectiles = new Set<number>();
+    const destroyedAt = new Map<number, number>();
+    const hits: PlannedProjectileHit[] = [];
+    for (const candidate of candidates) {
+      if (usedProjectiles.has(candidate.projectile.id) || destroyedAt.has(candidate.debris.id)) {
+        continue;
+      }
+      usedProjectiles.add(candidate.projectile.id);
+      destroyedAt.set(candidate.debris.id, candidate.t);
+      hits.push(candidate);
+    }
+    return { hits, destroyedAt };
   };
 
-  const findDebrisCrashTime = (dtSeconds: number): number | null => {
+  const findDebrisCrashTime = (
+    dtSeconds: number,
+    destroyedAt: Map<number, number>,
+  ): number | null => {
     const { ship } = state;
     const speed = state.forwardSpeed;
     if (speed <= 0) return null;
@@ -384,73 +436,69 @@ export default function createSimulation(
       const t1 = Math.min(dtSeconds, (debris.z + reach - ship.z) / speed);
       if (t0 > t1 + 1e-9) continue;
 
-      const tPeak = config.gravity < 0 ? -ship.vy / config.gravity : -1;
-      const samples = tPeak > t0 && tPeak < t1 ? [t0, tPeak, t1] : [t0, t1];
+      const lo = debris.y - reach - 1e-9;
+      const hi = debris.y + reach + 1e-9;
+      if (config.ceilingY < lo) continue;
+
+      const yStart = shipYAt(ship.y, ship.vy, t0);
       let shipHit: number | null = null;
-      for (const sampleT of samples) {
-        if (Math.abs(shipYAt(ship.y, ship.vy, sampleT) - debris.y) <= reach + 1e-9) {
-          shipHit = sampleT;
-          break;
-        }
+      if (yStart >= lo && yStart <= hi) {
+        shipHit = t0;
+      } else if (yStart < lo) {
+        shipHit = solveQuadraticEntryTime(ship.y, ship.vy, config.gravity, lo, t0, t1);
+      } else {
+        shipHit = solveQuadraticEntryTime(ship.y, ship.vy, config.gravity, hi, t0, t1);
       }
       if (shipHit === null) continue;
 
       // A projectile that destroys this Debris at or before contact saves the Ship.
-      const projHit = earliestProjectileHitForDebris(debris, dtSeconds);
-      if (projHit !== null && projHit <= shipHit + 1e-9) continue;
+      const projHit = destroyedAt.get(debris.id);
+      if (projHit !== undefined && projHit <= shipHit + 1e-9) continue;
 
       if (earliest === null || shipHit < earliest) earliest = shipHit;
     }
     return earliest;
   };
 
-  const resolveProjectiles = (dtSeconds: number, maxHitTime: number, advanceSurvivors: boolean) => {
+  const applyProjectileHits = (
+    hits: readonly PlannedProjectileHit[],
+    dtSeconds: number,
+    maxHitTime: number,
+    advanceSurvivors: boolean,
+  ) => {
     const { ship } = state;
+    for (const hit of hits) {
+      if (hit.t > maxHitTime + 1e-9) continue;
+      state.score += config.debrisDestroyScore;
+      applyDifficulty();
+      const event: DebrisDestroyedEvent = {
+        id: hit.debris.id,
+        x: hit.debris.x,
+        y: hit.debris.y,
+        z: hit.debris.z,
+        score: state.score,
+        elapsedMs: state.elapsedMs + hit.t * 1000,
+      };
+      debrisPool.release(hit.debris);
+      projectilePool.release(hit.projectile);
+      state.lastDebrisDestroyed = event;
+      options.onDebrisDestroyed?.(event);
+    }
+
+    if (!advanceSurvivors) return;
     for (const projectile of projectilePool.items) {
       if (!projectile.active) continue;
-      let hitDebris: DebrisState | null = null;
-      let hitT = Infinity;
-
-      for (const debris of debrisPool.items) {
-        if (!debris.active) continue;
-        const tHit = findProjectileDebrisHitTime(projectile, debris, dtSeconds);
-        if (tHit !== null && tHit <= maxHitTime + 1e-9 && tHit < hitT) {
-          hitT = tHit;
-          hitDebris = debris;
-        }
-      }
-
-      if (hitDebris) {
-        state.score += config.debrisDestroyScore;
-        applyDifficulty();
-        const event: DebrisDestroyedEvent = {
-          id: hitDebris.id,
-          x: hitDebris.x,
-          y: hitDebris.y,
-          z: hitDebris.z,
-          score: state.score,
-          elapsedMs: state.elapsedMs + hitT * 1000,
-        };
-        debrisPool.release(hitDebris);
+      projectile.z += projectile.speed * dtSeconds;
+      if (projectile.z > ship.z + config.projectileMaxDistanceZ) {
         projectilePool.release(projectile);
-        state.lastDebrisDestroyed = event;
-        options.onDebrisDestroyed?.(event);
-        continue;
-      }
-
-      if (advanceSurvivors) {
-        projectile.z += projectile.speed * dtSeconds;
-        if (projectile.z > ship.z + config.projectileMaxDistanceZ) {
-          projectilePool.release(projectile);
-        }
       }
     }
   };
 
-  const enterDeath = (cause: DeathCause, tHit: number, dtSeconds: number) => {
+  const enterDeath = (cause: DeathCause, tHit: number, dtSeconds: number, stepSpeed: number) => {
     const { ship } = state;
     const remainingMs = Math.max(0, (dtSeconds - tHit) * 1000);
-    ship.z += state.forwardSpeed * tHit;
+    ship.z += stepSpeed * tHit;
     ship.y =
       cause === "eventHorizon"
         ? config.eventHorizonY
@@ -478,9 +526,12 @@ export default function createSimulation(
     }
     if (state.phase !== "playing") return;
 
+    // Integrate this step with pre-hit speed so mid-step Debris scores do not speed up the whole step retroactively.
+    const stepSpeed = state.forwardSpeed;
+    const { hits: projectileHits, destroyedAt } = planProjectileHits(dtSeconds);
     const horizonHit = eventHorizonHitTime(dtSeconds);
     const beamHit = findBeamCrashTime(dtSeconds);
-    const debrisHit = findDebrisCrashTime(dtSeconds);
+    const debrisHit = findDebrisCrashTime(dtSeconds, destroyedAt);
     const solidHit =
       beamHit !== null && debrisHit !== null
         ? Math.min(beamHit, debrisHit)
@@ -489,14 +540,12 @@ export default function createSimulation(
     if (horizonHit !== null || solidHit !== null) {
       const crashHit = solidHit !== null && (horizonHit === null || solidHit <= horizonHit);
       const tHit = crashHit ? solidHit! : horizonHit!;
-      resolveProjectiles(dtSeconds, tHit, false);
-      enterDeath(crashHit ? "crash" : "eventHorizon", tHit, dtSeconds);
+      applyProjectileHits(projectileHits, dtSeconds, tHit, false);
+      enterDeath(crashHit ? "crash" : "eventHorizon", tHit, dtSeconds, stepSpeed);
       return;
     }
 
-    // Integrate this step with pre-hit speed so mid-step Debris scores do not speed up the whole step retroactively.
-    const stepSpeed = state.forwardSpeed;
-    resolveProjectiles(dtSeconds, dtSeconds, true);
+    applyProjectileHits(projectileHits, dtSeconds, dtSeconds, true);
 
     const { ship } = state;
     const nextY = ship.y + ship.vy * dtSeconds + 0.5 * config.gravity * dtSeconds * dtSeconds;
@@ -516,7 +565,7 @@ export default function createSimulation(
 
     for (const beam of beamPool.items) {
       if (!beam.active) continue;
-      if (!beam.cleared && beam.z + 1e-9 < ship.z - config.beamClearOffsetZ) {
+      if (!beam.cleared && beam.z <= ship.z - config.beamClearOffsetZ + 1e-9) {
         beam.cleared = true;
         state.score += config.beamClearScore;
         applyDifficulty();

@@ -165,6 +165,8 @@ export default function createPixelfxHitFlashPool(
     });
     const sprite = new Sprite(material);
     sprite.center.set(0.5, SPRITE_CENTER_Y);
+    // Render under disintegration (renderOrder 2) per motion-contract.md.
+    sprite.renderOrder = 1;
     sprite.visible = false;
     scene.add(sprite);
     slots.push({
@@ -181,6 +183,7 @@ export default function createPixelfxHitFlashPool(
     });
   }
 
+  let scratchCanvas: HTMLCanvasElement | null = null;
   let scratchCtx: CanvasRenderingContext2D | null | undefined;
   let cachedImage: unknown = null;
   let cachedActors: (PixelFxActor | null)[] = [];
@@ -195,7 +198,8 @@ export default function createPixelfxHitFlashPool(
     const cached = cachedActors[idx];
     if (cached !== undefined) return cached;
     if (scratchCtx === undefined) {
-      scratchCtx = createCanvas(DEBRIS_SIZE, DEBRIS_SIZE).getContext("2d");
+      scratchCanvas = createCanvas(DEBRIS_SIZE, DEBRIS_SIZE);
+      scratchCtx = scratchCanvas.getContext("2d");
     }
     if (!scratchCtx) {
       cachedActors[idx] = null;
@@ -313,6 +317,8 @@ export default function createPixelfxHitFlashPool(
       slot.material.dispose();
     }
     slots.length = 0;
+    scratchCanvas = null;
+    scratchCtx = null;
     cachedActors = [];
     cachedImage = null;
   };

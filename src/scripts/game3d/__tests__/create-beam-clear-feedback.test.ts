@@ -80,4 +80,47 @@ describe("createBeamClearFeedback", () => {
     expect(stage.classList.contains("isCleared3d")).toBe(false);
     expect(calls[2].cancelled).toBe(true);
   });
+
+  test("pauses and resumes active strip and WAAPI pop timers cleanly", () => {
+    const states: { paused: number; played: number; cancelled: number }[] = [];
+    const stage = makeStage();
+    const pop = {
+      animate: () => {
+        const s = { paused: 0, played: 0, cancelled: 0 };
+        states.push(s);
+        return {
+          pause: () => {
+            s.paused += 1;
+          },
+          play: () => {
+            s.played += 1;
+          },
+          cancel: () => {
+            s.cancelled += 1;
+          },
+        } as Animation;
+      },
+    } as unknown as HTMLElement;
+
+    const feedback = createBeamClearFeedback(stage, pop);
+    feedback.trigger(50, 60, false);
+    jest.advanceTimersByTime(50);
+
+    feedback.setPaused(true);
+    expect(states[0].paused).toBe(1);
+    expect(stage.classList.contains("isCleared3d")).toBe(false);
+    jest.advanceTimersByTime(1000);
+    expect(states[0].cancelled).toBe(0);
+
+    feedback.setPaused(false);
+    expect(states[0].played).toBe(1);
+    expect(stage.classList.contains("isCleared3d")).toBe(true);
+
+    jest.advanceTimersByTime(70);
+    expect(stage.classList.contains("isCleared3d")).toBe(false);
+    expect(states[0].cancelled).toBe(0);
+
+    jest.advanceTimersByTime(360);
+    expect(states[0].cancelled).toBe(1);
+  });
 });

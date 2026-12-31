@@ -19,10 +19,10 @@ main:has(#overlay:not(.hidden)) .gameContainer {
 
 .clearStrip3d {
   position: absolute;
-  top: var(--hud);
+  right: 0;
   bottom: 0;
   left: 0;
-  width: 5vw;
+  height: 5vh;
   background: var(--c-text);
   opacity: 0;
   pointer-events: none;

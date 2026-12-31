@@ -17,7 +17,7 @@ describe("computeDifficulty", () => {
     expect(computeDifficulty(Number.NaN, SIMULATION_CONFIG)).toEqual(expected);
   });
 
-  test("scales monotonically from baseline to ceiling and clamps strictly at high scores", () => {
+  test("scales monotonically from baseline to ceiling and clamps strictly at high Scores", () => {
     const scores = [0, 10, 50, 100, 200, 300, 400, 500, 1000, 100000];
     const samples = scores.map((score) => computeDifficulty(score, SIMULATION_CONFIG));
 

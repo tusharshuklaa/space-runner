@@ -38,6 +38,8 @@ export default function createDebrisDisintegratePool(
     texture.needsUpdate = true;
     const material = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
     const sprite = new Sprite(material);
+    // Render over lingering hit-flash ink (renderOrder 1) at 70ms per motion-contract.md.
+    sprite.renderOrder = 2;
     sprite.visible = false;
     scene.add(sprite);
     return { sprite, texture, material, elapsedMs: 0, active: false };

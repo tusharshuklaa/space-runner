@@ -32,16 +32,25 @@ export default function createPauseOverlay(
 
   resumeBtn.addEventListener("click", onResume);
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (overlay.classList.contains("hidden") || e.key !== "Tab") return;
+    e.preventDefault();
+    resumeBtn.focus({ preventScroll: true });
+  };
+
   return {
     show: () => {
       overlay.classList.remove("hidden");
+      document.addEventListener("keydown", onKeyDown);
       resumeBtn.focus({ preventScroll: true });
     },
     hide: () => {
+      document.removeEventListener("keydown", onKeyDown);
       resumeBtn.blur();
       overlay.classList.add("hidden");
     },
     dispose: () => {
+      document.removeEventListener("keydown", onKeyDown);
       resumeBtn.removeEventListener("click", onResume);
       overlay.remove();
     },

@@ -5,6 +5,8 @@ interface AnimCall {
   keyframes: Keyframe[];
   options: KeyframeAnimationOptions;
   cancelled: boolean;
+  paused?: number;
+  played?: number;
 }
 
 const makeMockElement = (tag: string, calls: AnimCall[]) => {
@@ -24,6 +26,12 @@ const makeMockElement = (tag: string, calls: AnimCall[]) => {
       return {
         cancel: () => {
           entry.cancelled = true;
+        },
+        pause: () => {
+          entry.paused = (entry.paused ?? 0) + 1;
+        },
+        play: () => {
+          entry.played = (entry.played ?? 0) + 1;
         },
       } as Animation;
     },
@@ -100,5 +108,37 @@ describe("createDebrisScorePopPool", () => {
     expect(calls[1].cancelled).toBe(true);
     jest.advanceTimersByTime(500);
     expect(calls).toHaveLength(2);
+  });
+
+  test("pauses and resumes delayed and active +5 pops without losing remaining time", () => {
+    const container = { appendChild: () => {} } as unknown as HTMLElement;
+    const pool = createDebrisScorePopPool(container, 2);
+
+    // Pause during 70ms delay window.
+    pool.trigger(10, 20, false);
+    jest.advanceTimersByTime(30);
+    pool.setPaused(true);
+    jest.advanceTimersByTime(500);
+    expect(calls).toHaveLength(0);
+
+    pool.setPaused(false);
+    jest.advanceTimersByTime(39);
+    expect(calls).toHaveLength(0);
+    jest.advanceTimersByTime(1);
+    expect(calls).toHaveLength(1);
+
+    // Pause during 400ms active animation window.
+    jest.advanceTimersByTime(100);
+    pool.setPaused(true);
+    expect(calls[0].paused).toBe(1);
+    jest.advanceTimersByTime(1000);
+    expect(calls[0].cancelled).toBe(false);
+
+    pool.setPaused(false);
+    expect(calls[0].played).toBe(1);
+    jest.advanceTimersByTime(299);
+    expect(calls[0].cancelled).toBe(false);
+    jest.advanceTimersByTime(1);
+    expect(calls[0].cancelled).toBe(true);
   });
 });

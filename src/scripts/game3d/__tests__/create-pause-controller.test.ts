@@ -146,7 +146,7 @@ describe("createPauseController", () => {
     expect(h.controller.resume()).toBe(true);
     expect(h.getAudioResumeCalls()).toBe(0);
 
-    // If user toggles music preference off while paused, resume does not restore it.
+    // If player toggles music preference off while paused, resume does not restore it.
     h.setMusicOn(true);
     expect(h.controller.pause()).toBe(true);
     h.setMusicOn(false);
