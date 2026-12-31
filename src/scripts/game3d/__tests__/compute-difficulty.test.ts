@@ -3,90 +3,56 @@ import computeDifficulty from "../compute-difficulty";
 import SIMULATION_CONFIG from "../simulation-config";
 
 describe("computeDifficulty", () => {
-  test("returns exact baseline values at score 0 and clamps negative or NaN scores to baseline", () => {
-    const expected = {
-      forwardSpeed: SIMULATION_CONFIG.forwardSpeed,
-      beamGapHeight: SIMULATION_CONFIG.beamGapHeight,
-      beamSpawnIntervalMs: SIMULATION_CONFIG.beamSpawnIntervalMs,
-      debrisSpawnIntervalMs: SIMULATION_CONFIG.debrisSpawnIntervalMs,
-    };
+  const { stages } = SIMULATION_CONFIG;
 
-    expect(computeDifficulty(0, SIMULATION_CONFIG)).toEqual(expected);
-    expect(computeDifficulty(-10, SIMULATION_CONFIG)).toEqual(expected);
-    expect(computeDifficulty(-Infinity, SIMULATION_CONFIG)).toEqual(expected);
-    expect(computeDifficulty(Number.NaN, SIMULATION_CONFIG)).toEqual(expected);
+  test("starts at the first Stage, also for negative or NaN scores, and holds the last one", () => {
+    for (const score of [0, -10, -Infinity, Number.NaN]) {
+      expect(computeDifficulty(score)).toEqual(stages[0]);
+    }
+    for (const score of [400, 1000, Infinity]) {
+      expect(computeDifficulty(score)).toEqual(stages[stages.length - 1]);
+    }
   });
 
-  test("scales monotonically from baseline to ceiling and clamps strictly at high Scores", () => {
-    const scores = [0, 10, 50, 100, 200, 300, 400, 500, 1000, 100000];
-    const samples = scores.map((score) => computeDifficulty(score, SIMULATION_CONFIG));
+  test("meets every Stage exactly and blends halfway between two", () => {
+    for (const stage of stages) expect(computeDifficulty(stage.fromScore)).toEqual(stage);
+    expect(computeDifficulty(40)).toMatchObject({
+      forwardSpeed: 12,
+      beamSpawnIntervalMs: 3000,
+      debrisSpawnIntervalMs: 2400,
+    });
+  });
 
-    for (let i = 1; i < samples.length; i++) {
-      expect(samples[i].forwardSpeed).toBeGreaterThanOrEqual(samples[i - 1].forwardSpeed);
-      expect(samples[i].beamGapHeight).toBeLessThanOrEqual(samples[i - 1].beamGapHeight);
-      expect(samples[i].beamSpawnIntervalMs).toBeLessThanOrEqual(
-        samples[i - 1].beamSpawnIntervalMs,
-      );
-      expect(samples[i].debrisSpawnIntervalMs).toBeLessThanOrEqual(
-        samples[i - 1].debrisSpawnIntervalMs,
+  test("only ever gets harder, with no Debris before 30", () => {
+    for (let score = 1; score <= 450; score++) {
+      const before = computeDifficulty(score - 1);
+      const after = computeDifficulty(score);
+      expect(after.forwardSpeed).toBeGreaterThanOrEqual(before.forwardSpeed);
+      expect(after.beamGapHeight).toBeLessThanOrEqual(before.beamGapHeight);
+      expect(after.beamSpawnIntervalMs).toBeLessThanOrEqual(before.beamSpawnIntervalMs);
+      expect(after.debrisSpawnIntervalMs).toBeLessThanOrEqual(before.debrisSpawnIntervalMs);
+    }
+    expect(computeDifficulty(29).debrisSpawnIntervalMs).toBe(Infinity);
+  });
+
+  test("stays passable in every Stage, through a Gap and through a Breach", () => {
+    const shipSize = SIMULATION_CONFIG.shipRadius * 2;
+    for (const stage of stages) {
+      const crossTimeS = (SIMULATION_CONFIG.beamDepth + shipSize) / stage.forwardSpeed;
+      // Height lost either side of a Boost's peak while crossing.
+      const drop = 0.5 * Math.abs(SIMULATION_CONFIG.gravity) * (crossTimeS / 2) ** 2;
+      expect(stage.beamGapHeight - shipSize).toBeGreaterThan(drop * 4);
+      expect(stage.beamGapHeight / 2 - shipSize).toBeGreaterThan(drop);
+
+      const beamSpacingZ = (stage.forwardSpeed * stage.beamSpawnIntervalMs) / 1000;
+      const debrisWindow =
+        SIMULATION_CONFIG.beamDepth +
+        SIMULATION_CONFIG.heavyRadius * 2 +
+        SIMULATION_CONFIG.debrisBeamClearanceZ * 2;
+      expect(beamSpacingZ).toBeGreaterThan(debrisWindow + shipSize);
+      expect(stage.debrisSpawnIntervalMs).toBeGreaterThan(
+        SIMULATION_CONFIG.fireCooldownMs * SIMULATION_CONFIG.heavyHits,
       );
     }
-
-    const base = samples[0];
-    const mid = computeDifficulty(200, SIMULATION_CONFIG);
-    const ceiling = computeDifficulty(400, SIMULATION_CONFIG);
-
-    expect(mid.forwardSpeed).toBeGreaterThan(base.forwardSpeed);
-    expect(mid.forwardSpeed).toBeLessThan(ceiling.forwardSpeed);
-    expect(mid.beamGapHeight).toBeLessThan(base.beamGapHeight);
-    expect(mid.beamGapHeight).toBeGreaterThan(ceiling.beamGapHeight);
-    expect(mid.beamSpawnIntervalMs).toBeLessThan(base.beamSpawnIntervalMs);
-    expect(mid.beamSpawnIntervalMs).toBeGreaterThan(ceiling.beamSpawnIntervalMs);
-    expect(mid.debrisSpawnIntervalMs).toBeLessThan(base.debrisSpawnIntervalMs);
-    expect(mid.debrisSpawnIntervalMs).toBeGreaterThan(ceiling.debrisSpawnIntervalMs);
-
-    const expectedCeiling = {
-      forwardSpeed: 24,
-      beamGapHeight: 2.5,
-      beamSpawnIntervalMs: 1400,
-      debrisSpawnIntervalMs: 900,
-    };
-    expect(ceiling).toEqual(expectedCeiling);
-    expect(computeDifficulty(500, SIMULATION_CONFIG)).toEqual(expectedCeiling);
-    expect(computeDifficulty(1000, SIMULATION_CONFIG)).toEqual(expectedCeiling);
-    expect(computeDifficulty(100000, SIMULATION_CONFIG)).toEqual(expectedCeiling);
-    expect(computeDifficulty(Infinity, SIMULATION_CONFIG)).toEqual(expectedCeiling);
-  });
-
-  test("preserves passability, Fire cooldown, and Debris clearance invariants at ceiling", () => {
-    const ceiling = computeDifficulty(100000, SIMULATION_CONFIG);
-    const shipSize = SIMULATION_CONFIG.shipRadius * 2;
-    const debrisSize = SIMULATION_CONFIG.debrisRadius * 2;
-
-    // Gap comfortably exceeds Ship height (>= 2.2x) with room for Boost travel across Beam depth.
-    expect(ceiling.beamGapHeight).toBeGreaterThanOrEqual(shipSize * 2.2);
-    const crossTimeS = (SIMULATION_CONFIG.beamDepth + shipSize) / ceiling.forwardSpeed;
-    const apexDrop = 0.5 * Math.abs(SIMULATION_CONFIG.gravity) * crossTimeS * crossTimeS;
-    expect(ceiling.beamGapHeight - shipSize).toBeGreaterThan(apexDrop * 4);
-
-    // Every Debris spawned at ceiling is shootable within Fire cooldown.
-    expect(ceiling.debrisSpawnIntervalMs).toBeGreaterThanOrEqual(SIMULATION_CONFIG.fireCooldownMs);
-
-    // Consecutive Beams at ceiling speed leave ample Z room for Ship and Debris clearance.
-    const beamSpacingZ = (ceiling.forwardSpeed * ceiling.beamSpawnIntervalMs) / 1000;
-    const minDebrisWindow =
-      SIMULATION_CONFIG.beamDepth + debrisSize + SIMULATION_CONFIG.debrisBeamClearanceZ * 2;
-    expect(beamSpacingZ).toBeGreaterThan(minDebrisWindow + shipSize);
-
-    // Custom config safety: never tightens Gap below 2.2x Ship height or Debris below fireCooldownMs.
-    const constrained = computeDifficulty(1000, {
-      ...SIMULATION_CONFIG,
-      shipRadius: 1.2,
-      beamGapHeight: 3,
-      fireCooldownMs: 1200,
-      debrisSpawnIntervalMs: 1800,
-    });
-    expect(constrained.beamGapHeight).toBe(3);
-    expect(constrained.debrisSpawnIntervalMs).toBe(1200);
   });
 });

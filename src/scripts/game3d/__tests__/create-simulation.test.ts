@@ -1,8 +1,65 @@
 import { describe, expect, test } from "bun:test";
-import createSimulation from "../create-simulation";
-import SIMULATION_CONFIG from "../simulation-config";
+import create, { type BeamClearEvent } from "../create-simulation";
+import SIMULATION_CONFIG, { type SimulationConfig, type Stage } from "../simulation-config";
+
+// One flat Stage and a floor at 0 unless a test says otherwise, so timings stay exact.
+const createSimulation = (
+  {
+    forwardSpeed = 14,
+    beamGapHeight = 3,
+    beamSpawnIntervalMs = 2500,
+    debrisSpawnIntervalMs = 1800,
+    debrisKinds = ["rock"],
+    ...config
+  }: Partial<SimulationConfig & Omit<Stage, "fromScore">> = {},
+  options?: Parameters<typeof create>[1],
+) =>
+  create(
+    {
+      eventHorizonY: 0,
+      swirlHeight: 0,
+      stages: [
+        {
+          fromScore: 0,
+          forwardSpeed,
+          beamGapHeight,
+          beamSpawnIntervalMs,
+          debrisSpawnIntervalMs,
+          debrisKinds,
+        },
+      ],
+      ...config,
+    },
+    options,
+  );
 
 describe("createSimulation", () => {
+  test("countdown holds launch position and input for three unpaused seconds on every run", () => {
+    const sim = createSimulation();
+    sim.start(3);
+    const launch = { ...sim.getState().ship };
+    expect(launch.y - SIMULATION_CONFIG.eventHorizonY).toBeGreaterThan(7);
+    for (const digit of [3, 2, 1]) {
+      expect(sim.getState().phase).toBe("countdown");
+      expect(Math.ceil(sim.getState().countdownMs / 1000)).toBe(digit);
+      expect(sim.boost()).toBe(false);
+      expect(sim.fire()).toBe(false);
+      sim.setPaused(true);
+      sim.step(5);
+      sim.setPaused(false);
+      sim.step(1);
+      expect(sim.getState().ship).toEqual(launch);
+      expect(sim.getState().elapsedMs).toBe(0);
+    }
+    expect(sim.getState().phase).toBe("playing");
+    sim.step(0.1);
+    expect(sim.getState().ship.y).toBeLessThan(launch.y);
+    expect(sim.boost()).toBe(true);
+    sim.start(3);
+    expect(sim.getState().countdownMs).toBe(3000);
+    expect(sim.getState().ship).toEqual(launch);
+  });
+
   test("starts idle at configured spawn position with zero score, then starts and resets cleanly", () => {
     const sim = createSimulation();
     const initial = sim.getState();
@@ -331,19 +388,18 @@ describe("createSimulation beams", () => {
     expect(activeAfterStart[0].gapBottom).toBeCloseTo(1.2, 6);
     expect(activeAfterStart[0].gapTop).toBeCloseTo(4.2, 6);
 
-    // Advance 2.499s: no second Beam yet.
-    sim.step(2.499);
+    // Beams sit 14 * 2.5 = 35 apart: the second (z = 91) enters range at ship.z = 21, t = 1.5s.
+    sim.step(1.499);
     expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(1);
 
-    // Advance 0.001s (total 2.5s): second Beam spawns at ship.z + 70.
     sim.step(0.001);
-    const activeAt2500 = sim.getState().beams.filter((b) => b.active);
-    expect(activeAt2500).toHaveLength(2);
-    expect(activeAt2500[1].z).toBeCloseTo(sim.getState().ship.z + 70, 5);
-    expect(activeAt2500[1].gapBottom).toBeCloseTo(4.5, 5);
-    expect(activeAt2500[1].gapTop).toBeCloseTo(7.5, 5);
+    const active = sim.getState().beams.filter((b) => b.active);
+    expect(active).toHaveLength(2);
+    expect(active[1].z).toBeCloseTo(91, 5);
+    expect(active[1].gapBottom).toBeCloseTo(4.5, 5);
+    expect(active[1].gapTop).toBeCloseTo(7.5, 5);
 
-    // Advance to 5.0s: third Beam spawns near upper bound, still cleanly inside Corridor.
+    // Third Beam spawns near the upper bound, still cleanly inside Corridor.
     sim.step(2.5);
     const third = sim.getState().beams.find((b) => b.id === 3);
     expect(third).toBeDefined();
@@ -361,7 +417,7 @@ describe("createSimulation beams", () => {
   });
 
   test("awards +10 once per cleared Beam passing clearOffsetZ, emits onBeamClear, and recycles passed Beams", () => {
-    const clears: { beamId: number; z: number; score: number; elapsedMs: number }[] = [];
+    const clears: BeamClearEvent[] = [];
     const sim = createSimulation(
       {
         corridorHeight: 12,
@@ -507,38 +563,10 @@ describe("createSimulation beams", () => {
     expect(skipped.skipDeath()).toBe(true);
     expect(skipped.getState().phase).toBe("gameover");
   });
-
-  test("setBeamParams lets difficulty ramp tighten Gap height and spawn cadence safely", () => {
-    const sim = createSimulation(
-      {
-        corridorHeight: 12,
-        eventHorizonY: 0,
-        ceilingY: 12,
-        shipRadius: 0.5,
-        shipStartY: 6,
-        gravity: 0,
-        forwardSpeed: 10,
-        beamGapHeight: 3,
-        beamGapMargin: 1.2,
-        beamInitialSpawnDistance: 100,
-        beamSpawnDistance: 70,
-        beamSpawnIntervalMs: 2500,
-      },
-      { rng: () => 0.5 },
-    );
-    sim.start();
-    sim.setBeamParams({ gapHeight: 2, spawnIntervalMs: 1000 });
-    expect(sim.getState().beams[0].gapTop - sim.getState().beams[0].gapBottom).toBeCloseTo(3, 6);
-
-    sim.step(1.0);
-    const active = sim.getState().beams.filter((b) => b.active);
-    expect(active).toHaveLength(2);
-    expect(active[1].gapTop - active[1].gapBottom).toBeCloseTo(2, 6);
-  });
 });
 
 describe("createSimulation debris and fire", () => {
-  test("spawns Debris at horizon inside Corridor avoiding active Beams, reuses pool, and respects setDebrisParams", () => {
+  test("spawns Debris at horizon inside Corridor avoiding active Beams and reuses pool", () => {
     const seq = [0, 0.5, 0.9999];
     let idx = 0;
     const sim = createSimulation(
@@ -579,9 +607,8 @@ describe("createSimulation debris and fire", () => {
     expect(active[0].y).toBeGreaterThanOrEqual(1.4);
     expect(active[0].y).toBeLessThanOrEqual(10.6);
 
-    // Tune Debris cadence via setDebrisParams for Ticket 05.
-    sim.setDebrisParams({ spawnIntervalMs: 500 });
-    sim.step(0.5);
+    // The next one is 10 * 1.8 = 18 further on, in range once ship.z passes 8.7.
+    sim.step(0.9);
     expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(2);
 
     // Pool identity stays fixed across reset.
@@ -592,7 +619,7 @@ describe("createSimulation debris and fire", () => {
     expect(sim.getState().debris.every((d) => !d.active)).toBe(true);
   });
 
-  test("rate-limits Fire to 2-3 shots/s, blocks when idle/paused/dying, pools projectiles, passes straight through Beams, and resets cooldown", () => {
+  test("rate-limits Fire, blocks when idle/paused, pools projectiles, drops them out of range, and resets cooldown", () => {
     const sim = createSimulation(
       {
         corridorHeight: 12,
@@ -602,20 +629,14 @@ describe("createSimulation debris and fire", () => {
         shipRadius: 0.5,
         gravity: 0,
         forwardSpeed: 10,
-        beamPoolSize: 2,
-        beamDepth: 1.2,
-        beamGapHeight: 3,
-        beamGapMargin: 1.2,
-        beamInitialSpawnDistance: 10,
-        beamSpawnIntervalMs: 10000,
+        beamPoolSize: 0,
         debrisPoolSize: 0,
         projectilePoolSize: 2,
         projectileSpeed: 50,
         projectileRadius: 0.35,
-        projectileMaxDistanceZ: 80,
+        projectileMaxDistanceZ: 40,
         fireCooldownMs: 360,
       },
-      // Place Gap far from y=6 so projectile hits solid Beam body (must still pass straight through!).
       { rng: () => 0 },
     );
 
@@ -645,14 +666,14 @@ describe("createSimulation debris and fire", () => {
     expect(sim.fire()).toBe(true);
     expect(sim.getState().projectiles.filter((p) => p.active)).toHaveLength(2);
 
-    // Projectile 1 passed straight through the solid Beam at z=10 and is still active beyond it!
-    expect(firstProj.active).toBe(true);
-    expect(firstProj.z).toBeCloseTo(0.5 + 50 * 0.36, 5);
-    expect(sim.getState().beams[0].active).toBe(true);
-
     // Pool exhaustion returns false without crashing.
     sim.step(0.36);
     expect(sim.fire()).toBe(false);
+
+    // The first projectile leaves range and frees its slot.
+    sim.step(0.36);
+    expect(firstProj.active).toBe(false);
+    expect(sim.fire()).toBe(true);
 
     // Reset clears projectiles and cooldown immediately.
     sim.reset();
@@ -773,122 +794,226 @@ describe("createSimulation debris and fire", () => {
   });
 });
 
-describe("createSimulation difficulty ramp", () => {
-  test("ramps forwardSpeed, tightens upcoming Beam Gaps without altering active Beams, speeds up Debris spawns, and resets cleanly on start/reset", () => {
+describe("createSimulation Breaches", () => {
+  // Gap is 4.5-7.5, so Blocks are 1.5 tall: 7.5-9 touches the Gap, 9-10.5 stands alone.
+  const facing = (shipStartY: number, extra = {}) => {
     const sim = createSimulation(
       {
-        corridorHeight: 12,
-        eventHorizonY: 0,
-        ceilingY: 12,
-        shipStartY: 6,
-        shipRadius: 0.55,
+        shipStartY,
+        shipRadius: 0.5,
         gravity: 0,
-        forwardSpeed: 14,
-        beamPoolSize: 6,
-        beamDepth: 1.2,
-        beamGapHeight: 3,
-        beamGapMargin: 1.2,
-        beamInitialSpawnDistance: 12,
-        beamSpawnDistance: 70,
-        beamSpawnIntervalMs: 2500,
-        beamClearOffsetZ: 1.5,
-        beamDespawnOffsetZ: 40,
-        debrisPoolSize: 8,
-        debrisRadius: 0.75,
-        debrisVerticalMargin: 1.4,
-        debrisBeamClearanceZ: 5,
-        debrisInitialSpawnDistance: 20,
-        debrisSpawnDistance: 72,
-        debrisSpawnIntervalMs: 1800,
-        debrisDespawnOffsetZ: 40,
-        projectilePoolSize: 4,
-        projectileSpeed: 80,
-        projectileRadius: 0.35,
-        fireCooldownMs: 360,
+        forwardSpeed: 10,
+        beamInitialSpawnDistance: 20,
+        beamSpawnIntervalMs: 10000,
+        debrisPoolSize: 0,
+        projectileSpeed: 100,
+        fireCooldownMs: 100,
+        ...extra,
       },
       { rng: () => 0.5 },
     );
-
     sim.start();
-    expect(sim.getState().forwardSpeed).toBe(14);
-    const firstBeam = sim.getState().beams[0];
-    const initialGap = firstBeam.gapTop - firstBeam.gapBottom;
-    expect(initialGap).toBeCloseTo(3, 6);
+    return sim;
+  };
+  const shoot = (sim: ReturnType<typeof facing>, times: number) => {
+    for (let i = 0; i < times; i++) {
+      expect(sim.fire()).toBe(true);
+      sim.step(0.2);
+    }
+  };
 
-    // Destroy initial Debris at y=6 -> +5 Score raises forwardSpeed immediately.
-    expect(sim.fire()).toBe(true);
-    sim.step(0.3);
-    expect(sim.getState().score).toBe(5);
-    expect(sim.getState().forwardSpeed).toBeGreaterThan(14);
-    // Already-active Beam keeps its original Gap height.
-    expect(firstBeam.gapTop - firstBeam.gapBottom).toBeCloseTo(initialGap, 6);
+  test("three hits on one Block open a Breach that pays +5", () => {
+    const sim = facing(9.75);
+    const beam = sim.getState().beams[0];
+    shoot(sim, 2);
+    expect(beam.breach).toBeNull();
+    expect(beam.cracks).toMatchObject([{ index: 2, hits: 2 }]);
 
-    // Clear Beam 1 (+10 Score -> 15 total) -> speed rises further.
-    const speedAfterDebris = sim.getState().forwardSpeed;
-    sim.step(0.8);
-    expect(sim.getState().score).toBe(15);
-    expect(sim.getState().forwardSpeed).toBeGreaterThan(speedAfterDebris);
+    // Cracks stay while the player does something else.
+    sim.step(0.5);
+    shoot(sim, 1);
+    expect(beam.breach).toMatchObject({ index: 2, bottom: 9, top: 10.5 });
+    expect(beam.cracks).toHaveLength(0);
 
-    // Advance past ramped Debris/Beam spawn intervals: new Debris spawns before 1800ms, new Beam has tighter Gap.
-    sim.step(0.65); // total 1.75s < 1.8s baseline Debris interval
-    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
-
-    sim.step(0.7); // total 2.45s < 2.5s baseline Beam interval
-    const spawnedBeam = sim.getState().beams.find((b) => b.active && b.id !== firstBeam.id);
-    expect(spawnedBeam).toBeDefined();
-    expect(spawnedBeam!.gapTop - spawnedBeam!.gapBottom).toBeLessThan(3);
-
-    // reset() restores baseline speed and difficulty state.
-    sim.reset();
-    expect(sim.getState().score).toBe(0);
-    expect(sim.getState().forwardSpeed).toBe(14);
-
-    // start() after a high-scoring Run resets speed, Gap height, and spawn intervals back to baseline.
-    sim.start();
-    expect(sim.getState().forwardSpeed).toBe(14);
-    const freshBeam = sim.getState().beams.find((b) => b.active)!;
-    expect(freshBeam.gapTop - freshBeam.gapBottom).toBeCloseTo(3, 6);
-    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
-    // Destroy initial Debris at z=20 so Beam 1 clears cleanly (+5 Debris +10 Beam).
-    expect(sim.fire()).toBe(true);
     sim.step(1.2);
     expect(sim.getState().phase).toBe("playing");
-    expect(sim.getState().score).toBe(15);
+    expect(sim.getState().score).toBe(5);
+    expect(sim.getState().lastBeamClear?.points).toBe(5);
   });
 
-  test("start() resets difficulty parameters cleanly even after mid-Run setBeamParams/setDebrisParams", () => {
+  test("two hits are not enough: the Ship still crashes", () => {
+    const sim = facing(9.75);
+    shoot(sim, 2);
+    sim.step(1.6);
+    expect(sim.getState().deathCause).toBe("crash");
+  });
+
+  test("a Breach beside the Gap widens it, and the Ship's centre decides the points", () => {
+    // At 7.4 the Ship overlaps both openings: only the merged one lets it through.
+    const sim = facing(7.6);
+    shoot(sim, 3);
+    expect(sim.getState().beams[0].breach?.index).toBe(1);
+    sim.getState().ship.y = 7.4;
+    sim.step(1.7);
+    expect(sim.getState().phase).toBe("playing");
+    expect(sim.getState().score).toBe(10);
+  });
+
+  test("allows one Breach per Beam and lets shots through only where it is open", () => {
+    const sim = facing(9.75);
+    const beam = sim.getState().beams[0];
+    shoot(sim, 3);
+    sim.fire();
+    sim.step(0.15);
+    expect(sim.getState().projectiles.some((p) => p.active && p.z > beam.z)).toBe(true);
+
+    sim.getState().ship.y = 3;
+    shoot(sim, 3);
+    expect(beam.breach?.index).toBe(2);
+    expect(beam.cracks).toHaveLength(0);
+  });
+
+  test("never cracks a Block the Ship could not fit through", () => {
+    // Gap is 3.9-6.9, so the third Block up is 9.9-11.4: past what a Ship under a 10.8 ceiling reaches.
+    const sim = facing(10.5, { ceilingY: 10.8 });
+    const beam = sim.getState().beams[0];
+    shoot(sim, 3);
+    expect(beam.breach).toBeNull();
+    expect(beam.cracks).toHaveLength(0);
+  });
+
+  test("a Beam shields the Debris behind it", () => {
+    const sim = facing(9.75, {
+      debrisPoolSize: 1,
+      debrisInitialSpawnDistance: 28,
+      debrisSpawnIntervalMs: 10000,
+      debrisVerticalMargin: 9.75,
+    });
+    expect(sim.getState().debris[0].y).toBeCloseTo(9.75, 6);
+    sim.fire();
+    sim.step(0.4);
+    expect(sim.getState().debris[0].active).toBe(true);
+    expect(sim.getState().score).toBe(0);
+  });
+});
+
+describe("createSimulation Debris kinds", () => {
+  const against = (kind: "heavy" | "drifter") => {
     const sim = createSimulation(
       {
-        corridorHeight: 12,
-        eventHorizonY: 0,
-        ceilingY: 12,
         shipStartY: 6,
         gravity: 0,
-        forwardSpeed: 14,
-        beamGapHeight: 3,
-        beamGapMargin: 1.2,
-        beamInitialSpawnDistance: 100,
-        beamSpawnDistance: 100,
-        beamSpawnIntervalMs: 2500,
-        debrisInitialSpawnDistance: 120,
-        debrisSpawnDistance: 100,
-        debrisSpawnIntervalMs: 1800,
+        forwardSpeed: 10,
+        beamPoolSize: 0,
+        debrisPoolSize: 1,
+        debrisInitialSpawnDistance: 25,
+        debrisSpawnIntervalMs: 10000,
+        debrisKinds: [kind],
+        projectileSpeed: 100,
+        fireCooldownMs: 100,
       },
       { rng: () => 0.5 },
     );
+    sim.start();
+    return sim;
+  };
+
+  test("a Heavy takes three hits and pays +10", () => {
+    const sim = against("heavy");
+    const heavy = sim.getState().debris[0];
+    expect(heavy.radius).toBe(SIMULATION_CONFIG.heavyRadius);
+    for (const hits of [1, 2]) {
+      sim.fire();
+      sim.step(0.25);
+      expect(heavy).toMatchObject({ active: true, hitsTaken: hits });
+      expect(sim.getState().score).toBe(0);
+    }
+    sim.fire();
+    sim.step(0.25);
+    expect(heavy.active).toBe(false);
+    expect(sim.getState().score).toBe(10);
+    expect(sim.getState().lastDebrisDestroyed).toMatchObject({ kind: "heavy", points: 10 });
+  });
+
+  test("a Drifter moves up and down within its reach", () => {
+    const sim = against("drifter");
+    const drifter = sim.getState().debris[0];
+    const heights: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      sim.step(0.02);
+      heights.push(drifter.y - drifter.baseY);
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(2);
+    expect(Math.max(...heights.map(Math.abs))).toBeLessThanOrEqual(SIMULATION_CONFIG.drifterReach);
+  });
+});
+
+describe("createSimulation Stages", () => {
+  test("the real opening has Beams right away, no Debris before 30, and clears the Black Hole", () => {
+    const sim = create({ gravity: 0 }, { rng: () => 0 });
+    sim.start();
+    const seen = new Map<number, { score: number; bottom: number }>();
+    expect(sim.getState().forwardSpeed).toBe(7);
+    expect(sim.getState().beams[0].z).toBe(35);
+    while (sim.getState().score < 60) {
+      sim.step(0.05);
+      const { beams, debris, ship, score, phase } = sim.getState();
+      expect(phase).toBe("playing");
+      const next = beams
+        .filter((b) => b.active && !b.cleared)
+        .reduce((a, b) => (a.z < b.z ? a : b));
+      ship.y = (next.gapBottom + next.gapTop) / 2;
+      expect(next.gapBottom).toBeGreaterThanOrEqual(1.2 - 1e-9);
+      for (const item of debris) {
+        if (!item.active) continue;
+        // Out of the way: this test is about when Debris arrives, not about dodging it.
+        item.x = 50;
+        if (item.z <= ship.z && !seen.has(item.id)) seen.set(item.id, { score, bottom: item.y });
+      }
+    }
+    expect(seen.size).toBeGreaterThan(0);
+    for (const { score, bottom } of seen.values()) {
+      expect(score).toBeGreaterThanOrEqual(30);
+      expect(bottom).toBeGreaterThanOrEqual(1.4 - 1e-9);
+    }
+  });
+
+  test("Score speeds up the Ship at once, leaves active Beams alone, and start() goes back", () => {
+    const stage = {
+      forwardSpeed: 14,
+      beamGapHeight: 3,
+      beamSpawnIntervalMs: 2500,
+      debrisSpawnIntervalMs: 10000,
+      debrisKinds: ["rock"] as const,
+    };
+    const sim = createSimulation(
+      {
+        stages: [
+          { fromScore: 0, ...stage },
+          { fromScore: 20, ...stage, forwardSpeed: 24, beamGapHeight: 2 },
+        ],
+        shipStartY: 6,
+        gravity: 0,
+        beamInitialSpawnDistance: 12,
+        debrisInitialSpawnDistance: 20,
+      },
+      { rng: () => 0.5 },
+    );
+    sim.start();
+    const [first, second] = sim.getState().beams;
+    // The second Beam is met 10 points later, so it is already halfway to the next Stage.
+    expect(first.gapTop - first.gapBottom).toBeCloseTo(3, 6);
+    expect(second.gapTop - second.gapBottom).toBeCloseTo(2.5, 6);
+
+    sim.step(1);
+    expect(sim.getState().score).toBe(10);
+    expect(sim.getState().forwardSpeed).toBe(19);
+    expect(second.gapTop - second.gapBottom).toBeCloseTo(2.5, 6);
 
     sim.start();
-    sim.setBeamParams({ gapHeight: 2.2, spawnIntervalMs: 1000 });
-    sim.setDebrisParams({ spawnIntervalMs: 800 });
-
-    // Start a fresh Run: baseline Gap (3) and baseline intervals (2500ms / 1800ms) must return.
-    sim.start();
+    expect(sim.getState().score).toBe(0);
     expect(sim.getState().forwardSpeed).toBe(14);
     expect(sim.getState().beams[0].gapTop - sim.getState().beams[0].gapBottom).toBeCloseTo(3, 6);
-
-    sim.step(1.7);
-    expect(sim.getState().beams.filter((b) => b.active)).toHaveLength(1);
-    expect(sim.getState().debris.filter((d) => d.active)).toHaveLength(1);
   });
 });
 
@@ -910,7 +1035,7 @@ describe("createSimulation review regressions", () => {
         debrisVerticalMargin: 1,
         debrisInitialSpawnDistance: 40,
         debrisSpawnDistance: 50,
-        debrisSpawnIntervalMs: 200,
+        debrisSpawnIntervalMs: 1200,
         projectilePoolSize: 4,
         projectileSpeed: 100,
         projectileRadius: 0.35,
@@ -982,7 +1107,7 @@ describe("createSimulation review regressions", () => {
         debrisVerticalMargin: 1,
         debrisInitialSpawnDistance: 10,
         debrisSpawnDistance: 12,
-        debrisSpawnIntervalMs: 200,
+        debrisSpawnIntervalMs: 400,
         projectilePoolSize: 1,
         projectileSpeed: 50,
         projectileRadius: 0.35,
@@ -1009,26 +1134,33 @@ describe("createSimulation review regressions", () => {
   });
 
   test("crash branch uses pre-hit stepSpeed instead of retroactively bumped speed", () => {
+    const stage = {
+      forwardSpeed: 14,
+      beamGapHeight: 2,
+      beamSpawnIntervalMs: 10000,
+      debrisSpawnIntervalMs: 10000,
+      debrisKinds: ["rock"] as const,
+    };
     const exactSim = createSimulation(
       {
+        stages: [
+          { fromScore: 0, ...stage },
+          { fromScore: 10, ...stage, forwardSpeed: 24 },
+        ],
         corridorHeight: 12,
         eventHorizonY: 0,
         ceilingY: 12,
         shipStartY: 6,
         shipRadius: 0.5,
         gravity: 0,
-        forwardSpeed: 14,
         beamPoolSize: 2,
         beamDepth: 1.2,
-        beamGapHeight: 2,
         beamGapMargin: 1,
         beamInitialSpawnDistance: 20,
-        beamSpawnIntervalMs: 10000,
         debrisPoolSize: 2,
         debrisRadius: 0.7,
         debrisVerticalMargin: 5.5, // minY=5.5, maxY=6.5 -> roll=0 => y=5.5 (within reach of y=6).
         debrisInitialSpawnDistance: 10,
-        debrisSpawnIntervalMs: 10000,
         projectilePoolSize: 1,
         projectileSpeed: 80,
         projectileRadius: 0.35,
@@ -1078,8 +1210,9 @@ describe("createSimulation review regressions", () => {
     expect(activeDebris[0].z).toBeCloseTo(beam.z + minSeparation, 6);
   });
 
-  test("default beamClearOffsetZ (15) awards +10 at camera exit edge and supports skipDeath(true)", () => {
-    expect(SIMULATION_CONFIG.beamClearOffsetZ).toBe(15);
+  test("awards +10 the moment the Ship leaves the Beam and supports skipDeath(true)", () => {
+    const { beamClearOffsetZ, beamDepth, shipRadius } = SIMULATION_CONFIG;
+    expect(beamClearOffsetZ).toBeCloseTo(beamDepth / 2 + shipRadius, 9);
     const sim = createSimulation(
       {
         shipStartY: 6,
@@ -1092,10 +1225,9 @@ describe("createSimulation review regressions", () => {
       { rng: () => 0.5 },
     );
     sim.start();
-    // At t = 2.49s, ship.z = 24.9 < 10 + 15 (not cleared yet).
-    sim.step(2.49);
+    // At t = 1.11s, ship.z = 11.1 < 10 + 1.15 (not cleared yet).
+    sim.step(1.11);
     expect(sim.getState().score).toBe(0);
-    // At exact equality t = 2.50s, ship.z = 25.0 === 10 + 15 -> cleared!
     sim.step(0.01);
     expect(sim.getState().score).toBe(10);
 

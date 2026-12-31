@@ -1,214 +1,173 @@
 import {
-  BoxGeometry,
-  Group,
+  Color,
   Mesh,
-  MeshBasicMaterial,
+  type PerspectiveCamera,
   PlaneGeometry,
-  RepeatWrapping,
   type Scene,
-  type Texture,
-  type TextureLoader,
+  ShaderMaterial,
+  Vector3,
+  Vector4,
 } from "three";
-import configurePixelTexture from "./configure-pixel-texture";
 import type { BeamState } from "./create-beam-pool";
 
 interface BeamMeshPool {
-  sync: (beams: readonly BeamState[], eventHorizonY: number, ceilingY: number) => void;
+  sync: (beams: readonly BeamState[], camera: PerspectiveCamera, ambientMs: number) => void;
   dispose: () => void;
 }
 
-const BEAM_COLOR = 0x2f86c9;
+// Blue, cyan, violet, magenta: equal luminance, clear of the danger, Debris and Ship hues.
+const BEAM_COLORS = [0x2f86c9, 0x1a8c98, 0x9a68e0, 0xc850b8];
 const TEXT_COLOR = 0xfff8e8;
-// Matches Ship scale (16 logical px = 2.4 world units -> 1 logical px = 0.15 world units).
-const LOGICAL_PX_WORLD = 2.4 / 16;
-const TILE_SIZE_WORLD = 8 * LOGICAL_PX_WORLD;
-const CAP_HEIGHT_WORLD = 4 * LOGICAL_PX_WORLD;
-const RAIL_WIDTH_WORLD = LOGICAL_PX_WORLD;
+const VOID_COLOR = 0x07060f;
+// Wide enough for the halo, tall enough to leave the screen at any distance.
+const BEAM_WIDTH = 3;
+const BEAM_HEIGHT = 100;
+const MAX_CRACKS = 12;
+const OFFSCREEN_Y = 1000;
 
-interface SegmentMeshes {
-  group: Group;
-  body: Mesh<BoxGeometry, MeshBasicMaterial>;
-  bodyTex: Texture;
-  leftRail: Mesh<BoxGeometry, MeshBasicMaterial>;
-  rightRail: Mesh<BoxGeometry, MeshBasicMaterial>;
-  cap: Mesh<PlaneGeometry, MeshBasicMaterial>;
-  capTex: Texture;
-  innerLip: Mesh<PlaneGeometry, MeshBasicMaterial>;
-}
+const VERTEX_SHADER = `
+  varying vec2 vPos;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vPos = vec2(position.x, world.y);
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`;
 
-interface PooledBeamMeshes {
-  root: Group;
-  upper: SegmentMeshes;
-  lower: SegmentMeshes;
-  lastWidth: number;
-  lastDepth: number;
-  lastGapBottom: number;
-  lastGapTop: number;
-}
+const FRAGMENT_SHADER = `
+  uniform vec3 uColor;
+  uniform vec3 uHot;
+  uniform vec3 uVoid;
+  uniform float uTime;
+  uniform float uSeed;
+  uniform vec4 uOpenings;
+  uniform vec3 uCracks[${MAX_CRACKS}];
+  varying vec2 vPos;
+  const float PX = 0.15;
 
-const configureSegmentTex = (tex: Texture, width: number, height: number) => {
-  const rx = width / TILE_SIZE_WORLD;
-  const ry = height / TILE_SIZE_WORLD;
-  tex.repeat.set(rx, ry);
-  // Center tiles horizontally so the solid side rails cover symmetric edge cuts.
-  tex.offset.set(0.5 - (rx % 1) / 2, 0);
-};
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
 
-const configureCapTex = (tex: Texture, width: number, flipY: boolean) => {
-  const rx = width / TILE_SIZE_WORLD;
-  tex.repeat.set(rx, flipY ? -1 : 1);
-  tex.offset.set(0.5 - (rx % 1) / 2, flipY ? 1 : 0);
-};
+  float outside(vec2 opening) {
+    return max(opening.x - vPos.y, vPos.y - opening.y);
+  }
 
-export default function createBeamMeshPool(
-  scene: Scene,
-  loader: TextureLoader,
-  poolSize: number,
-): BeamMeshPool {
-  const baseTileTex = configurePixelTexture(loader.load("./dist/assets/images/beam-tile.png"));
-  baseTileTex.wrapS = RepeatWrapping;
-  baseTileTex.wrapT = RepeatWrapping;
+  void main() {
+    float edge = min(outside(uOpenings.xy), outside(uOpenings.zw));
+    if (edge < 0.0) discard;
 
-  const baseCapTex = configurePixelTexture(loader.load("./dist/assets/images/gap-cap.png"));
-  baseCapTex.wrapS = RepeatWrapping;
-  baseCapTex.wrapT = RepeatWrapping;
+    vec2 cell = floor(vPos / PX);
+    float x = abs(cell.x + 0.5) * PX;
+    float flow = hash(vec2(floor(cell.x / 2.0) + uSeed, floor((cell.y - floor(uTime * 14.0)) / 6.0)));
+    vec3 color = uColor;
+    float alpha = 1.0;
 
-  const bodyGeo = new BoxGeometry(1, 1, 1);
-  const railGeo = new BoxGeometry(1, 1, 1);
-  const capGeo = new PlaneGeometry(1, 1);
-  const railMat = new MeshBasicMaterial({ color: BEAM_COLOR });
-  const innerLipMat = new MeshBasicMaterial({ color: TEXT_COLOR });
-
-  const disposables: (Texture | MeshBasicMaterial)[] = [railMat, innerLipMat];
-
-  const makeSegment = (isUpper: boolean): SegmentMeshes => {
-    const group = new Group();
-    const bodyTex = baseTileTex.clone();
-    bodyTex.needsUpdate = true;
-    const bodyMat = new MeshBasicMaterial({ map: bodyTex });
-    const body = new Mesh(bodyGeo, bodyMat);
-    group.add(body);
-
-    const leftRail = new Mesh(railGeo, railMat);
-    const rightRail = new Mesh(railGeo, railMat);
-    group.add(leftRail, rightRail);
-
-    const capTex = baseCapTex.clone();
-    capTex.needsUpdate = true;
-    const capMat = new MeshBasicMaterial({ map: capTex });
-    const cap = new Mesh(capGeo, capMat);
-    // Face -Z toward the trailing camera.
-    cap.rotation.y = Math.PI;
-    group.add(cap);
-
-    const innerLip = new Mesh(capGeo, innerLipMat);
-    innerLip.rotation.x = isUpper ? Math.PI / 2 : -Math.PI / 2;
-    group.add(innerLip);
-
-    disposables.push(bodyTex, bodyMat, capTex, capMat);
-    return { group, body, bodyTex, leftRail, rightRail, cap, capTex, innerLip };
-  };
-
-  const slots: PooledBeamMeshes[] = Array.from({ length: poolSize }, () => {
-    const root = new Group();
-    root.visible = false;
-    const upper = makeSegment(true);
-    const lower = makeSegment(false);
-    root.add(upper.group, lower.group);
-    scene.add(root);
-    return {
-      root,
-      upper,
-      lower,
-      lastWidth: -1,
-      lastDepth: -1,
-      lastGapBottom: -1,
-      lastGapTop: -1,
-    };
-  });
-
-  const updateSegment = (
-    seg: SegmentMeshes,
-    isUpper: boolean,
-    width: number,
-    depth: number,
-    height: number,
-    centerY: number,
-  ) => {
-    seg.group.visible = height > 0.01;
-    if (!seg.group.visible) return;
-
-    seg.group.position.set(0, centerY, 0);
-    seg.body.scale.set(width, height, depth);
-    configureSegmentTex(seg.bodyTex, width, height);
-
-    const railX = width / 2 - RAIL_WIDTH_WORLD / 2;
-    seg.leftRail.position.set(-railX, 0, 0);
-    seg.leftRail.scale.set(RAIL_WIDTH_WORLD, height, depth + 0.02);
-    seg.rightRail.position.set(railX, 0, 0);
-    seg.rightRail.scale.set(RAIL_WIDTH_WORLD, height, depth + 0.02);
-
-    const innerWidth = Math.max(0.01, width - RAIL_WIDTH_WORLD * 2);
-    const capH = Math.min(CAP_HEIGHT_WORLD, height);
-    const capY = isUpper ? -height / 2 + capH / 2 : height / 2 - capH / 2;
-    seg.cap.position.set(0, capY, -(depth / 2 + 0.015));
-    seg.cap.scale.set(innerWidth, capH, 1);
-    configureCapTex(seg.capTex, innerWidth, isUpper);
-
-    const lipY = isUpper ? -height / 2 - 0.01 : height / 2 + 0.01;
-    seg.innerLip.position.set(0, lipY, 0);
-    seg.innerLip.scale.set(innerWidth, depth, 1);
-  };
-
-  const sync: BeamMeshPool["sync"] = (beams, eventHorizonY, ceilingY) => {
-    for (let i = 0; i < slots.length; i++) {
-      const slot = slots[i];
-      const beam = beams[i];
-      if (!beam?.active) {
-        slot.root.visible = false;
-        continue;
-      }
-
-      slot.root.visible = true;
-      slot.root.position.set(0, 0, beam.z);
-
-      if (
-        slot.lastWidth !== beam.width ||
-        slot.lastDepth !== beam.depth ||
-        slot.lastGapBottom !== beam.gapBottom ||
-        slot.lastGapTop !== beam.gapTop
-      ) {
-        const lowerH = Math.max(0, beam.gapBottom - eventHorizonY);
-        const upperH = Math.max(0, ceilingY - beam.gapTop);
-        updateSegment(
-          slot.lower,
-          false,
-          beam.width,
-          beam.depth,
-          lowerH,
-          eventHorizonY + lowerH / 2,
-        );
-        updateSegment(slot.upper, true, beam.width, beam.depth, upperH, beam.gapTop + upperH / 2);
-        slot.lastWidth = beam.width;
-        slot.lastDepth = beam.depth;
-        slot.lastGapBottom = beam.gapBottom;
-        slot.lastGapTop = beam.gapTop;
+    if (x < 0.2) {
+      color = mix(uColor, uHot, flow > 0.35 ? 0.85 : 0.6);
+    } else if (x < 0.4) {
+      color = mix(uColor, uHot, flow > 0.7 ? 0.45 : 0.2);
+    } else if (x > 0.6) {
+      alpha = x < 0.8 ? 0.4 : x < 1.05 ? 0.2 : x < 1.35 ? 0.09 : 0.0;
+      if (hash(vec2(cell.x + uSeed, cell.y - floor(uTime * 5.0))) > 0.975) {
+        color = uHot;
+        alpha = 0.85 - x * 0.4;
       }
     }
+
+    if (x < 0.6) {
+      for (int i = 0; i < ${MAX_CRACKS}; i++) {
+        vec3 crack = uCracks[i];
+        if (crack.z < 0.5 || vPos.y < crack.x || vPos.y > crack.y) continue;
+        float first = abs(mod(cell.y + uSeed, 6.0) - 3.0) - 2.0;
+        float second = 1.0 - abs(mod(cell.y + uSeed, 8.0) - 4.0);
+        if (cell.x == first || (crack.z > 1.5 && (cell.x == second || cell.x == second - 1.0))) color = uVoid;
+      }
+    }
+
+    if (edge < PX * 2.0 && x < 0.75) {
+      color = uHot;
+      alpha = 1.0;
+    }
+    if (alpha == 0.0) discard;
+    gl_FragColor = vec4(color, alpha);
+    #include <colorspace_fragment>
+  }
+`;
+
+export default function createBeamMeshPool(scene: Scene, poolSize: number): BeamMeshPool {
+  const geometry = new PlaneGeometry(BEAM_WIDTH, BEAM_HEIGHT);
+  const hot = new Color(TEXT_COLOR);
+  const dark = new Color(VOID_COLOR);
+  const facing = new Vector3();
+  let lastColor = -1;
+
+  const slots = Array.from({ length: poolSize }, () => {
+    const material = new ShaderMaterial({
+      uniforms: {
+        uColor: { value: new Color() },
+        uHot: { value: hot },
+        uVoid: { value: dark },
+        uTime: { value: 0 },
+        uSeed: { value: 0 },
+        uOpenings: { value: new Vector4() },
+        uCracks: { value: Array.from({ length: MAX_CRACKS }, () => new Vector3()) },
+      },
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER,
+      transparent: true,
+      depthWrite: false,
+    });
+    const mesh = new Mesh(geometry, material);
+    mesh.visible = false;
+    scene.add(mesh);
+    return { mesh, uniforms: material.uniforms, beamId: 0 };
+  });
+
+  const pickColor = () => {
+    const others = BEAM_COLORS.filter((color) => color !== lastColor);
+    lastColor = others[Math.floor(Math.random() * others.length)];
+    return lastColor;
+  };
+
+  const sync: BeamMeshPool["sync"] = (beams, camera, ambientMs) => {
+    camera.getWorldDirection(facing);
+    const yaw = Math.atan2(-facing.x, -facing.z);
+    slots.forEach((slot, i) => {
+      const { mesh, uniforms } = slot;
+      const beam = beams[i];
+      mesh.visible = Boolean(beam?.active);
+      if (!mesh.visible) {
+        slot.beamId = 0;
+        return;
+      }
+      if (slot.beamId !== beam.id) {
+        slot.beamId = beam.id;
+        uniforms.uColor.value.set(pickColor());
+        uniforms.uSeed.value = beam.id % 97;
+      }
+      mesh.position.set(0, 0, beam.z);
+      mesh.rotation.y = yaw;
+      uniforms.uTime.value = ambientMs / 1000;
+      uniforms.uOpenings.value.set(
+        beam.gapBottom,
+        beam.gapTop,
+        beam.breach?.bottom ?? OFFSCREEN_Y,
+        beam.breach?.top ?? OFFSCREEN_Y,
+      );
+      uniforms.uCracks.value.forEach((crack: Vector3, index: number) => {
+        const block = beam.cracks[index];
+        crack.set(block?.bottom ?? 0, block?.top ?? 0, block?.hits ?? 0);
+      });
+    });
   };
 
   const dispose = () => {
-    for (const slot of slots) {
-      scene.remove(slot.root);
+    for (const { mesh } of slots) {
+      scene.remove(mesh);
+      mesh.material.dispose();
     }
-    for (const item of disposables) {
-      item.dispose();
-    }
-    baseTileTex.dispose();
-    baseCapTex.dispose();
-    bodyGeo.dispose();
-    railGeo.dispose();
-    capGeo.dispose();
+    geometry.dispose();
   };
 
   return { sync, dispose };

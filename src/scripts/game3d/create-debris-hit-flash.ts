@@ -88,6 +88,7 @@ export default function createDebrisHitFlash(
     slot.mesh.visible = true;
     slot.mesh.position.set(event.x, event.y, event.z);
     slot.mesh.scale.set(event.scale, event.scale, 1);
+    slot.mesh.material.uniforms.uMap.value = event.texture ?? debrisTexture;
     const frameIndex = event.reducedMotion ? 0 : Math.abs(Math.floor(event.frame)) % DEBRIS_FRAMES;
     slot.mesh.material.uniforms.uFrameOffset.value = frameIndex / DEBRIS_FRAMES;
   };

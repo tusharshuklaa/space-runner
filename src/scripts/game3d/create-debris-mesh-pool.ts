@@ -1,9 +1,10 @@
 import { type Scene, Sprite, SpriteMaterial, type Texture, type TextureLoader } from "three";
 import configurePixelTexture from "./configure-pixel-texture";
 import type { DebrisState } from "./create-debris-pool";
+import type { DebrisKind } from "./simulation-config";
 
 interface DebrisMeshPool {
-  readonly baseTexture: Texture;
+  readonly textures: Record<DebrisKind, Texture>;
   sync: (debrisList: readonly DebrisState[], ambientMs: number, reducedMotion: boolean) => void;
   dispose: () => void;
 }
@@ -18,26 +19,42 @@ export default function createDebrisMeshPool(
   loader: TextureLoader,
   poolSize: number,
 ): DebrisMeshPool {
-  const baseTexture = configurePixelTexture(
-    loader.load("./dist/assets/images/debris.png"),
-    DEBRIS_FRAMES,
-  );
-  const material = new SpriteMaterial({
-    map: baseTexture,
-    transparent: true,
-    depthWrite: false,
+  const load = (name: string) =>
+    configurePixelTexture(loader.load(`./dist/assets/images/${name}.png`), DEBRIS_FRAMES);
+  const makeMaterial = (map: Texture) =>
+    new SpriteMaterial({ map, transparent: true, depthWrite: false });
+
+  const textures = {
+    rock: load("debris"),
+    heavy: load("debris-heavy"),
+    drifter: load("debris-drifter"),
+  };
+  const rock = makeMaterial(textures.rock);
+  const drifter = makeMaterial(textures.drifter);
+  // Heavy frames are damage, not motion, so each needs its own offset.
+  const heavy = Array.from({ length: DEBRIS_FRAMES }, (_, frame) => {
+    const map = textures.heavy.clone();
+    map.offset.x = frame / DEBRIS_FRAMES;
+    map.needsUpdate = true;
+    return makeMaterial(map);
   });
 
   const sprites: Sprite[] = Array.from({ length: Math.max(0, poolSize) }, () => {
-    const sprite = new Sprite(material);
+    const sprite = new Sprite(rock);
     sprite.visible = false;
     scene.add(sprite);
     return sprite;
   });
 
+  const materialFor = ({ kind, hitsTaken }: DebrisState) => {
+    if (kind === "heavy") return heavy[Math.min(hitsTaken, DEBRIS_FRAMES - 1)];
+    return kind === "drifter" ? drifter : rock;
+  };
+
   const sync: DebrisMeshPool["sync"] = (debrisList, ambientMs, reducedMotion) => {
     const frame = reducedMotion ? 0 : Math.floor(ambientMs / DEBRIS_FRAME_MS) % DEBRIS_FRAMES;
-    baseTexture.offset.x = frame / DEBRIS_FRAMES;
+    textures.rock.offset.x = frame / DEBRIS_FRAMES;
+    textures.drifter.offset.x = frame / DEBRIS_FRAMES;
 
     for (let i = 0; i < sprites.length; i++) {
       const sprite = sprites[i];
@@ -48,6 +65,7 @@ export default function createDebrisMeshPool(
       }
       const size = debris.radius * DEBRIS_SCALE_FACTOR;
       sprite.visible = true;
+      sprite.material = materialFor(debris);
       sprite.position.set(debris.x, debris.y, debris.z);
       sprite.scale.set(size, size, 1);
     }
@@ -57,9 +75,12 @@ export default function createDebrisMeshPool(
     for (const sprite of sprites) {
       scene.remove(sprite);
     }
-    material.dispose();
-    baseTexture.dispose();
+    for (const material of [rock, drifter, ...heavy]) {
+      material.map?.dispose();
+      material.dispose();
+    }
+    textures.heavy.dispose();
   };
 
-  return { baseTexture, sync, dispose };
+  return { textures, sync, dispose };
 }

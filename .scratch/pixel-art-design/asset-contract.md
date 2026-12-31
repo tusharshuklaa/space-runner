@@ -21,6 +21,8 @@ Eight stops, dark to bright. Relative luminance rises at every stop in normal vi
 | 6 | `--c-ship` | `#ffe684` | 0.7952 | Ship hull, numbers, "+10", primary button, focus ring |
 | 7 | `--c-text` | `#fff8e8` | 0.9422 | Text, Gap lips, highlights, hit flash |
 
+Beam-only hues, drawn in the Beam shader and not part of the ramp: cyan `#1a8c98` (0.212), violet `#9a68e0` (0.222), magenta `#c850b8` (0.215). Each is at least 5:1 on `void`.
+
 ### pixelfx palette order
 
 Pass the ramp as `palette`, in this order. Secondary ramps (`sparks`, `metal`, `split` and so on) need overriding from the same stops.
@@ -47,18 +49,20 @@ Scale: one logical pixel is `--px` = `round(up, 5vh / 16, 1px)`: 2px at 390 high
 | Ship | `ship.png` | 16x16 | 3: idle A, idle B, hit | Idle 2 x 250ms loop; hit held 70ms | Centre, on the hitbox centre | Camera-facing sprite |
 | Thruster puff | `thruster-puff.png` | 16x16 | 3 | 60ms each, once | Top centre, at the hull underside | Sprite, child of the Ship |
 | Debris | `debris.png` | 16x16 | 4, quarter turns | 125ms each, loop | Centre | Camera-facing sprite |
+| Heavy | `debris-heavy.png` | 16x16 | 4, damage taken | Changes per hit, no loop | Centre | Camera-facing sprite |
+| Drifter | `debris-drifter.png` | 16x16 | 4, eye blink | 125ms each, loop | Centre | Camera-facing sprite |
 | Debris disintegrate | `debris-disintegrate.png` | 32x32 | 6 | 50ms each, once | Centre, on the Debris centre | Sprite; replaces Debris on hit |
-| Beam tile | `beam-tile.png` | 8x8 | 1 | none | Top left, repeats both ways | Repeating texture on the Beam faces |
-| Gap cap | `gap-cap.png` | 8x4 | 1 | none | Lip side faces the Gap; flip for the other side; repeats sideways | Texture strip at each Gap edge, inside the Beam |
-| Black Hole vortex | `black-hole-vortex.png` | 64x32 | 6 | 125ms each, loop | Centre | Flat plane under the Corridor |
-| Event Horizon rim | `event-horizon-rim.png` | 8x2 | 1 | none | Bottom left, repeats sideways | Repeating line at Event Horizon depth |
+| Beam tile | `beam-tile.png` | 8x8 | 1 | none | Top left, repeats both ways | Unused: Beams are drawn by a shader |
+| Gap cap | `gap-cap.png` | 8x4 | 1 | none | Lip side faces the Gap; flip for the other side; repeats sideways | Unused, as above |
+| Black Hole vortex | `black-hole-vortex.png` | 64x32 | 6 | 125ms each, loop | Centre | Camera-facing sprite, in front of the Beams |
+| Event Horizon rim | `event-horizon-rim.png` | 8x2 | 1 | none | Bottom left, repeats sideways | Unused: the line was removed |
 | Icons | `settings.png`, `close.png`, `sound-on.png`, `mute.png` | 16x16 | 1 | none | Centre | DOM overlay, shown at 2x (32px) in a 48px button |
 | Favicon | `favicon.png` | 16x16 Ship at 8x (128x128) | 1 | none | Centre | n/a |
 
 - **Texture settings:** `magFilter` and `minFilter` = `NearestFilter`, `generateMipmaps = false`, colour space sRGB. Step frames with `repeat.x = 1 / frames`, `offset.x = frame / frames`.
 - **One-shots** end blank: hide the sprite after the last frame.
 - **Reduced motion:** Ship, Debris and vortex hold frame 0.
-- **Beam edges:** a Beam is not a whole number of tiles wide. Centre the tile and cover the cut with a one-logical-pixel solid `beam` rail on each side.
+- **Beam edges:** solid core 1.2 units wide with a stepped halo outside it, and a two-pixel `text` lip at every Gap and Breach edge.
 - **Starfield** is drawn in code, not a file: 1x1 logical-pixel dots on whole pixels, one per 650 logical px², 70% `panel`, 24% `beam`, 6% `text`. Static, no blur, no parallax. See [add-stars.ts](../../src/scripts/add-stars.ts).
 - **Not in the 2D game:** Debris and Debris disintegrate are assets only. Thruster puff and the Ship hit frame are placed by ticket 02.
 
@@ -68,7 +72,7 @@ Ship against Debris is the weakest luminance step, so shape and texture must car
 
 | Object | Shape | Texture | Luminance |
 |---|---|---|---|
-| Beam | Straight, full height, fixed width | Horizontal rows, solid side rails, bright lip at the Gap | Mid; the lip is the brightest stop |
+| Beam | Straight, runs off both screen edges, fixed width | Bright core, flowing streaks, stepped halo, bright lip at the Gap | Mid; the core and lip are the brightest stops |
 | Debris | Round, irregular, taller than the Ship | Chunky craters, tumbling | High, with dark spots |
 | Ship | Wide flat saucer with a dome, fixed at left | Smooth hull, 4 lights | Brightest object, dark dome |
 | HUD | Glyphs in their own 80px bar | None | Brightest; never in the Corridor, score pops excepted |

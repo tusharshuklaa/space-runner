@@ -1,46 +1,23 @@
-import SIMULATION_CONFIG, { type SimulationConfig } from "./simulation-config";
+import SIMULATION_CONFIG, { type Stage } from "./simulation-config";
 
-interface DifficultyParams {
-  readonly forwardSpeed: number;
-  readonly beamGapHeight: number;
-  readonly beamSpawnIntervalMs: number;
-  readonly debrisSpawnIntervalMs: number;
-}
-
-const CEILING_SCORE = 400;
-const MIN_SHIP_GAP_FACTOR = 2.2;
-const MIN_SPAWN_INTERVAL_MS = 200;
+const blend = (from: number, to: number, t: number): number =>
+  Number.isFinite(from) ? from + (to - from) * t : from;
 
 export default function computeDifficulty(
   score: number,
-  config: SimulationConfig = SIMULATION_CONFIG,
-): DifficultyParams {
-  const clampedScore = Number.isNaN(score) ? 0 : Math.min(CEILING_SCORE, Math.max(0, score));
-  const t = clampedScore / CEILING_SCORE;
-  // Quadratic ease-out: responsive early ramp that flattens smoothly into ceiling.
-  const ease = 1 - (1 - t) * (1 - t);
+  stages: readonly Stage[] = SIMULATION_CONFIG.stages,
+): Stage {
+  const reached = stages.filter((stage) => stage.fromScore <= score).length;
+  const current = stages[Math.max(0, reached - 1)];
+  const next = stages[reached];
+  if (reached === 0 || !next) return current;
 
-  const ceilingSpeed = (config.forwardSpeed * 24) / 14;
-  const ceilingGapHeight = Math.min(
-    config.beamGapHeight,
-    Math.max((config.beamGapHeight * 2.5) / 3, config.shipRadius * 2 * MIN_SHIP_GAP_FACTOR),
-  );
-  const ceilingBeamIntervalMs = Math.min(
-    config.beamSpawnIntervalMs,
-    Math.max(MIN_SPAWN_INTERVAL_MS, (config.beamSpawnIntervalMs * 1400) / 2500),
-  );
-  const ceilingDebrisIntervalMs = Math.min(
-    config.debrisSpawnIntervalMs,
-    Math.max(config.fireCooldownMs, (config.debrisSpawnIntervalMs * 900) / 1800),
-  );
-
+  const t = (score - current.fromScore) / (next.fromScore - current.fromScore);
   return {
-    forwardSpeed: config.forwardSpeed + (ceilingSpeed - config.forwardSpeed) * ease,
-    beamGapHeight: config.beamGapHeight + (ceilingGapHeight - config.beamGapHeight) * ease,
-    beamSpawnIntervalMs:
-      config.beamSpawnIntervalMs + (ceilingBeamIntervalMs - config.beamSpawnIntervalMs) * ease,
-    debrisSpawnIntervalMs:
-      config.debrisSpawnIntervalMs +
-      (ceilingDebrisIntervalMs - config.debrisSpawnIntervalMs) * ease,
+    ...current,
+    forwardSpeed: blend(current.forwardSpeed, next.forwardSpeed, t),
+    beamGapHeight: blend(current.beamGapHeight, next.beamGapHeight, t),
+    beamSpawnIntervalMs: blend(current.beamSpawnIntervalMs, next.beamSpawnIntervalMs, t),
+    debrisSpawnIntervalMs: blend(current.debrisSpawnIntervalMs, next.debrisSpawnIntervalMs, t),
   };
 }

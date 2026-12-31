@@ -1,18 +1,11 @@
 import {
-  BufferGeometry,
   Color,
-  Float32BufferAttribute,
-  LineBasicMaterial,
-  LineSegments,
-  Mesh,
-  MeshBasicMaterial,
   PerspectiveCamera,
-  PlaneGeometry,
-  RepeatWrapping,
   Scene,
   Sprite,
   SpriteMaterial,
   TextureLoader,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -32,6 +25,7 @@ import type {
   SimulationState,
 } from "./create-simulation";
 import createStarfield from "./create-starfield";
+import frameCorridor from "./frame-corridor";
 import SIMULATION_CONFIG from "./simulation-config";
 
 type FrameUpdater = (state: Readonly<SimulationState>, dtSeconds: number) => void;
@@ -60,25 +54,15 @@ interface GameRenderer {
 }
 
 const VOID_COLOR = 0x07060f;
-const PANEL_COLOR = 0x32246a;
 const MAX_FRAME_DT_SECONDS = 0.1;
-
-const CAMERA_OFFSET_Y = 12;
-const CAMERA_OFFSET_Z = 15;
-const CAMERA_LOOK_Y = 5.2;
-const CAMERA_LOOK_Z = 1;
-const CAMERA_TO_SHIP_DISTANCE = Math.hypot(CAMERA_OFFSET_Z, CAMERA_OFFSET_Y);
 
 const SHIP_FRAMES = 3;
 const PUFF_FRAMES = 3;
 const VORTEX_FRAMES = 6;
 const DEBRIS_FRAMES = 4;
 const DEBRIS_FRAME_MS = 125;
-const DEBRIS_VISUAL_SCALE = SIMULATION_CONFIG.debrisRadius * 3.6;
-const SHIP_SCALE = 2.4;
+const SHIP_SCALE = 1.8;
 const BOOST_TILT_RAD = (12 * Math.PI) / 180;
-const RAIL_STEP_Z = 4;
-const RAIL_SEGMENTS = 28;
 
 // Exact 8-step curve from dist/styles/motion.css (--ease-in-steps).
 const EASE_IN_STEPS = [0, 0.006, 0.026, 0.064, 0.124, 0.214, 0.35, 0.565];
@@ -100,22 +84,6 @@ const stepValue = (t: number, steps: number): number =>
 
 const logicalPixelSize = (height: number): number => Math.max(1, Math.ceil((height * 0.05) / 16));
 
-const createCorridorRails = (halfWidth: number, y: number): LineSegments => {
-  const verts: number[] = [];
-  for (let i = 0; i < RAIL_SEGMENTS; i++) {
-    const z0 = (i - 2) * RAIL_STEP_Z;
-    const z1 = z0 + 1.5;
-    verts.push(-halfWidth, y, z0, -halfWidth, y, z1);
-    verts.push(halfWidth, y, z0, halfWidth, y, z1);
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(verts, 3));
-  const material = new LineBasicMaterial({ color: PANEL_COLOR });
-  const lines = new LineSegments(geometry, material);
-  lines.frustumCulled = false;
-  return lines;
-};
-
 export default function createRenderer(
   canvas: HTMLCanvasElement,
   container: HTMLElement,
@@ -131,8 +99,10 @@ export default function createRenderer(
   const scene = new Scene();
   scene.background = new Color(VOID_COLOR);
 
-  // Perspective camera behind & above the Ship, pitched ~23° downward, dollying along +Z.
-  const camera = new PerspectiveCamera(60, 1, 0.1, 200);
+  const camera = new PerspectiveCamera(38, 1, 0.1, 200);
+  const cameraOrigin = new Vector3();
+  let viewHeight = 0;
+  scene.add(camera);
   const loader = new TextureLoader();
 
   const shipTex = configurePixelTexture(loader.load("./dist/assets/images/ship.png"), SHIP_FRAMES);
@@ -144,14 +114,11 @@ export default function createRenderer(
     loader.load("./dist/assets/images/black-hole-vortex.png"),
     VORTEX_FRAMES,
   );
-  const rimTex = configurePixelTexture(loader.load("./dist/assets/images/event-horizon-rim.png"));
-  rimTex.wrapS = RepeatWrapping;
-  const rimWidth = SIMULATION_CONFIG.corridorWidth * 1.6;
-  rimTex.repeat.set(rimWidth / 1.2, 1);
 
   const shipMat = new SpriteMaterial({ map: shipTex, transparent: true, depthWrite: false });
   const ship = new Sprite(shipMat);
   ship.scale.set(SHIP_SCALE, SHIP_SCALE, 1);
+  ship.renderOrder = 4;
   scene.add(ship);
 
   const puffMat = new SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false });
@@ -159,39 +126,24 @@ export default function createRenderer(
   // Child of Ship: top-centre sits at hull underside (~13/16 down from center).
   puff.position.set(0, -13 / 16, -0.01);
   puff.visible = false;
+  puff.renderOrder = 4;
   ship.add(puff);
 
-  const vortexGeo = new PlaneGeometry(18, 9);
-  const vortexMat = new MeshBasicMaterial({ map: vortexTex, transparent: true, depthWrite: false });
-  const vortex = new Mesh(vortexGeo, vortexMat);
-  vortex.rotation.x = -Math.PI / 2;
-  vortex.position.set(0, SIMULATION_CONFIG.eventHorizonY - 0.12, 2);
+  const vortexMat = new SpriteMaterial({ map: vortexTex, depthWrite: false, depthTest: false });
+  const vortex = new Sprite(vortexMat);
+  vortex.position.y = SIMULATION_CONFIG.eventHorizonY - 0.12;
+  // In front of the Beams, which run past it, but behind the Ship.
+  vortex.renderOrder = 3;
   scene.add(vortex);
 
-  const rimGeo = new PlaneGeometry(rimWidth, 0.45);
-  const rimMat = new MeshBasicMaterial({ map: rimTex, transparent: true, depthWrite: false });
-  const rim = new Mesh(rimGeo, rimMat);
-  rim.rotation.x = -Math.PI / 2;
-  rim.position.set(0, SIMULATION_CONFIG.eventHorizonY, 0);
-  scene.add(rim);
+  const starfield = createStarfield(loader);
+  camera.add(starfield.points);
+  const skySize = new Vector2();
 
-  const rails = createCorridorRails(
-    SIMULATION_CONFIG.corridorWidth / 2,
-    SIMULATION_CONFIG.eventHorizonY + 0.02,
-  );
-  scene.add(rails);
-
-  const starfield = createStarfield(
-    container.clientWidth || 800,
-    container.clientHeight || 800,
-    logicalPixelSize(container.clientHeight || 800),
-  );
-  scene.add(starfield.points);
-
-  const beamMeshPool = createBeamMeshPool(scene, loader, SIMULATION_CONFIG.beamPoolSize);
+  const beamMeshPool = createBeamMeshPool(scene, SIMULATION_CONFIG.beamPoolSize);
   const debrisMeshPool = createDebrisMeshPool(scene, loader, SIMULATION_CONFIG.debrisPoolSize);
   const projectileMeshPool = createProjectileMeshPool(scene, SIMULATION_CONFIG.projectilePoolSize);
-  const debrisHitFlash = createDebrisHitFlash(scene, debrisMeshPool.baseTexture);
+  const debrisHitFlash = createDebrisHitFlash(scene, debrisMeshPool.textures.rock);
   const debrisDisintegratePool = createDebrisDisintegratePool(scene, loader);
   const projScratch = new Vector3();
 
@@ -226,8 +178,10 @@ export default function createRenderer(
     if (disposed) return;
     const width = Math.max(1, container.clientWidth);
     const height = Math.max(1, container.clientHeight);
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    viewHeight = frameCorridor(camera, width / height);
+    cameraOrigin.copy(camera.position);
+    camera.getViewSize(-starfield.points.position.z, skySize);
+    starfield.points.scale.set(skySize.x, skySize.y, 1);
     // Pass updateStyle=false so no inline style attributes are written (respects CSP).
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);
@@ -283,7 +237,7 @@ export default function createRenderer(
     // Black Hole pulse: 1 -> 1.15 -> 1 in steps(2) per half.
     const half = (t - swallowStartMs) / (swallowDurationMs / 2);
     const pulse = half < 1 ? 1 + 0.15 * stepValue(half, 2) : 1.15 - 0.15 * stepValue(half - 1, 2);
-    vortex.scale.set(pulse, pulse, 1);
+    vortex.scale.multiplyScalar(pulse);
   };
 
   const applyBoostVisuals = (boostElapsedMs: number) => {
@@ -312,7 +266,8 @@ export default function createRenderer(
     shipMat.rotation = 0;
     ship.scale.set(SHIP_SCALE, SHIP_SCALE, 1);
     puff.visible = false;
-    vortex.scale.set(1, 1, 1);
+    const diameter = Math.min(14, viewHeight * camera.aspect * 0.9);
+    vortex.scale.set(diameter, diameter * 0.42, 1);
 
     if (phase === "gameover") return;
 
@@ -332,8 +287,7 @@ export default function createRenderer(
   };
 
   const logicalPxToWorldY = (heightPx: number): number => {
-    const visibleHeight = 2 * CAMERA_TO_SHIP_DISTANCE * Math.tan((camera.fov * Math.PI) / 360);
-    return (visibleHeight / Math.max(1, heightPx)) * logicalPixelSize(heightPx);
+    return (viewHeight / Math.max(1, heightPx)) * logicalPixelSize(heightPx);
   };
 
   const updateCamera = (state: Readonly<SimulationState>) => {
@@ -354,8 +308,9 @@ export default function createRenderer(
     const shakeWorldY =
       (crashShakePx + hitShakePx) * logicalPxToWorldY(container.clientHeight || 800);
 
-    camera.position.set(0, CAMERA_OFFSET_Y + shakeWorldY, z - CAMERA_OFFSET_Z);
-    camera.lookAt(0, CAMERA_LOOK_Y + shakeWorldY, z + CAMERA_LOOK_Z);
+    camera.position.copy(cameraOrigin);
+    camera.position.y += shakeWorldY;
+    camera.position.z += z;
     camera.updateMatrixWorld();
   };
 
@@ -363,12 +318,10 @@ export default function createRenderer(
     const { z } = state.ship;
     const vortexFrame = reducedMotion ? 0 : Math.floor(ambientMs / 125) % VORTEX_FRAMES;
     vortexTex.offset.x = vortexFrame / VORTEX_FRAMES;
-    vortex.position.z = z + 2;
-    rim.position.z = z;
-    rails.position.z = Math.floor(z / RAIL_STEP_Z) * RAIL_STEP_Z;
-    starfield.points.position.set(0, 0, z - CAMERA_OFFSET_Z);
+    vortex.position.z = z;
+    starfield.update(z, state.elapsedMs, reducedMotion);
 
-    beamMeshPool.sync(state.beams, SIMULATION_CONFIG.eventHorizonY, SIMULATION_CONFIG.ceilingY);
+    beamMeshPool.sync(state.beams, camera, reducedMotion ? 0 : ambientMs);
     debrisMeshPool.sync(state.debris, ambientMs, reducedMotion);
     projectileMeshPool.sync(state.projectiles);
     applyShipVisuals(state);
@@ -396,29 +349,25 @@ export default function createRenderer(
 
   const flushStepEvents = (state: Readonly<SimulationState>) => {
     if (queuedDebrisDestroyed.length > 0) {
-      const frame = reducedMotion ? 0 : Math.floor(ambientMs / DEBRIS_FRAME_MS) % DEBRIS_FRAMES;
+      const tumble = reducedMotion ? 0 : Math.floor(ambientMs / DEBRIS_FRAME_MS) % DEBRIS_FRAMES;
       for (const event of queuedDebrisDestroyed) {
+        const scale = event.radius * 3.6;
         const flashEvent = {
           id: event.id,
           x: event.x,
           y: event.y,
           z: event.z,
-          frame,
-          scale: DEBRIS_VISUAL_SCALE,
+          // Heavy frames show damage; the last hit lands on the most cracked one.
+          frame: event.kind === "heavy" ? SIMULATION_CONFIG.heavyHits - 1 : tumble,
+          scale,
           reducedMotion,
-          texture: debrisMeshPool.baseTexture,
+          texture: debrisMeshPool.textures[event.kind],
         };
         if (!debrisHitFlashHandler || debrisHitFlashHandler(flashEvent) === false) {
           debrisHitFlash.trigger(flashEvent);
         }
         triggerCameraShake(1, 120, 70);
-        debrisDisintegratePool.trigger(
-          event.x,
-          event.y,
-          event.z,
-          DEBRIS_VISUAL_SCALE,
-          reducedMotion,
-        );
+        debrisDisintegratePool.trigger(event.x, event.y, event.z, scale, reducedMotion);
         onDebrisDestroyed?.(event, projectPointToContainer(event.x, event.y, event.z));
       }
       queuedDebrisDestroyed.length = 0;
@@ -510,15 +459,9 @@ export default function createRenderer(
     shipTex.dispose();
     puffTex.dispose();
     vortexTex.dispose();
-    rimTex.dispose();
     shipMat.dispose();
     puffMat.dispose();
-    vortexGeo.dispose();
     vortexMat.dispose();
-    rimGeo.dispose();
-    rimMat.dispose();
-    rails.geometry.dispose();
-    (rails.material as LineBasicMaterial).dispose();
     beamMeshPool.dispose();
     debrisHitFlash.dispose();
     debrisDisintegratePool.dispose();

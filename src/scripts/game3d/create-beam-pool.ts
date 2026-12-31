@@ -1,3 +1,11 @@
+export interface BeamBlock {
+  // Counts away from the Gap: 1 touches its top, -1 touches its bottom.
+  index: number;
+  bottom: number;
+  top: number;
+  hits: number;
+}
+
 export interface BeamState {
   id: number;
   active: boolean;
@@ -7,6 +15,9 @@ export interface BeamState {
   gapBottom: number;
   gapTop: number;
   cleared: boolean;
+  cracks: BeamBlock[];
+  breach: BeamBlock | null;
+  passedOutsideGap: boolean;
 }
 
 interface BeamPool {
@@ -33,6 +44,9 @@ export default function createBeamPool(capacity: number): BeamPool {
     gapBottom: 0,
     gapTop: 0,
     cleared: false,
+    cracks: [],
+    breach: null,
+    passedOutsideGap: false,
   }));
   let nextId = 1;
 
@@ -47,6 +61,9 @@ export default function createBeamPool(capacity: number): BeamPool {
       beam.gapBottom = gapBottom;
       beam.gapTop = gapTop;
       beam.cleared = false;
+      beam.cracks = [];
+      beam.breach = null;
+      beam.passedOutsideGap = false;
       return beam;
     }
     return null;

@@ -70,10 +70,10 @@ describe("createDebrisScorePopPool", () => {
     const pool = createDebrisScorePopPool(container, 2);
 
     expect(created).toHaveLength(2);
-    expect(created[0].textContent).toBe("+5");
     expect(created[0].className).toContain("scorePopDebris3d");
 
-    pool.trigger(140.4, 210.6, false);
+    pool.trigger(140.4, 210.6, false, 5);
+    expect(created[0].textContent).toBe("+5");
     expect(calls).toHaveLength(0);
 
     jest.advanceTimersByTime(69);
@@ -94,7 +94,8 @@ describe("createDebrisScorePopPool", () => {
     expect(calls[0].options).toEqual({ duration: 400, easing: "steps(8)", fill: "none" });
 
     // Reduced motion holds still for 400ms starting at 70ms.
-    pool.trigger(90, 120, true);
+    pool.trigger(90, 120, true, 10);
+    expect(created[1].textContent).toBe("+10");
     jest.advanceTimersByTime(70);
     expect(calls).toHaveLength(2);
     expect(calls[1].keyframes[0]).toEqual({ transform: "translate(90px, 120px)", opacity: 1 });
@@ -102,7 +103,7 @@ describe("createDebrisScorePopPool", () => {
     expect(calls[1].options).toEqual({ duration: 400, easing: "steps(1)", fill: "none" });
 
     // Clear cancels running animations and pending delayed triggers.
-    pool.trigger(30, 40, false);
+    pool.trigger(30, 40, false, 5);
     pool.clear();
     expect(calls[0].cancelled).toBe(true);
     expect(calls[1].cancelled).toBe(true);
@@ -115,7 +116,7 @@ describe("createDebrisScorePopPool", () => {
     const pool = createDebrisScorePopPool(container, 2);
 
     // Pause during 70ms delay window.
-    pool.trigger(10, 20, false);
+    pool.trigger(10, 20, false, 5);
     jest.advanceTimersByTime(30);
     pool.setPaused(true);
     jest.advanceTimersByTime(500);

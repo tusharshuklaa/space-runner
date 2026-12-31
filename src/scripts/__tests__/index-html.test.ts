@@ -44,7 +44,8 @@ describe("index.html page", () => {
     expect(howToPlay).toContain("Beam");
     expect(howToPlay).toContain("+10 Score");
     expect(howToPlay).toContain("Debris");
-    expect(howToPlay).toContain("+5 bonus Score");
+    expect(howToPlay).toContain("Breach");
+    expect(howToPlay).toContain("bonus Score");
     expect(howToPlay).toContain("Black Hole");
     expect(howToPlay).toContain("Event Horizon");
     expect(howToPlay.replace(/Black Hole/g, "")).not.toMatch(

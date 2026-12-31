@@ -1,5 +1,5 @@
 interface DebrisScorePopPool {
-  trigger: (xPx: number, yPx: number, reducedMotion: boolean) => void;
+  trigger: (xPx: number, yPx: number, reducedMotion: boolean, points: number) => void;
   setPaused: (paused: boolean) => void;
   clear: () => void;
   dispose: () => void;
@@ -26,7 +26,6 @@ export default function createDebrisScorePopPool(
     const el = document.createElement("span");
     el.className = "scorePop3d scorePopDebris3d";
     el.setAttribute("aria-hidden", "true");
-    el.textContent = "+5";
     container.appendChild(el);
     return {
       el,
@@ -136,10 +135,11 @@ export default function createDebrisScorePopPool(
     }
   };
 
-  const trigger = (xPx: number, yPx: number, reducedMotion: boolean) => {
+  const trigger = (xPx: number, yPx: number, reducedMotion: boolean, points: number) => {
     const slot = slots[cursor];
     cursor = (cursor + 1) % slots.length;
     stopSlot(slot);
+    slot.el.textContent = `+${points}`;
 
     slot.pending = { x: Math.round(xPx), y: Math.round(yPx), reducedMotion };
     if (paused) {

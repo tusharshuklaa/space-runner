@@ -44,6 +44,11 @@ export default function startGame3d(): void {
   canvas.setAttribute("aria-hidden", "true");
   playfield.appendChild(canvas);
 
+  const countdown = document.createElement("div");
+  countdown.className = "countdown3d";
+  countdown.setAttribute("role", "status");
+  playfield.appendChild(countdown);
+
   const clearStrip = document.createElement("div");
   clearStrip.className = "clearStrip3d";
   clearStrip.setAttribute("aria-hidden", "true");
@@ -52,7 +57,6 @@ export default function startGame3d(): void {
   const scorePop = document.createElement("span");
   scorePop.className = "scorePop3d";
   scorePop.setAttribute("aria-hidden", "true");
-  scorePop.textContent = "+10";
   playfield.appendChild(scorePop);
 
   const clearFeedback = createBeamClearFeedback(playfield, scorePop);
@@ -63,7 +67,8 @@ export default function startGame3d(): void {
   fireBtn.textContent = "Fire";
   (playfield.parentElement ?? document.body).appendChild(fireBtn);
 
-  const bgMusic = new Sound("./dist/assets/audio/bgMusic.ogg");
+  const musicFormat = new Audio().canPlayType('audio/ogg; codecs="vorbis"') ? "ogg" : "mp3";
+  const bgMusic = new Sound(`./dist/assets/audio/bgMusic.${musicFormat}`);
   const hitSound = new Sound("./dist/assets/audio/hit.mp3");
   const fireSound = new Sound("./dist/assets/audio/fire.wav");
   const scoreSystem = new Score();
@@ -80,6 +85,23 @@ export default function startGame3d(): void {
   const pixelfxHitFlash = createPixelfxHitFlashPool(renderer.scene);
 
   let isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
+  let cues: AudioContext | undefined;
+
+  const playCue = (frequency: number, endFrequency = frequency) => {
+    if (!isMusicOn || !cues) return;
+    const tone = cues.createOscillator();
+    const volume = cues.createGain();
+    const start = cues.currentTime;
+    tone.type = "triangle";
+    tone.frequency.setValueAtTime(frequency, start);
+    tone.frequency.exponentialRampToValueAtTime(endFrequency, start + 0.12);
+    volume.gain.setValueAtTime(0, start);
+    volume.gain.linearRampToValueAtTime(0.22, start + 0.005);
+    volume.gain.exponentialRampToValueAtTime(0.001, start + 0.14);
+    tone.connect(volume).connect(cues.destination);
+    tone.start(start);
+    tone.stop(start + 0.14);
+  };
 
   const updateMusicButton = () => {
     musicBtn.setAttribute("aria-pressed", `${isMusicOn}`);
@@ -89,6 +111,13 @@ export default function startGame3d(): void {
   const setMusicPreference = () => {
     isMusicOn = !isMusicOn;
     updateMusicButton();
+    if (isMusicOn) {
+      playBgMusic();
+    } else {
+      bgMusic.stop();
+      hitSound.stop();
+      fireSound.stop();
+    }
     localStorage.setItem(__MUSIC_PREF_KEY__, isMusicOn.toString());
   };
 
@@ -96,6 +125,10 @@ export default function startGame3d(): void {
     if (isMusicOn) {
       bgMusic.loopOn();
       bgMusic.play();
+      if (window.AudioContext) {
+        cues ??= new AudioContext();
+        if (cues.state !== "running") void cues.resume().catch(console.warn);
+      }
     }
   };
 
@@ -135,6 +168,12 @@ export default function startGame3d(): void {
     pauseController.resume();
   });
 
+  const triggerBoost = (): boolean => {
+    if (!simulation.boost()) return false;
+    playCue(260, 800);
+    return true;
+  };
+
   const triggerFire = (): boolean => {
     if (isUiBlocked() || !simulation.fire()) return false;
     if (isMusicOn) {
@@ -150,7 +189,7 @@ export default function startGame3d(): void {
     debrisScorePops.clear();
     pixelfxHitFlash.clear();
     playfield.classList.remove("isSwallowed", "isCrashing", "isSwallowing");
-    simulation.start();
+    simulation.start(3);
     pauseController.reset();
     overlay.classList.add("hidden");
     // A hidden button keeps focus for one more frame; blur so a quick key never restarts.
@@ -210,19 +249,19 @@ export default function startGame3d(): void {
       if (triggerFire() && e.key !== " ") e.preventDefault();
       return;
     }
-    if (isBoostKey3d(e) && simulation.boost()) {
+    if (isBoostKey3d(e) && triggerBoost()) {
       e.preventDefault();
     }
   };
 
   const onVisibilityChange = () => {
     if (document.hidden) {
-      pauseController.pause();
+      onWindowBlur();
     }
   };
 
   const onWindowBlur = () => {
-    pauseController.pause();
+    if (!pauseController.pause()) bgMusic.stop();
   };
 
   const onContextMenu = (e: MouseEvent) => {
@@ -240,7 +279,7 @@ export default function startGame3d(): void {
       return;
     }
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    simulation.boost();
+    triggerBoost();
   };
 
   const onFireBtnPointerDown = (e: PointerEvent) => {
@@ -257,14 +296,26 @@ export default function startGame3d(): void {
   renderer.setOnDeath(handleDeath);
   renderer.setOnBeamClear((event, screenPos) => {
     currentScore.textContent = `${event.score}`;
+    scorePop.textContent = `+${event.points}`;
     clearFeedback.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
   });
   renderer.setOnDebrisDestroyed((event, screenPos) => {
     currentScore.textContent = `${event.score}`;
-    debrisScorePops.trigger(screenPos.x, screenPos.y, simulation.getState().reducedMotion);
+    debrisScorePops.trigger(
+      screenPos.x,
+      screenPos.y,
+      simulation.getState().reducedMotion,
+      event.points,
+    );
   });
   renderer.setDebrisHitFlashHandler(pixelfxHitFlash.trigger);
-  renderer.registerUpdater((_state, dtSeconds) => {
+  renderer.registerUpdater((state, dtSeconds) => {
+    const digit = state.countdownMs > 0 ? String(Math.ceil(state.countdownMs / 1000)) : "";
+    if (countdown.textContent !== digit) {
+      countdown.textContent = digit;
+      playCue(digit ? 440 : 880);
+      syncFireButton();
+    }
     pixelfxHitFlash.update(dtSeconds * 1000);
   });
   updateMusicButton();
