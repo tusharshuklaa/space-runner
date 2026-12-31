@@ -214,6 +214,20 @@ body.isMode3d .clearStrip {
   pointer-events: none;
 }
 
+.scorePopDebris3d {
+  color: var(--c-debris);
+}
+
+body.isMode3d .fireBtn3d {
+  position: fixed;
+  right: calc(var(--s-2) + env(safe-area-inset-right));
+  bottom: calc(var(--s-2) + env(safe-area-inset-bottom));
+  min-width: 88px;
+  min-height: 48px;
+  z-index: 4;
+  touch-action: manipulation;
+}
+
 body.isMode3d:has(.pauseOverlay:not(.hidden)) .gameContainer {
   opacity: 0.25;
 }

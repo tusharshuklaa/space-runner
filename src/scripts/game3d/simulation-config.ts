@@ -26,6 +26,20 @@ export interface SimulationConfig {
   readonly beamClearOffsetZ: number;
   readonly beamDespawnOffsetZ: number;
   readonly beamClearScore: number;
+  readonly debrisPoolSize: number;
+  readonly debrisRadius: number;
+  readonly debrisVerticalMargin: number;
+  readonly debrisBeamClearanceZ: number;
+  readonly debrisInitialSpawnDistance: number;
+  readonly debrisSpawnDistance: number;
+  readonly debrisSpawnIntervalMs: number;
+  readonly debrisDespawnOffsetZ: number;
+  readonly debrisDestroyScore: number;
+  readonly projectilePoolSize: number;
+  readonly projectileSpeed: number;
+  readonly projectileRadius: number;
+  readonly projectileMaxDistanceZ: number;
+  readonly fireCooldownMs: number;
 }
 
 const SIMULATION_CONFIG: SimulationConfig = {
@@ -55,6 +69,21 @@ const SIMULATION_CONFIG: SimulationConfig = {
   beamClearOffsetZ: 1.5,
   beamDespawnOffsetZ: 16,
   beamClearScore: 10,
+  debrisPoolSize: 12,
+  debrisRadius: 0.75,
+  debrisVerticalMargin: 1.4,
+  debrisBeamClearanceZ: 5,
+  debrisInitialSpawnDistance: 44,
+  debrisSpawnDistance: 72,
+  debrisSpawnIntervalMs: 1800,
+  debrisDespawnOffsetZ: 16,
+  debrisDestroyScore: 5,
+  projectilePoolSize: 8,
+  projectileSpeed: 65,
+  projectileRadius: 0.35,
+  projectileMaxDistanceZ: 90,
+  // 360ms cooldown -> ~2.78 shots/sec (within spec's 2–3 shots/s).
+  fireCooldownMs: 360,
 };
 
 export default SIMULATION_CONFIG;
