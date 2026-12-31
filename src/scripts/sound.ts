@@ -5,14 +5,14 @@ export default class Sound {
     const soundEl = document.createElement("audio");
     soundEl.src = src;
     soundEl.setAttribute("preload", "auto");
-    soundEl.setAttribute("controls", "none");
-    soundEl.style.display = "none";
     this.sound = soundEl;
     document.body.appendChild(this.sound);
   }
 
   play(): void {
-    void this.sound.play();
+    void this.sound.play().catch((error) => {
+      if (error.name !== "AbortError") console.warn("Audio playback failed", this.sound.src, error);
+    });
   }
 
   stop(): void {

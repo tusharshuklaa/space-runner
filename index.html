@@ -21,7 +21,6 @@
 </head>
 
 <body>
-  <canvas id="starry"></canvas>
   <header class="header">
     <div class="stat">
       <span class="statLabel">Score</span>
@@ -34,35 +33,19 @@
   </header>
 
   <main>
-    <section class="gameContainer">
-      <div class="obstacle" id="obst1">
-        <div class="pipe"></div>
-        <div class="hole"></div>
-      </div>
-
-      <div class="obstacle" id="obst2">
-        <div class="pipe"></div>
-        <div class="hole"></div>
-      </div>
-
-      <div id="character">
-        <div class="puff"></div>
-        <div class="ship"></div>
-        <span class="scorePop" aria-hidden="true">+10</span>
-      </div>
-      <div class="blackHole"></div>
-      <div class="clearStrip"></div>
-    </section>
+    <section class="gameContainer"></section>
 
     <section class="overlay" id="overlay">
       <div class="screen">
         <div class="lead">
           <div class="startInfo" id="startInfo">
             <h1 class="title">Space Runner</h1>
-            <p class="legend">
-              <span class="keys"><kbd>Space</kbd> <kbd>↑</kbd> <kbd>W</kbd> <kbd>Tap</kbd></span>
+            <div class="legend">
+              <span class="keys"><kbd>↑</kbd> <kbd>W</kbd> <kbd>L-Click</kbd> <kbd>Tap</kbd></span>
               <span>Boost</span>
-            </p>
+              <span class="keys"><kbd>Space</kbd> <kbd>F</kbd> <kbd>R-Click</kbd> <kbd>Fire</kbd></span>
+              <span>Fire</span>
+            </div>
           </div>
           <div class="gameOverInfo hidden" id="gameOverInfo">
             <h2>Game over</h2>
@@ -136,8 +119,10 @@
 
           <section class="howToPlay" aria-labelledby="howTitle">
             <h2 id="howTitle">How to play</h2>
-            <p>Press <kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd>, or click or tap anywhere, to Boost.</p>
-            <p>Fly the Ship through the Gap in each Beam. The Black Hole keeps pulling the Ship down: hit a Beam or reach the Event Horizon and the Run ends.</p>
+            <p>Boost with <kbd>↑</kbd>, <kbd>W</kbd>, left-click, or tap anywhere. Fire with <kbd>Space</kbd>, <kbd>F</kbd>, right-click, or the <kbd>Fire</kbd> button on screen.</p>
+            <p>Fly the Ship through the Gap in each Beam to earn +10 Score. Three hits on the same part of a Beam open a Breach: a tighter way through, worth +5.</p>
+            <p>Destroy Debris with Fire for bonus Score, or it crashes the Ship. Rocks (+5) break in one hit, Heavies (+10) take three, and Drifters (+10) move up and down.</p>
+            <p>The Black Hole keeps pulling the Ship down: hit a Beam or Debris, or reach the Event Horizon, and the Run ends.</p>
           </section>
 
           <section aria-labelledby="creditsTitle">

@@ -1,0 +1,32 @@
+import { expect, test } from "bun:test";
+import { Texture, TextureLoader } from "three";
+import createStarfield from "../create-starfield";
+
+test("sky moves left in layers, holds on pause and resets events with reduced motion or replay", () => {
+  const loader = new TextureLoader();
+  loader.load = () => new Texture();
+  const sky = createStarfield(loader);
+  sky.resize(800, 600, 2);
+  const positions = sky.points.geometry.getAttribute("position");
+  const visitor = sky.points.children[0];
+  sky.update(0, 0, false);
+  expect(visitor.visible).toBe(false);
+  const first = positions.getX(0);
+  const last = positions.getX(positions.count - 1);
+  sky.update(1, 100, false);
+  expect(visitor.visible).toBe(true);
+  expect((first - positions.getX(0) + 1) % 1).toBeCloseTo(0.002, 5);
+  expect((last - positions.getX(positions.count - 1) + 1) % 1).toBeCloseTo(0.01, 5);
+  const held = positions.getX(0);
+  const location = visitor.position.clone();
+  sky.update(1, 100, false);
+  expect(visitor.position).toEqual(location);
+  sky.update(2, 200, true);
+  expect(visitor.visible).toBe(false);
+  expect(positions.getX(0)).toBe(held);
+  sky.update(3, 300, false);
+  expect(visitor.visible).toBe(true);
+  sky.update(0, 0, false);
+  expect(visitor.visible).toBe(false);
+  sky.dispose();
+});

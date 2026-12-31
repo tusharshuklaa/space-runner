@@ -12,6 +12,8 @@ const sheets: Record<string, [number, number, number]> = {
   "black-hole-vortex.png": [64, 32, 6],
   "close.png": [16, 16, 1],
   "debris-disintegrate.png": [32, 32, 6],
+  "debris-drifter.png": [16, 16, 4],
+  "debris-heavy.png": [16, 16, 4],
   "debris.png": [16, 16, 4],
   "event-horizon-rim.png": [8, 2, 1],
   "favicon.png": [128, 128, 1],
@@ -19,6 +21,7 @@ const sheets: Record<string, [number, number, number]> = {
   "mute.png": [16, 16, 1],
   "settings.png": [16, 16, 1],
   "ship.png": [16, 16, 3],
+  "sky-events.png": [32, 32, 5],
   "sound-on.png": [16, 16, 1],
   "thruster-puff.png": [16, 16, 3],
 };

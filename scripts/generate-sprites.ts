@@ -153,6 +153,78 @@ const turns = [debrisGrid];
 while (turns.length < 4) turns.push(turn(turns[turns.length - 1]));
 const debris = turns.map((grid) => outline(pad(light(grid), 16, 16, 1, 1)));
 await save("debris", debris);
+
+// Heavy: a dark riveted slab. Frames are damage taken, so it cracks instead of tumbling.
+const heavyGrid = [
+  ".############.",
+  "##############",
+  "##R########R##",
+  "##############",
+  "##############",
+  "####RRRRRR####",
+  "####R####R####",
+  "####R####R####",
+  "####RRRRRR####",
+  "##############",
+  "##############",
+  "##R########R##",
+  "##############",
+  ".############.",
+];
+const heavyCracks = [
+  ["3,1", "4,2", "4,3", "5,4", "4,5", "3,6", "2,7"],
+  ["10,1", "9,2", "9,3", "8,4", "9,5", "10,6", "11,7", "10,8", "9,9", "9,10", "8,11", "8,12"],
+  ["4,8", "4,9", "5,10", "4,11", "5,12"],
+];
+const heavyLit = light(heavyGrid.map((row) => row.replace(/R/g, "#"))).map((row, y) =>
+  [...row]
+    .map((c, x) => (at(heavyGrid, x, y) === "R" ? "6" : ({ 3: "2", 5: "3", 6: "5" }[c] ?? c)))
+    .join(""),
+);
+const heavy = [0, 1, 2, 3].map((damage) => {
+  const cracked = new Set(heavyCracks.slice(0, damage).flat());
+  return outline(
+    pad(
+      draw(14, 14, (x, y) => (cracked.has(`${x},${y}`) ? "0" : at(heavyLit, x, y))),
+      16,
+      16,
+      1,
+      1,
+    ),
+  );
+});
+await save("debris-heavy", heavy);
+
+// Drifter: a tall spindle with side fins and a blinking eye, so it reads as moving up and down.
+const drifterGrid = [
+  "......##......",
+  ".....####.....",
+  ".....####.....",
+  "....######....",
+  "#...######...#",
+  "##.########.##",
+  "######EE######",
+  "######EE######",
+  "##.########.##",
+  "#...######...#",
+  "....######....",
+  ".....####.....",
+  ".....####.....",
+  "......##......",
+];
+const drifterLit = light(drifterGrid.map((row) => row.replace(/E/g, "#")));
+const drifter = ["7", "7", "0", "0"].map((eye) =>
+  outline(
+    pad(
+      draw(14, 14, (x, y) => (at(drifterGrid, x, y) === "E" ? eye : at(drifterLit, x, y))),
+      16,
+      16,
+      1,
+      1,
+    ),
+  ),
+);
+await save("debris-drifter", drifter);
 // #endregion
 
 // #region Debris disintegrate: it splits around these points and each piece flies outward
@@ -237,6 +309,57 @@ await save(
   Array.from({ length: FRAMES }, (_, frame) => vortex(frame)),
 );
 // #endregion
+
+const comet = [
+  ".............2222222222....22",
+  ".......22244444444442222",
+  "...44444444442222......222",
+  ".44777444444444444422222222222",
+  "447777744444444422222",
+  ".4477744442222222....22222",
+  "...444444444444442222",
+  ".........2222222222222222",
+];
+const meteor = [
+  ".......33...33",
+  "....335555533333333....33",
+  "..3355566666555533333",
+  ".3222555556666655533333333",
+  "32111222555555555555533333333",
+  "32121112556666555333333",
+  ".32111255555555333...333",
+  "..3222555333333333",
+  ".....33333",
+];
+const distantHole = vortex(0).map((row) => row.replace(/5/g, "4"));
+const nova = draw(32, 32, (column, row) => {
+  const dx = Math.abs(column - 15.5);
+  const dy = Math.abs(row - 15.5);
+  const radius = Math.hypot(dx, dy);
+  if (radius < 3) return "7";
+  if (dx * dy < 10) return radius < 8 ? "6" : "5";
+  if (Math.abs(dx - dy) < 1 && radius < 12) return "5";
+  if (Math.abs(radius - 10) < 0.5) return "3";
+  return radius < 7 ? "2" : ".";
+});
+const cruiser = [
+  "..............44",
+  "............4422",
+  ".......4444442222222",
+  ".....4477744444444422..44",
+  "..444444444444444442244444444",
+  "442222422422422422222...444",
+  "..2222111111111111122",
+  ".......2222244422",
+  "............222244",
+];
+await save("sky-events", [
+  pad(comet, 32, 32, 1, 12),
+  pad(meteor, 32, 32, 1, 11),
+  draw(32, 32, (column, row) => at(distantHole, column * 2, row * 2 - 16)),
+  nova,
+  pad(cruiser, 32, 32, 1, 11),
+]);
 
 // #region Icons
 const cog = [

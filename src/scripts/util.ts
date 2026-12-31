@@ -4,20 +4,6 @@ export const $ = (selector: string): NodeListOf<HTMLElement> | HTMLElement => {
   return el.length === 1 ? el[0] : el;
 };
 
-export const getStyle = (el: HTMLElement, prop: string): number => {
-  if (!(el && prop)) {
-    throw new Error("Element and property name must be passed");
-  }
-
-  return parseInt(window.getComputedStyle(el).getPropertyValue(prop), 10);
-};
-
-export const getTranslateX = (el: HTMLElement): number => {
-  const style = window.getComputedStyle(el);
-  const matrix = new WebKitCSSMatrix(style.webkitTransform);
-  return matrix.m41;
-};
-
 export const getReadableDate = (timestamp: number): string => {
   const dt = new Date(timestamp);
   return Number.isNaN(dt.getTime()) ? "A few days ago!" : dt.toLocaleDateString();

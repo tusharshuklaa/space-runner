@@ -1,6 +1,6 @@
 # 3D space runner: three.js rewrite
 
-Status: ready-for-agent
+Status: resolved
 Depends on: toolchain-bun (hard), pixel-art-design (hard — assets/palette/motion contract), pixelfx-evaluation (hard — VFX shortlist). cloud-profiles is soft: its client module is reused and wired in after it lands.
 
 ## Problem Statement
@@ -77,3 +77,17 @@ Rebuild the game in three.js as a full 3D endless runner, retiring the 2D versio
 - The dropped bugs/perf audit tasks land here as rules: the 2D game's known problems (10ms `setInterval` + `getComputedStyle` thrash, no rAF sync, static starfield redraw on resize, resize-triggered full `init()` re-runs) are exactly what the perf rules above forbid.
 - Camera framing was confirmed with the maintainer during revive planning (ship foreground, obstacles grow from the horizon, angled dolly-follow camera).
 - If three.js bundle size or mobile frame rate proves problematic during playtest, the fallback is reducing draw calls (merged geometry, instancing) before considering a different engine.
+
+## Comments
+
+- Implemented across Tickets 01–07 on integration branch `feat/3d-space-runner` (not on `main`):
+  - T01 (`7066438`): 3D Corridor, Ship flight, Boost, Black Hole Event Horizon, pure `dt`-independent simulation
+  - T02 (`28c94fd`, merged `04f4142`): pooled Beams, Gap `+10` scoring, crash death & shake
+  - T03 (`249b70b`, merged `009f1f1`): pooled Debris & projectiles, Fire controls, `+5` bonus, CC0 `fire.wav`
+  - T04 (`365f50c`, merged `046f7f9`): per-effect `pixelfx` `impacts/hit-flash` recolored to 8-stop ramp, WebGL2 headless Chrome proof
+  - T05 (`d42c41f`, merged `03e3d8d`): score-driven difficulty ramp (`CEILING_SCORE = 400`, passability invariants)
+  - T06 (`cfcf8d8`, merged `c813ba9`): tab-blur pause & zero-`dt` resume
+  - T07 (`81d73af`, merged `ddc1fc3`): default 3D route, Boost/Fire legend & How to play, parity playtest, 2D retirement
+  - Post-review fixes (`429280d`): multi-hit Debris events before `renderFrame()`, crash-path `stepSpeed`, exact quadratic Debris band entry & chronological projectile hits, `resolveSafeDebrisZ` epsilon, hit-flash/disintegrate `renderOrder`, `beamClearOffsetZ: 15` & bottom `.clearStrip3d`, pause overlay `Tab` focus trap & WAAPI pause, `Space` repeat `preventDefault`, `skipDeath(true)`, Euclidean shake distance, viewport-density starfield, `pixelfx` MIT license notice (`dist/assets/THIRD_PARTY_LICENSES.md`), `<kbd>L-Click</kbd>` legend polish.
+- Verification (`429280d`): `bun test` `152 pass, 81 skip, 0 fail` (903 expects, 42 files); `bun run typecheck` exit 0; `bun run quality` Biome 111 files / 0 errors, fallow 0 dead files / 0 dead exports; `bun run build:prod` clean; headless Chrome CDP smoke check (CSP intact, external URLs aborted) 0 CSP violations, 0 JS exceptions, desktop & 4× CPU mobile `390×844` avg `16.66ms`.
+- Not checked / remaining risks: 81 Firebase emulator tests (`bun test:emulator`), live cloud auth/Leaderboard round-trip, and physical mid-range phone GPU profiling.

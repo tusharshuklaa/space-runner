@@ -23,8 +23,39 @@ describe("index.html page", () => {
     expect(hud).not.toContain("Personal");
   });
 
-  test("never advertises Fire, which this version does not have", () => {
-    expect(html).not.toMatch(/\bfire\b/i);
+  test("shows Boost and Fire rows in the start overlay control legend", () => {
+    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    expect(legend).toContain("<kbd>↑</kbd>");
+    expect(legend).toContain("<kbd>W</kbd>");
+    expect(legend).toContain("<kbd>L-Click</kbd>");
+    expect(legend).toContain("<kbd>Tap</kbd>");
+    expect(legend).toContain("<span>Boost</span>");
+    expect(legend).toContain("<kbd>Space</kbd>");
+    expect(legend).toContain("<kbd>F</kbd>");
+    expect(legend).toContain("<kbd>R-Click</kbd>");
+    expect(legend).toContain("<kbd>Fire</kbd>");
+    expect(legend).toContain("<span>Fire</span>");
+  });
+
+  test("explains Boost, Fire, Beams, Debris, and Event Horizon in How to play", () => {
+    const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(howToPlay).toMatch(/Boost.*↑.*W.*left-click.*tap/is);
+    expect(howToPlay).toMatch(/Fire.*Space.*F.*right-click.*Fire/is);
+    expect(howToPlay).toContain("Beam");
+    expect(howToPlay).toContain("+10 Score");
+    expect(howToPlay).toContain("Debris");
+    expect(howToPlay).toContain("Breach");
+    expect(howToPlay).toContain("bonus Score");
+    expect(howToPlay).toContain("Black Hole");
+    expect(howToPlay).toContain("Event Horizon");
+    expect(howToPlay.replace(/Black Hole/g, "")).not.toMatch(
+      /\b(pipe|asteroid|obstacle|hole|jump|flap|shoot|shot)s?\b/i,
+    );
+  });
+
+  test("contains no retired 2D playfield DOM markup", () => {
+    expect(html).not.toMatch(/id="(starry|obst1|obst2|character)"/);
+    expect(html).not.toMatch(/class="(blackHole|clearStrip)"/);
   });
 
   test("has no inline style, which the policy blocks", () => {
