@@ -1,6 +1,6 @@
 import { Color, Mesh, PlaneGeometry, type Scene, ShaderMaterial, type Texture } from "three";
 
-interface DebrisHitFlashEvent {
+export interface DebrisHitFlashEvent {
   id: number;
   x: number;
   y: number;
@@ -8,9 +8,10 @@ interface DebrisHitFlashEvent {
   frame: number;
   scale: number;
   reducedMotion: boolean;
+  texture?: Texture;
 }
 
-export type DebrisHitFlashHandler = (event: DebrisHitFlashEvent) => void;
+export type DebrisHitFlashHandler = (event: DebrisHitFlashEvent) => boolean;
 
 interface DebrisHitFlashPool {
   trigger: (event: DebrisHitFlashEvent) => void;
