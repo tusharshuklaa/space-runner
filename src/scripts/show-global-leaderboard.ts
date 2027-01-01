@@ -35,7 +35,14 @@ export default async function showGlobalLeaderboard(
     list.replaceChildren(
       ...scores.map(({ displayName, score }) => {
         const row = document.createElement("li");
-        row.textContent = `${displayName} — ${score}`;
+        const name = document.createElement("span");
+        name.className = "globalName";
+        name.textContent = `${displayName} `;
+        name.title = displayName;
+        const value = document.createElement("span");
+        value.className = "globalScore";
+        value.textContent = `— ${score}`;
+        row.append(name, value);
         return row;
       }),
     );

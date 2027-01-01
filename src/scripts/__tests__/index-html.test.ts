@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { firebaseConfig } from "../firebase-config";
 
 const html = await Bun.file(new URL("../../../index.html", import.meta.url)).text();
+const styles = await Bun.file(new URL("../../../dist/styles/style.css", import.meta.url)).text();
 const manifest = JSON.parse(
   await Bun.file(new URL("../../../manifest.webmanifest", import.meta.url)).text(),
 );
@@ -36,6 +37,34 @@ describe("index.html page", () => {
     expect(html).toContain("Sign-in and the global Leaderboard need an internet connection.");
   });
 
+  test("puts a close control in Settings and hides the opener while open", () => {
+    const settings = /<section class="settingsModal[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(settings).toContain('id="closeSettings"');
+    expect(styles).toContain(
+      '.overlay:has(#closeSettings) .gear[aria-expanded="true"] {\n  visibility: hidden;',
+    );
+    expect(styles).toContain(".settingsClose {\n  position: absolute;");
+  });
+
+  test("overlays a readable HUD on a full-height playfield", () => {
+    const playfield = /\.gameContainer \{([^}]*)\}/.exec(styles)?.[1] ?? "";
+    const header = /\.header \{([^}]*)\}/.exec(styles)?.[1] ?? "";
+    const stat = /\.stat \{([^}]*)\}/.exec(styles)?.[1] ?? "";
+    expect(playfield).toContain("position: relative");
+    expect(playfield).toContain("height: 100dvh");
+    expect(header).toContain("position: absolute");
+    expect(header).toContain("inset: 0 0 auto");
+    expect(header).not.toContain("box-shadow");
+    expect(stat).toContain("flex: 1");
+    expect(stat).toContain("font: var(--t-s)");
+    expect(stat).toContain("text-shadow:");
+  });
+
+  test("hides the FIRE button on desktop pointers while retaining touch controls", () => {
+    expect(styles).toContain("@media (hover: hover) and (pointer: fine)");
+    expect(styles).toContain(".fireBtn3d {\n    display: none;");
+  });
+
   test("leaves pinch-zoom enabled", () => {
     expect(html).toContain('name="viewport"');
     expect(html).not.toMatch(/user-scalable|maximum-scale/);
@@ -48,7 +77,11 @@ describe("index.html page", () => {
   });
 
   test("shows Boost and Fire rows in the start overlay control legend", () => {
-    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    const legend = /<div class="legend">([\s\S]*?)<\/div>\s*<\/div>/.exec(html)?.[1] ?? "";
+    expect(html).toMatch(/<div class="controlRow">[\s\S]*?<span>Boost<\/span>[\s\S]*?<\/div>/);
+    expect(html).toMatch(/<div class="controlRow">[\s\S]*?<span>Fire<\/span>[\s\S]*?<\/div>/);
+    expect(html).toContain('class="controlRow controlRowRun"');
+    expect(html).toContain("Start / restart<br>pause / resume");
     expect(legend).toContain("<kbd>↑</kbd>");
     expect(legend).toContain("<kbd>W</kbd>");
     expect(legend).toContain("<kbd>L-Click</kbd>");
@@ -61,11 +94,12 @@ describe("index.html page", () => {
     expect(legend).toContain("<span>Fire</span>");
   });
 
-  test("documents R in the start overlay and persistent Settings controls", () => {
-    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+  test("documents S in the start overlay and persistent Settings controls", () => {
+    const legend = /<div class="legend">([\s\S]*?)<\/div>\s*<\/div>/.exec(html)?.[1] ?? "";
     const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(legend).toContain("<kbd>R</kbd>");
-    expect(legend).toContain("Start / restart / pause / resume");
+    expect(legend).toContain("<kbd>S</kbd>");
+    expect(legend).toContain("Start / restart<br>pause / resume");
+    expect(howToPlay).toContain("<kbd>S</kbd>");
     expect(howToPlay).toContain("to start or restart");
     expect(howToPlay).toContain("to pause and press it again to resume");
   });
