@@ -425,4 +425,16 @@ describe("showProfilePanel", () => {
     expect(calls).toEqual(["reset ace@example.com"]);
     expect(status()).toBe("If that email has a password account, a reset link is on its way.");
   });
+
+  test("notifies local name changes on load, save, and sign-out", async () => {
+    const seen: (string | null)[] = [];
+    const { load } = fakeCloud(player, async () => 120);
+
+    await showProfilePanel(load, (name) => seen.push(name));
+    el("#displayName").value = "Star Pilot";
+    await press("#saveDisplayName");
+    await press("#signOut");
+
+    expect(seen).toEqual(["Ace Pilot", "Star Pilot", null]);
+  });
 });

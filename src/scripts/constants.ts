@@ -10,5 +10,7 @@ export const __SYNC_SINCE_KEY__ = "tsSRSS";
 
 export const __LAST_PLAYER_KEY__ = "tsSRLP";
 
+export const __LOCAL_NAME_KEY__ = "tsSRLN";
+
 // Same ceiling as firestore.rules.
 export const __MAX_SCORE__ = 100_000;

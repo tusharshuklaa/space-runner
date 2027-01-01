@@ -12,6 +12,7 @@ type Cloud = ReturnType<typeof connectCloud>;
 // Binds once and does the first cloud sync. Stays hidden when Firebase is not configured.
 export default async function showProfilePanel(
   load: (() => Promise<Cloud | null>) | null = firebaseConfig.projectId ? loadCloud : null,
+  onNameChange?: (name: string | null) => void,
 ): Promise<void> {
   if (!load) return;
 
@@ -56,6 +57,7 @@ export default async function showProfilePanel(
   let cloud: Cloud | undefined;
   let personalBest: number | undefined;
   let renderedUser: Cloud["auth"]["currentUser"] | undefined;
+  let lastLocalName: string | null = null;
   let busy = false;
   let offline = false;
   // Only the newest sync may draw, so a late answer never replaces a sign-in result.
@@ -80,6 +82,11 @@ export default async function showProfilePanel(
     if (user !== renderedUser) {
       displayName.value = user?.displayName ?? "";
       renderedUser = user;
+    }
+    const nextLocalName = user?.displayName?.trim() || null;
+    if (nextLocalName !== lastLocalName) {
+      lastLocalName = nextLocalName;
+      onNameChange?.(nextLocalName);
     }
     chip.textContent = describeUser(user);
     best.textContent = isPlayer ? `Personal Best: ${personalBest ?? "-"}` : "";
