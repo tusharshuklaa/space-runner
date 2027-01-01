@@ -410,9 +410,16 @@ kbd {
   text-align: left;
 }
 
-/* Rank, Score, date. Room for 6 digits, so Scores line up. */
+/* Rank, name, Score, date. Room for 6 digits, so Scores line up. */
 .lbScore {
-  grid-template-columns: 2em minmax(6em, auto) minmax(0, 1fr);
+  grid-template-columns: 2em minmax(0, 1fr) minmax(6em, auto) auto;
+}
+
+.lbName {
+  font: 16px / var(--row) var(--font-body);
+  color: var(--c-text);
+  text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .boards li,
@@ -471,7 +478,7 @@ kbd {
 
 @container (max-width: 14.4em) {
   .lbScore {
-    grid-template-columns: 2em 1fr;
+    grid-template-columns: 2em minmax(0, 1fr) auto;
   }
 
   .lbDate {

@@ -36,10 +36,15 @@ const player = {
   isAnonymous: false,
   email: "ace@example.com",
   emailVerified: true,
+  displayName: "Ace Pilot",
   providerData: [{ providerId: "password" }],
 };
 const unverified = { ...player, emailVerified: false };
-const googlePlayer = { ...player, providerData: [{ providerId: "google.com" }] };
+const googlePlayer = {
+  ...player,
+  displayName: "Nova Pilot",
+  providerData: [{ providerId: "google.com" }],
+};
 const offline = () => Promise.reject(new Error("offline"));
 
 let elements: Map<string, FakeElement>;
@@ -69,6 +74,16 @@ const fakeCloud = (user: object | null, savePersonalBest: () => Promise<number>)
     savePersonalBest,
     watchUser: () => () => {},
     upgradeWithEmail: async (): Promise<number> => 0,
+    upgradeWithGoogle: async (): Promise<number> => 0,
+    setDisplayName: async (name: string): Promise<void> => {
+      calls.push(`name ${name.trim()}`);
+      if (cloud.auth.currentUser) {
+        cloud.auth.currentUser = {
+          ...cloud.auth.currentUser,
+          displayName: name.trim(),
+        };
+      }
+    },
     resendVerification: async (): Promise<void> => {
       calls.push("resend");
     },
@@ -122,6 +137,24 @@ describe("showProfilePanel", () => {
     expect(best()).toBe("");
     expect(el("#googleSignIn").disabled).toBe(false);
     expect(el("#signInOptions").classList.contains("hidden")).toBe(false);
+    expect(el("#publicNameHelp").textContent).toContain(
+      "opts your Guest into the global Leaderboard",
+    );
+  });
+
+  test("lets a Guest opt into the public Leaderboard with a chosen name", async () => {
+    const { calls, load } = fakeCloud(guest, async () => 70);
+    await showProfilePanel(load);
+
+    expect(hidden("#playerOptions")).toBe(false);
+    expect(el("#signOut").disabled).toBe(true);
+    el("#displayName").value = "  Star Pilot  ";
+
+    await press("#saveDisplayName");
+
+    expect(calls).toEqual(["name Star Pilot"]);
+    expect(el("#displayName").value).toBe("Star Pilot");
+    expect(status()).toBe("Public name saved.");
   });
 
   test("shows a signed-in Player their cloud Personal Best", async () => {
@@ -129,7 +162,38 @@ describe("showProfilePanel", () => {
 
     expect(chip()).toBe("Player: ace@example.com");
     expect(best()).toBe("Personal Best: 120");
+    expect(el("#displayName").value).toBe("Ace Pilot");
     expect(el("#signInOptions").classList.contains("hidden")).toBe(true);
+    expect(el("#publicNameHelp").textContent).toContain(
+      "Your public name appears on the global Leaderboard",
+    );
+  });
+
+  test("shows Google Players that their profile name is public and editable", async () => {
+    const { cloud, load } = fakeCloud(guest, async () => 0);
+    cloud.upgradeWithGoogle = async () => {
+      cloud.auth.currentUser = googlePlayer;
+      return 40;
+    };
+    await showProfilePanel(load);
+
+    await press("#googleSignIn");
+
+    expect(el("#displayName").value).toBe("Nova Pilot");
+    expect(status()).toContain("Google profile name appears publicly");
+    expect(status()).toContain("change it in Settings");
+  });
+
+  test("saves a trimmed public name for a Player", async () => {
+    const { calls, load } = fakeCloud(player, async () => 120);
+    await showProfilePanel(load);
+    el("#displayName").value = "  Star Pilot  ";
+
+    await press("#saveDisplayName");
+
+    expect(calls).toEqual(["name Star Pilot"]);
+    expect(el("#displayName").value).toBe("Star Pilot");
+    expect(status()).toBe("Public name saved.");
   });
 
   test("shows an error when the cloud is unreachable, and retries once online", async () => {
@@ -184,7 +248,9 @@ describe("showProfilePanel", () => {
 
     await submit();
 
-    expect(status()).toBe("Signed in.");
+    expect(status()).toBe(
+      "Signed in. Your public name appears on the Leaderboard; change it in Settings.",
+    );
     expect(best()).toBe("Personal Best: 90");
   });
 
@@ -273,7 +339,7 @@ describe("showProfilePanel", () => {
     expect(hidden("#verifyEmail")).toBe(true);
   });
 
-  test("signing out leaves a Guest with nothing of the Player's on screen", async () => {
+  test("signing out leaves Guest name opt-in without Player account actions", async () => {
     const { load, calls } = fakeCloud(player, async () => 120);
     await showProfilePanel(load);
 
@@ -282,7 +348,8 @@ describe("showProfilePanel", () => {
     expect(calls).toEqual(["sign out"]);
     expect(chip()).toBe("Guest");
     expect(best()).toBe("");
-    expect(hidden("#playerOptions")).toBe(true);
+    expect(hidden("#playerOptions")).toBe(false);
+    expect(hidden("#signOut")).toBe(true);
     expect(status()).toBe("Signed out. You are a Guest now.");
   });
 
@@ -357,5 +424,17 @@ describe("showProfilePanel", () => {
 
     expect(calls).toEqual(["reset ace@example.com"]);
     expect(status()).toBe("If that email has a password account, a reset link is on its way.");
+  });
+
+  test("notifies local name changes on load, save, and sign-out", async () => {
+    const seen: (string | null)[] = [];
+    const { load } = fakeCloud(player, async () => 120);
+
+    await showProfilePanel(load, (name) => seen.push(name));
+    el("#displayName").value = "Star Pilot";
+    await press("#saveDisplayName");
+    await press("#signOut");
+
+    expect(seen).toEqual(["Ace Pilot", "Star Pilot", null]);
   });
 });

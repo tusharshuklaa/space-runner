@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { firebaseConfig } from "../firebase-config";
 
 const html = await Bun.file(new URL("../../../index.html", import.meta.url)).text();
+const manifest = JSON.parse(
+  await Bun.file(new URL("../../../manifest.webmanifest", import.meta.url)).text(),
+);
 const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]*)"/.exec(html)?.[1] ?? "";
 
 describe("index.html verify notice", () => {
@@ -11,7 +14,28 @@ describe("index.html verify notice", () => {
   });
 });
 
+describe("index.html public names", () => {
+  test("provides public name settings for signed-in Players and Guests", () => {
+    expect(html).toContain('id="displayName"');
+    expect(html).toContain('id="publicNameHelp"');
+    expect(html).toContain('id="saveDisplayName"');
+  });
+});
+
 describe("index.html page", () => {
+  test("links a standalone install manifest with standard icon sizes", () => {
+    expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest">');
+    expect(html).toContain('<script src="./register-service-worker.js"></script>');
+    expect(manifest).toMatchObject({ start_url: "./", display: "standalone" });
+    expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
+      expect.arrayContaining(["192x192", "512x512"]),
+    );
+  });
+
+  test("explains cloud connection requirements in Settings", () => {
+    expect(html).toContain("Sign-in and the global Leaderboard need an internet connection.");
+  });
+
   test("leaves pinch-zoom enabled", () => {
     expect(html).toContain('name="viewport"');
     expect(html).not.toMatch(/user-scalable|maximum-scale/);
@@ -35,6 +59,15 @@ describe("index.html page", () => {
     expect(legend).toContain("<kbd>R-Click</kbd>");
     expect(legend).toContain("<kbd>Fire</kbd>");
     expect(legend).toContain("<span>Fire</span>");
+  });
+
+  test("documents R in the start overlay and persistent Settings controls", () => {
+    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(legend).toContain("<kbd>R</kbd>");
+    expect(legend).toContain("Start / restart / pause / resume");
+    expect(howToPlay).toContain("to start or restart");
+    expect(howToPlay).toContain("to pause and press it again to resume");
   });
 
   test("explains Boost, Fire, Beams, Debris, and Event Horizon in How to play", () => {

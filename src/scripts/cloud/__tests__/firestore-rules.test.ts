@@ -115,7 +115,11 @@ describe.skipIf(!emulated)("firestore rules", () => {
     const signedOut = () => env.unauthenticatedContext().firestore() as unknown as Firestore;
     const entry = (db: Firestore, id = MINE) => doc(db, "leaderboard", id);
     const owner = (db: Firestore, id = MINE) => doc(db, "publicIds", id);
-    const score = (value: unknown) => ({ score: value, updatedAt: serverTimestamp() });
+    const score = (value: unknown, displayName: unknown = "Pilot") => ({
+      displayName,
+      score: value,
+      updatedAt: serverTimestamp(),
+    });
 
     // The three writes a first publish makes.
     const claim = (db: Firestore, id = MINE, uid = "player-a", value = 60) =>
@@ -142,6 +146,16 @@ describe.skipIf(!emulated)("firestore rules", () => {
       await assertSucceeds(getDoc(entry(signedOut())));
     });
 
+    test("public names are trimmed, bounded, and can change at the same Score", async () => {
+      const db = asPlayer();
+
+      await assertSucceeds(claim(db));
+      for (const name of ["", "   ", " Pilot", "Pilot ", "x".repeat(33)]) {
+        await assertFails(setDoc(entry(db), score(60, name)));
+      }
+      await assertSucceeds(setDoc(entry(db), score(60, "Ace Pilot")));
+    });
+
     test("anyone can list at most the top 10", async () => {
       const board = collection(signedOut(), "leaderboard");
 
@@ -150,15 +164,14 @@ describe.skipIf(!emulated)("firestore rules", () => {
       await assertFails(getDocs(board));
     });
 
-    test("Guests and signed-out clients cannot publish", async () => {
-      await assertFails(claim(asGuest("player-a")));
-      await assertFails(claim(signedOut()));
+    test("Guest opt-in is required before public writes", async () => {
+      const guest = asGuest("player-a");
+      await assertSucceeds(setDoc(profile(guest, "player-a"), best(90)));
+      await assertFails(setDoc(entry(guest), score(90)));
+      await assertSucceeds(claim(guest, MINE, "player-a", 90));
+      await assertFails(setDoc(entry(signedOut()), score(90)));
 
       await assertSucceeds(claim(asPlayer()));
-      const guest = asGuest("player-a");
-      await assertSucceeds(setDoc(profile(guest, "player-a"), best(90), { merge: true }));
-      await assertFails(setDoc(entry(guest), score(90)));
-      await assertFails(setDoc(entry(signedOut()), score(90)));
     });
 
     test("nobody can take over another Player's public ID or entry", async () => {

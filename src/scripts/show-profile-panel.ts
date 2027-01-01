@@ -12,6 +12,7 @@ type Cloud = ReturnType<typeof connectCloud>;
 // Binds once and does the first cloud sync. Stays hidden when Firebase is not configured.
 export default async function showProfilePanel(
   load: (() => Promise<Cloud | null>) | null = firebaseConfig.projectId ? loadCloud : null,
+  onNameChange?: (name: string | null) => void,
 ): Promise<void> {
   if (!load) return;
 
@@ -30,6 +31,9 @@ export default async function showProfilePanel(
   const playerOptions = $("#playerOptions") as HTMLElement;
   const verifyNotice = $("#verifyEmail") as HTMLElement;
   const checkVerified = $("#checkVerified") as HTMLButtonElement;
+  const displayName = $("#displayName") as HTMLInputElement;
+  const publicNameHelp = $("#publicNameHelp") as HTMLElement;
+  const saveDisplayName = $("#saveDisplayName") as HTMLButtonElement;
   const resend = $("#resendVerification") as HTMLButtonElement;
   const signOut = $("#signOut") as HTMLButtonElement;
   const askDelete = $("#deleteAccount") as HTMLButtonElement;
@@ -43,13 +47,17 @@ export default async function showProfilePanel(
     submit,
     forgot,
     checkVerified,
+    saveDisplayName,
     resend,
     signOut,
     askDelete,
     confirmDelete,
   ];
+  const playerOnly = [checkVerified, resend, signOut, askDelete, confirmDelete];
   let cloud: Cloud | undefined;
   let personalBest: number | undefined;
+  let renderedUser: Cloud["auth"]["currentUser"] | undefined;
+  let lastLocalName: string | null = null;
   let busy = false;
   let offline = false;
   // Only the newest sync may draw, so a late answer never replaces a sign-in result.
@@ -71,12 +79,34 @@ export default async function showProfilePanel(
     const user = cloud?.auth.currentUser;
     const isPlayer = user?.isAnonymous === false;
 
+    if (user !== renderedUser) {
+      displayName.value = user?.displayName ?? "";
+      renderedUser = user;
+    }
+    const nextLocalName = user?.displayName?.trim() || null;
+    if (nextLocalName !== lastLocalName) {
+      lastLocalName = nextLocalName;
+      onNameChange?.(nextLocalName);
+    }
     chip.textContent = describeUser(user);
     best.textContent = isPlayer ? `Personal Best: ${personalBest ?? "-"}` : "";
     options.classList.toggle("hidden", isPlayer);
-    playerOptions.classList.toggle("hidden", !isPlayer);
+    playerOptions.classList.toggle("hidden", !user);
     verifyNotice.classList.toggle("hidden", !isPlayer || user.emailVerified);
+    publicNameHelp.textContent = isPlayer
+      ? [
+          "Your public name appears on the global Leaderboard.",
+          "Google profile name appears publicly first; email Players get a generated nickname.",
+          "Change it here any time.",
+        ].join(" ")
+      : [
+          "Saving a public name opts your Guest into the global Leaderboard.",
+          "Your cloud Personal Best appears under this name; your email stays private.",
+        ].join(" ");
     for (const button of needUser) button.disabled = busy || !user;
+    for (const button of playerOnly) button.disabled = busy || !isPlayer;
+    signOut.classList.toggle("hidden", !isPlayer);
+    askDelete.classList.toggle("hidden", !isPlayer);
     if (isPlayer) hint.classList.add("hidden");
     else closeDelete();
   };
@@ -163,9 +193,13 @@ export default async function showProfilePanel(
       async () => {
         personalBest = await signIn();
         form.reset();
-        return cloud!.auth.currentUser?.emailVerified
-          ? "Signed in."
-          : "Signed in. Verify your email to make your Score public.";
+        const user = cloud!.auth.currentUser;
+        if (!user?.emailVerified) {
+          return "Signed in. Verify your email to make your Score public.";
+        }
+        return user.providerData.some(({ providerId }) => providerId === "google.com")
+          ? "Google profile name appears publicly on the Leaderboard; change it in Settings."
+          : "Signed in. Your public name appears on the Leaderboard; change it in Settings.";
       },
       (error) =>
         cloud?.auth.currentUser?.isAnonymous === false
@@ -206,6 +240,23 @@ export default async function showProfilePanel(
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     upgrade(submit, () => cloud!.upgradeWithEmail(email.value, password.value, readLocalBest()));
+  });
+
+  saveDisplayName.addEventListener("click", () => {
+    act(
+      saveDisplayName,
+      "Saving public name...",
+      async () => {
+        await cloud!.setDisplayName(displayName.value);
+        displayName.value = cloud!.auth.currentUser?.displayName ?? displayName.value.trim();
+        refreshBoard();
+        return "Public name saved.";
+      },
+      (error) =>
+        error instanceof Error && error.message.startsWith("Choose a public name")
+          ? error.message
+          : "Could not save public name. Try again.",
+    );
   });
 
   forgot.addEventListener("click", () => {

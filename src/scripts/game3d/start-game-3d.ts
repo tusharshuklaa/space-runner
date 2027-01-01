@@ -17,6 +17,7 @@ import createPauseOverlay from "./create-pause-overlay";
 import createPixelfxHitFlashPool from "./create-pixelfx-hit-flash-pool";
 import createRenderer from "./create-renderer";
 import createSimulation, { type DeathCause } from "./create-simulation";
+import getRunShortcutAction from "./get-run-shortcut-action";
 import isBoostKey3d from "./is-boost-key-3d";
 import isFireKey3d from "./is-fire-key-3d";
 
@@ -235,6 +236,26 @@ export default function startGame3d(): void {
       syncFireButton();
       return;
     }
+    const target = e.target instanceof Element ? e.target : null;
+    const runControlTarget = target?.closest("#startGameBtn, .pauseResumeBtn");
+    const runAction = getRunShortcutAction({
+      key: e.key,
+      phase: simulation.getState().phase,
+      paused: pauseController.isPaused(),
+      blocked: isSettingsOpen() || (!!target?.closest(UI_TARGET_SELECTOR) && !runControlTarget),
+      repeat: e.repeat,
+    });
+    if (runAction) {
+      e.preventDefault();
+      if (runAction === "start") {
+        startRun();
+      } else if (runAction === "pause") {
+        pauseController.pause();
+      } else {
+        pauseController.resume();
+      }
+      return;
+    }
     if (pauseController.isPaused()) {
       if (e.key === "Escape" && !e.repeat) {
         e.preventDefault();
@@ -339,5 +360,7 @@ export default function startGame3d(): void {
   window.addEventListener("blur", onWindowBlur);
 
   renderer.start();
-  showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));
+  showProfilePanel(undefined, (name) => {
+    scoreSystem.setLocalName(name);
+  }).catch((error) => console.warn("Sign-in unavailable.", error));
 }

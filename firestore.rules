@@ -6,9 +6,22 @@ service cloud.firestore {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
 
+    function isGuest() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
     // Publishing also needs a proven email; Google Players already have one.
     function canPublish() {
       return isPlayer() && request.auth.token.email_verified == true;
+    }
+
+    function canPublishEntry() {
+      return isGuest() || canPublish();
+    }
+
+    function validDisplayName(name) {
+      return name is string && name.size() > 0 && name.size() <= 32
+        && name.matches('^[^\\s]([\\s\\S]*[^\\s])?$');
     }
 
     // The caller's Profile as it will be once this write lands.
@@ -26,7 +39,7 @@ service cloud.firestore {
       function publicIdAllowed() {
         return resource != null && 'publicId' in resource.data
           ? request.resource.data.get('publicId', null) == resource.data.publicId
-          : !('publicId' in request.resource.data) || (canPublish()
+          : !('publicId' in request.resource.data) || (canPublishEntry()
             && request.resource.data.publicId is string
             && request.resource.data.publicId.matches('[A-Za-z0-9]{20}')
             && getAfter(/databases/$(database)/documents/publicIds/$(request.resource.data.publicId)).data.uid == uid);
@@ -64,24 +77,25 @@ service cloud.firestore {
     // Unreadable owner of each public ID. One per Player: it must match their Profile.
     match /publicIds/{publicId} {
       allow delete: if isPlayer() && resource.data.uid == request.auth.uid && !hasProfileAfter();
-      allow create: if canPublish()
+      allow create: if canPublishEntry()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && profileAfter().publicId == publicId;
     }
 
-    // Public board: a Score and its time, nothing that identifies the Player.
+    // Public board: a chosen name and Score, with no sign-in identity.
     match /leaderboard/{publicId} {
       allow get: if true;
       allow list: if request.query.limit <= 10;
       allow delete: if isPlayer() && !hasProfileAfter()
         && get(/databases/$(database)/documents/publicIds/$(publicId)).data.uid == request.auth.uid;
-      allow create, update: if canPublish()
+      allow create, update: if canPublishEntry()
         && profileAfter().publicId == publicId
-        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'score', 'updatedAt'])
+        && validDisplayName(request.resource.data.displayName)
         && request.resource.data.score is int
         && request.resource.data.score == profileAfter().personalBest
-        && (resource == null || request.resource.data.score > resource.data.score)
+        && (resource == null || request.resource.data.score >= resource.data.score)
         && request.resource.data.updatedAt == request.time;
     }
   }
