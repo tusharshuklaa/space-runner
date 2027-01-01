@@ -63,10 +63,13 @@ main:has(#overlay:not(.hidden)) .gameContainer {
 
 .fireBtn3d {
   position: fixed;
-  right: calc(var(--s-2) + env(safe-area-inset-right));
-  bottom: calc(var(--s-2) + env(safe-area-inset-bottom));
-  min-width: 88px;
-  min-height: 48px;
+  right: calc(var(--s-3) + env(safe-area-inset-right));
+  bottom: calc(var(--s-3) + env(safe-area-inset-bottom));
+  width: 80px;
+  height: 80px;
+  min-width: 80px;
+  border-radius: 50%;
+  padding: 0;
   z-index: 4;
   touch-action: manipulation;
 }
@@ -133,6 +136,10 @@ h2 {
   --edge: inset 0 -4px var(--c-debris);
   color: var(--c-void);
   background-color: var(--c-ship);
+}
+
+.btnPrimary.fireBtn3d {
+  background-color: color-mix(in srgb, var(--c-ship) 78%, transparent);
 }
 
 .btnDanger {

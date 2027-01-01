@@ -191,6 +191,17 @@ export default function startGame3d(): void {
   };
 
   const startRun = () => {
+    const orientation = screen.orientation;
+    if (matchMedia("(pointer: coarse)").matches && orientation?.lock) {
+      const fullscreen = document.fullscreenElement
+        ? Promise.resolve()
+        : document.documentElement.requestFullscreen();
+      void fullscreen
+        .then(() => orientation.lock("landscape"))
+        .catch((error: unknown) => {
+          console.warn("Could not start fullscreen landscape play.", error);
+        });
+    }
     currentScore.textContent = "0";
     clearFeedback.clear();
     debrisScorePops.clear();
