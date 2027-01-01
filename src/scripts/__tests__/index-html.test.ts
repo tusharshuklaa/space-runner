@@ -27,7 +27,11 @@ describe("index.html page", () => {
   test("links a standalone install manifest with standard icon sizes", () => {
     expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest">');
     expect(html).toContain('<script src="./register-service-worker.js"></script>');
-    expect(manifest).toMatchObject({ start_url: "./", display: "standalone" });
+    expect(manifest).toMatchObject({
+      start_url: "./",
+      display: "standalone",
+      orientation: "landscape",
+    });
     expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
       expect.arrayContaining(["192x192", "512x512"]),
     );
@@ -63,6 +67,18 @@ describe("index.html page", () => {
   test("hides the FIRE button on desktop pointers while retaining touch controls", () => {
     expect(styles).toContain("@media (hover: hover) and (pointer: fine)");
     expect(styles).toContain(".fireBtn3d {\n    display: none;");
+  });
+
+  test("gives mobile FIRE a large, translucent circular target inset from screen edges", () => {
+    const fireButton = /\.fireBtn3d \{([^}]*)\}/.exec(styles)?.[1] ?? "";
+    expect(fireButton).toContain("width: 80px");
+    expect(fireButton).toContain("height: 80px");
+    expect(fireButton).toContain("border-radius: 50%");
+    expect(fireButton).toContain("var(--s-3) + env(safe-area-inset-right)");
+    expect(fireButton).toContain("var(--s-3) + env(safe-area-inset-bottom)");
+    expect(styles).toContain(
+      ".btnPrimary.fireBtn3d {\n  background-color: color-mix(in srgb, var(--c-ship) 78%, transparent);",
+    );
   });
 
   test("leaves pinch-zoom enabled", () => {
