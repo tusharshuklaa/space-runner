@@ -1,6 +1,6 @@
 type RunPhase = "idle" | "countdown" | "playing" | "dying" | "gameover";
 
-export interface RunShortcutInput {
+interface RunShortcutInput {
   key: string;
   phase: RunPhase;
   paused: boolean;
@@ -19,4 +19,5 @@ export default function getRunShortcutAction({
   if (paused) return "resume";
   if (phase === "idle" || phase === "gameover") return "start";
   if (phase === "countdown" || phase === "playing") return "pause";
+  return undefined;
 }

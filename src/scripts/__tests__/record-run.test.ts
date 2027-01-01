@@ -7,6 +7,8 @@ const fakeElement = () => {
   return {
     textContent: "",
     innerHTML: "",
+    replaceChildren() {},
+    append() {},
     setAttribute() {},
     classList: {
       add: (name: string) => classes.add(name),
@@ -28,7 +30,10 @@ beforeEach(() => {
   elements = new Map();
   isFull = false;
   Object.assign(globalThis, {
-    document: { querySelectorAll: (selector: string) => [el(selector)] },
+    document: {
+      querySelectorAll: (selector: string) => [el(selector)],
+      createElement: () => fakeElement(),
+    },
     localStorage: {
       getItem: (key: string) => (key === "tsSRLB" ? '[{"1":20}]' : null),
       setItem: () => {

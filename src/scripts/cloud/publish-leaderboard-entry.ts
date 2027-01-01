@@ -1,4 +1,4 @@
-import { updateProfile, type User } from "firebase/auth";
+import { type User, updateProfile } from "firebase/auth";
 import {
   collection,
   doc,
@@ -13,8 +13,9 @@ const validDisplayName = (name: string) => Boolean(name) && Array.from(name).len
 
 // Publishes the stored Personal Best and chosen public name under the Player's random ID.
 export default async function publishLeaderboardEntry(db: Firestore, user: User): Promise<void> {
-  const googleName = user.providerData.find(({ providerId }) => providerId === "google.com")
-    ?.displayName;
+  const googleName = user.providerData.find(
+    ({ providerId }) => providerId === "google.com",
+  )?.displayName;
   const source = user.displayName ?? googleName ?? "";
   let displayName = source.trim();
   // An anonymous profile only has a display name after the Guest opts in from Settings.

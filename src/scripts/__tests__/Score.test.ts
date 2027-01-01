@@ -146,9 +146,7 @@ describe("Score", () => {
 
       expect(storage.get("tsSRLN")).toBe("Guest-000000");
       expect(
-        elements
-          .get("#leaderboard")
-          ?.children.map((row) => row.children[0]?.textContent),
+        elements.get("#leaderboard")?.children.map((row) => row.children[0]?.textContent),
       ).toEqual(["Guest-000000", "Guest-000000"]);
 
       new Score().updateLeaderboard();
@@ -167,9 +165,7 @@ describe("Score", () => {
     score.setLocalName("Star Pilot");
 
     expect(
-      elements
-        .get("#leaderboard")
-        ?.children.map((row) => row.children[0]?.textContent),
+      elements.get("#leaderboard")?.children.map((row) => row.children[0]?.textContent),
     ).toEqual(["Star Pilot", "Star Pilot"]);
     expect(storage.get("tsSRLB")).toBe(storedScores);
   });

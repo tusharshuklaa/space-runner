@@ -25,12 +25,7 @@ describe("computeDifficulty", () => {
 
   test("widens Gaps through existing Stage boundaries and holds the 2.75 floor", () => {
     expect(stages.map(({ beamGapHeight }) => beamGapHeight)).toEqual([
-      4.29,
-      4.29,
-      4.01,
-      3.73,
-      3.45,
-      2.75,
+      4.29, 4.29, 4.01, 3.73, 3.45, 2.75,
     ]);
 
     for (let score = 400; score <= 500; score++) {
