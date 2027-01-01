@@ -23,6 +23,21 @@ describe("computeDifficulty", () => {
     });
   });
 
+  test("widens Gaps through existing Stage boundaries and holds the 2.75 floor", () => {
+    expect(stages.map(({ beamGapHeight }) => beamGapHeight)).toEqual([
+      4.29,
+      4.29,
+      4.01,
+      3.73,
+      3.45,
+      2.75,
+    ]);
+
+    for (let score = 400; score <= 500; score++) {
+      expect(computeDifficulty(score).beamGapHeight).toBe(2.75);
+    }
+  });
+
   test("only ever gets harder, with no Debris before 30", () => {
     for (let score = 1; score <= 450; score++) {
       const before = computeDifficulty(score - 1);

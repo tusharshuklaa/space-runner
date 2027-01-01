@@ -46,6 +46,15 @@ describe("index.html page", () => {
     expect(legend).toContain("<span>Fire</span>");
   });
 
+  test("documents R in the start overlay and persistent Settings controls", () => {
+    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(legend).toContain("<kbd>R</kbd>");
+    expect(legend).toContain("Start / restart / pause / resume");
+    expect(howToPlay).toContain("to start or restart");
+    expect(howToPlay).toContain("to pause and press it again to resume");
+  });
+
   test("explains Boost, Fire, Beams, Debris, and Event Horizon in How to play", () => {
     const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
     expect(howToPlay).toMatch(/Boost.*↑.*W.*left-click.*tap/is);

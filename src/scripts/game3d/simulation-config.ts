@@ -67,7 +67,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
     {
       fromScore: 0,
       forwardSpeed: 7,
-      beamGapHeight: 3.3,
+      beamGapHeight: 4.29,
       beamSpawnIntervalMs: 4500,
       debrisSpawnIntervalMs: Infinity,
       debrisKinds: [],
@@ -75,7 +75,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
     {
       fromScore: 30,
       forwardSpeed: 10,
-      beamGapHeight: 3.3,
+      beamGapHeight: 4.29,
       beamSpawnIntervalMs: 3500,
       debrisSpawnIntervalMs: 3000,
       debrisKinds: ["rock"],
@@ -83,7 +83,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
     {
       fromScore: 50,
       forwardSpeed: 14,
-      beamGapHeight: 3.2,
+      beamGapHeight: 4.01,
       beamSpawnIntervalMs: 2500,
       debrisSpawnIntervalMs: 1800,
       debrisKinds: ["rock", "rock", "heavy"],
@@ -91,7 +91,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
     {
       fromScore: 80,
       forwardSpeed: 19,
-      beamGapHeight: 3.1,
+      beamGapHeight: 3.73,
       beamSpawnIntervalMs: 1900,
       debrisSpawnIntervalMs: 1300,
       debrisKinds: ["rock", "rock", "heavy", "drifter"],
@@ -99,7 +99,7 @@ const SIMULATION_CONFIG: SimulationConfig = {
     {
       fromScore: 120,
       forwardSpeed: 20,
-      beamGapHeight: 3,
+      beamGapHeight: 3.45,
       beamSpawnIntervalMs: 1800,
       debrisSpawnIntervalMs: 1200,
       debrisKinds: ["rock", "heavy", "drifter"],
