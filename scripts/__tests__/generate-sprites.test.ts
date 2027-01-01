@@ -8,6 +8,8 @@ const ramp = [...css.matchAll(/--c-[a-z]+:\s*(#[0-9a-f]{6})/g)].map((match) => m
 
 // Logical width, height and frame count, from the asset contract.
 const sheets: Record<string, [number, number, number]> = {
+  "app-icon-192.png": [192, 192, 1],
+  "app-icon-512.png": [512, 512, 1],
   "beam-tile.png": [8, 8, 1],
   "black-hole-vortex.png": [64, 32, 6],
   "close.png": [16, 16, 1],

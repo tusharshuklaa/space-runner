@@ -84,6 +84,8 @@ const ship = (a: string, b: string) =>
 const idle = ship("7", "4");
 await save("ship", [idle, ship("4", "7"), idle.map((row) => row.replace(/\d/g, "7"))]);
 await save("favicon", [idle], 8);
+await save("app-icon-192", [idle], 12);
+await save("app-icon-512", [idle], 32);
 // #endregion
 
 // #region Thruster puff

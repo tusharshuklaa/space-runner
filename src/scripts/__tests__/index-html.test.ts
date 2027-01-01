@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { firebaseConfig } from "../firebase-config";
 
 const html = await Bun.file(new URL("../../../index.html", import.meta.url)).text();
+const manifest = JSON.parse(
+  await Bun.file(new URL("../../../manifest.webmanifest", import.meta.url)).text(),
+);
 const policy = /http-equiv="Content-Security-Policy"\s+content="([^"]*)"/.exec(html)?.[1] ?? "";
 
 describe("index.html verify notice", () => {
@@ -21,6 +24,19 @@ describe("index.html public names", () => {
 });
 
 describe("index.html page", () => {
+  test("links a standalone install manifest with standard icon sizes", () => {
+    expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest">');
+    expect(html).toContain('<script src="./register-service-worker.js"></script>');
+    expect(manifest).toMatchObject({ start_url: "./", display: "standalone" });
+    expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(
+      expect.arrayContaining(["192x192", "512x512"]),
+    );
+  });
+
+  test("explains cloud connection requirements in Settings", () => {
+    expect(html).toContain("Sign-in and the global Leaderboard need an internet connection.");
+  });
+
   test("leaves pinch-zoom enabled", () => {
     expect(html).toContain('name="viewport"');
     expect(html).not.toMatch(/user-scalable|maximum-scale/);
