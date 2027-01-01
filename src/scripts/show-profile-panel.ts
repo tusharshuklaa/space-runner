@@ -138,7 +138,7 @@ export default async function showProfilePanel(
       offline = true;
       // The rules refuse every save from an account whose data was deleted.
       const refused =
-        (error as { code?: string }).code === "permission-denied" &&
+        (error as { code?: string } | null)?.code === "permission-denied" &&
         cloud?.auth.currentUser?.isAnonymous === false;
       status.textContent = refused
         ? "The cloud refused to save. If you were deleting this account, press Delete account."

@@ -35,4 +35,7 @@ test("R is ignored during dying, when a control is blocked, and on repeats", () 
   expect(
     getRunShortcutAction({ key: "Space", phase: "playing", paused: false, blocked: false }),
   ).toBeUndefined();
+  expect(
+    getRunShortcutAction({ key: undefined, phase: "idle", paused: false, blocked: false }),
+  ).toBeUndefined();
 });

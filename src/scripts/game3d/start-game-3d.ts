@@ -85,7 +85,10 @@ export default function startGame3d(): void {
   renderer = createRenderer(canvas, playfield, simulation);
   const pixelfxHitFlash = createPixelfxHitFlashPool(renderer.scene);
 
-  let isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
+  let isMusicOn = false;
+  try {
+    isMusicOn = (localStorage.getItem(__MUSIC_PREF_KEY__) || "false") === "true";
+  } catch {}
   let cues: AudioContext | undefined;
 
   const playCue = (frequency: number, endFrequency = frequency) => {
@@ -119,7 +122,9 @@ export default function startGame3d(): void {
       hitSound.stop();
       fireSound.stop();
     }
-    localStorage.setItem(__MUSIC_PREF_KEY__, isMusicOn.toString());
+    try {
+      localStorage.setItem(__MUSIC_PREF_KEY__, isMusicOn.toString());
+    } catch {}
   };
 
   const playBgMusic = () => {
@@ -178,7 +183,7 @@ export default function startGame3d(): void {
   const triggerFire = (): boolean => {
     if (isUiBlocked() || !simulation.fire()) return false;
     if (isMusicOn) {
-      fireSound.sound.currentTime = 0;
+      if (fireSound.sound.readyState > 0) fireSound.sound.currentTime = 0;
       fireSound.play();
     }
     return true;

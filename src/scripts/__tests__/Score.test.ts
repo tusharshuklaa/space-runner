@@ -197,4 +197,23 @@ describe("Score", () => {
 
     expect(elements.get("#tScore")?.textContent).toBe("0");
   });
+
+  test("falls back to a generated Guest name when reading the stored name throws", () => {
+    storage.set("tsSRLB", JSON.stringify([{ "1": 40 }]));
+    const realGetItem = localStorage.getItem;
+    localStorage.getItem = (key: string) => {
+      if (key === "tsSRLN") throw new Error("blocked");
+      return realGetItem(key);
+    };
+
+    try {
+      new Score().updateLeaderboard();
+
+      expect(elements.get("#leaderboard")?.children[0]?.children[0]?.textContent).toMatch(
+        /^Guest-\d{6}$/,
+      );
+    } finally {
+      localStorage.getItem = realGetItem;
+    }
+  });
 });

@@ -4,8 +4,10 @@ import readLocalBoard from "./read-local-board";
 import { $, getReadableDate, getSortedScore } from "./util";
 
 const readOrCreateGuestName = (): string => {
-  const existing = localStorage.getItem(__LOCAL_NAME_KEY__)?.trim();
-  if (existing) return existing;
+  try {
+    const existing = localStorage.getItem(__LOCAL_NAME_KEY__)?.trim();
+    if (existing) return existing;
+  } catch {}
   const generated = `Guest-${Math.floor(Math.random() * 1_000_000)
     .toString()
     .padStart(6, "0")}`;
