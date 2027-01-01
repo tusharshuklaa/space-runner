@@ -36,6 +36,7 @@ export default function startGame3d(): void {
   const musicBtn = $("#toggleMusic") as HTMLElement;
   const musicLabel = $("#musicLabel") as HTMLElement;
   const settingsButton = $("#toggleSettings") as HTMLElement;
+  const closeSettingsButton = document.querySelector("#closeSettings");
   const resetScores = $("#resetScores") as HTMLElement;
   const currentScore = $("#cScore") as HTMLElement;
   const playfield = $(".gameContainer") as HTMLElement;
@@ -353,6 +354,10 @@ export default function startGame3d(): void {
     scoreSystem.resetLeaderBoard();
   });
   settingsButton.addEventListener("click", () => {
+    toggleSettings();
+    syncFireButton();
+  });
+  closeSettingsButton?.addEventListener("click", () => {
     toggleSettings();
     syncFireButton();
   });

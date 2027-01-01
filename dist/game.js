@@ -52,7 +52,7 @@ var __chunks = (base, ids, nodes, entry) => {
   __chunkSeen ||= {};
   __preload(ids[entry], 1);
 };
-__chunks(import.meta.url,["yw3qet6s","tdqhm4kx","kf79nxhq"],[["./game.js",2],["./chunks/connect-cloud-tdqhm4kx.js",2],["./chunks/app-kf79nxhq.js"]],0);
+__chunks(import.meta.url,["3a6h2mk6","tdqhm4kx","kf79nxhq"],[["./game.js",2],["./chunks/connect-cloud-tdqhm4kx.js",2],["./chunks/app-kf79nxhq.js"]],0);
 
 // node_modules/pixelfx/src/fx/impacts/hit-flash.js
 var exports_hit_flash = {};
@@ -242,6 +242,7 @@ class Score {
         const nameEl = document.createElement("span");
         nameEl.className = "lbName";
         nameEl.textContent = name;
+        nameEl.title = name;
         const scoreEl = document.createElement("span");
         scoreEl.textContent = `${scoreVal}`;
         const dateEl = document.createElement("span");
@@ -298,7 +299,14 @@ async function showGlobalLeaderboard(saved, fetchScores = firebaseConfig.project
       return;
     list.replaceChildren(...scores.map(({ displayName, score }) => {
       const row = document.createElement("li");
-      row.textContent = `${displayName} — ${score}`;
+      const name = document.createElement("span");
+      name.className = "globalName";
+      name.textContent = `${displayName} `;
+      name.title = displayName;
+      const value = document.createElement("span");
+      value.className = "globalScore";
+      value.textContent = `— ${score}`;
+      row.append(name, value);
       return row;
     }));
     status.textContent = scores.length ? "" : "No global scores yet.";
@@ -30989,6 +30997,7 @@ function startGame3d() {
   const musicBtn = $("#toggleMusic");
   const musicLabel = $("#musicLabel");
   const settingsButton = $("#toggleSettings");
+  const closeSettingsButton = document.querySelector("#closeSettings");
   const resetScores = $("#resetScores");
   const currentScore = $("#cScore");
   const playfield = $(".gameContainer");
@@ -31285,6 +31294,10 @@ function startGame3d() {
     scoreSystem.resetLeaderBoard();
   });
   settingsButton.addEventListener("click", () => {
+    toggleSettings();
+    syncFireButton();
+  });
+  closeSettingsButton?.addEventListener("click", () => {
     toggleSettings();
     syncFireButton();
   });

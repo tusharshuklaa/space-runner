@@ -43,12 +43,18 @@
           <div class="startInfo" id="startInfo">
             <h1 class="title">Space Runner</h1>
             <div class="legend">
-              <span class="keys"><kbd>↑</kbd> <kbd>W</kbd> <kbd>L-Click</kbd> <kbd>Tap</kbd></span>
-              <span>Boost</span>
-              <span class="keys"><kbd>Space</kbd> <kbd>F</kbd> <kbd>R-Click</kbd> <kbd>Fire</kbd></span>
-              <span>Fire</span>
-              <span class="keys"><kbd>R</kbd></span>
-              <span>Start / restart / pause / resume</span>
+              <div class="controlRow">
+                <span class="keys"><kbd>↑</kbd> <kbd>W</kbd> <kbd>L-Click</kbd> <kbd>Tap</kbd></span>
+                <span>Boost</span>
+              </div>
+              <div class="controlRow">
+                <span class="keys"><kbd>Space</kbd> <kbd>F</kbd> <kbd>R-Click</kbd> <kbd>Fire</kbd></span>
+                <span>Fire</span>
+              </div>
+              <div class="controlRow controlRowRun">
+                <span class="keys"><kbd>R</kbd></span>
+                <span>Start / restart<br>pause / resume</span>
+              </div>
             </div>
           </div>
           <div class="gameOverInfo hidden" id="gameOverInfo">
@@ -81,6 +87,7 @@
       </div>
       <button type="button" class="btn gear" id="toggleSettings" aria-label="Settings" aria-expanded="false" aria-controls="settingsModal"></button>
       <section class="settingsModal hidden" id="settingsModal" role="dialog" aria-label="Settings" tabindex="-1">
+        <button type="button" class="btn settingsClose" id="closeSettings" aria-label="Close settings"></button>
         <div class="info">
           <section class="profile hidden" id="profile" aria-labelledby="profileTitle">
             <h2 id="profileTitle">Profile</h2>

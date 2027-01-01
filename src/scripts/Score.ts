@@ -57,6 +57,7 @@ export default class Score {
         const nameEl = document.createElement("span");
         nameEl.className = "lbName";
         nameEl.textContent = name;
+        nameEl.title = name;
         const scoreEl = document.createElement("span");
         scoreEl.textContent = `${scoreVal}`;
         const dateEl = document.createElement("span");

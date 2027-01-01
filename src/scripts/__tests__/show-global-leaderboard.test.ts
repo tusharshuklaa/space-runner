@@ -5,6 +5,7 @@ const fakeElement = () => {
   const classes = new Set<string>();
   return {
     textContent: "",
+    title: "",
     children: [] as { textContent: string }[],
     tabIndex: -1,
     classList: {
@@ -14,6 +15,10 @@ const fakeElement = () => {
     },
     replaceChildren(...children: { textContent: string }[]) {
       this.children = children;
+    },
+    append(...children: { textContent: string }[]) {
+      this.textContent += children.map((child) => child.textContent).join("");
+      this.children.push(...children);
     },
   };
 };
@@ -34,7 +39,7 @@ beforeEach(() => {
   Object.assign(globalThis, {
     document: {
       querySelectorAll: (selector: string) => [elements[selector]],
-      createElement: () => ({ textContent: "" }),
+      createElement: () => fakeElement(),
     },
   });
 });
