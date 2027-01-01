@@ -137,6 +137,24 @@ describe("showProfilePanel", () => {
     expect(best()).toBe("");
     expect(el("#googleSignIn").disabled).toBe(false);
     expect(el("#signInOptions").classList.contains("hidden")).toBe(false);
+    expect(el("#publicNameHelp").textContent).toContain(
+      "opts your Guest into the global Leaderboard",
+    );
+  });
+
+  test("lets a Guest opt into the public Leaderboard with a chosen name", async () => {
+    const { calls, load } = fakeCloud(guest, async () => 70);
+    await showProfilePanel(load);
+
+    expect(hidden("#playerOptions")).toBe(false);
+    expect(el("#signOut").disabled).toBe(true);
+    el("#displayName").value = "  Star Pilot  ";
+
+    await press("#saveDisplayName");
+
+    expect(calls).toEqual(["name Star Pilot"]);
+    expect(el("#displayName").value).toBe("Star Pilot");
+    expect(status()).toBe("Public name saved.");
   });
 
   test("shows a signed-in Player their cloud Personal Best", async () => {
@@ -146,6 +164,9 @@ describe("showProfilePanel", () => {
     expect(best()).toBe("Personal Best: 120");
     expect(el("#displayName").value).toBe("Ace Pilot");
     expect(el("#signInOptions").classList.contains("hidden")).toBe(true);
+    expect(el("#publicNameHelp").textContent).toContain(
+      "Your public name appears on the global Leaderboard",
+    );
   });
 
   test("shows Google Players that their profile name is public and editable", async () => {
@@ -318,7 +339,7 @@ describe("showProfilePanel", () => {
     expect(hidden("#verifyEmail")).toBe(true);
   });
 
-  test("signing out leaves a Guest with nothing of the Player's on screen", async () => {
+  test("signing out leaves Guest name opt-in without Player account actions", async () => {
     const { load, calls } = fakeCloud(player, async () => 120);
     await showProfilePanel(load);
 
@@ -327,7 +348,8 @@ describe("showProfilePanel", () => {
     expect(calls).toEqual(["sign out"]);
     expect(chip()).toBe("Guest");
     expect(best()).toBe("");
-    expect(hidden("#playerOptions")).toBe(true);
+    expect(hidden("#playerOptions")).toBe(false);
+    expect(hidden("#signOut")).toBe(true);
     expect(status()).toBe("Signed out. You are a Guest now.");
   });
 

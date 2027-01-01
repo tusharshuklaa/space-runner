@@ -85,7 +85,7 @@ The global ranking of named **Personal Bests** across **Players** and Guests who
 _Avoid_: scoreboard, top scores, ranking
 
 **Guest**:
-Someone playing without signing in. Their local scores stay on the device; with cloud save on, their browser gets an anonymous ID (UID) and their **Personal Best** is also saved privately in the cloud under it. A **Guest** stays off the **Leaderboard** until they choose a public name in Settings.
+Someone playing without signing in. Their local scores stay on the device; with cloud save on, their browser gets an anonymous ID (UID) and their **Personal Best** is also saved privately in the cloud under it. A **Guest** stays off the **Leaderboard** until they choose and save a public name in Settings; then their cloud **Personal Best** and later bests appear under that name.
 _Avoid_: anonymous user, visitor
 
 **Player**:

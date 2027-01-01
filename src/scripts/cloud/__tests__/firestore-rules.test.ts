@@ -164,15 +164,14 @@ describe.skipIf(!emulated)("firestore rules", () => {
       await assertFails(getDocs(board));
     });
 
-    test("Guests and signed-out clients cannot publish", async () => {
-      await assertFails(claim(asGuest("player-a")));
-      await assertFails(claim(signedOut()));
+    test("Guest opt-in is required before public writes", async () => {
+      const guest = asGuest("player-a");
+      await assertSucceeds(setDoc(profile(guest, "player-a"), best(90)));
+      await assertFails(setDoc(entry(guest), score(90)));
+      await assertSucceeds(claim(guest, MINE, "player-a", 90));
+      await assertFails(setDoc(entry(signedOut()), score(90)));
 
       await assertSucceeds(claim(asPlayer()));
-      const guest = asGuest("player-a");
-      await assertSucceeds(setDoc(profile(guest, "player-a"), best(90), { merge: true }));
-      await assertFails(setDoc(entry(guest), score(90)));
-      await assertFails(setDoc(entry(signedOut()), score(90)));
     });
 
     test("nobody can take over another Player's public ID or entry", async () => {

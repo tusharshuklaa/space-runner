@@ -31,6 +31,7 @@ export default async function showProfilePanel(
   const verifyNotice = $("#verifyEmail") as HTMLElement;
   const checkVerified = $("#checkVerified") as HTMLButtonElement;
   const displayName = $("#displayName") as HTMLInputElement;
+  const publicNameHelp = $("#publicNameHelp") as HTMLElement;
   const saveDisplayName = $("#saveDisplayName") as HTMLButtonElement;
   const resend = $("#resendVerification") as HTMLButtonElement;
   const signOut = $("#signOut") as HTMLButtonElement;
@@ -51,6 +52,7 @@ export default async function showProfilePanel(
     askDelete,
     confirmDelete,
   ];
+  const playerOnly = [checkVerified, resend, signOut, askDelete, confirmDelete];
   let cloud: Cloud | undefined;
   let personalBest: number | undefined;
   let renderedUser: Cloud["auth"]["currentUser"] | undefined;
@@ -82,9 +84,22 @@ export default async function showProfilePanel(
     chip.textContent = describeUser(user);
     best.textContent = isPlayer ? `Personal Best: ${personalBest ?? "-"}` : "";
     options.classList.toggle("hidden", isPlayer);
-    playerOptions.classList.toggle("hidden", !isPlayer);
+    playerOptions.classList.toggle("hidden", !user);
     verifyNotice.classList.toggle("hidden", !isPlayer || user.emailVerified);
+    publicNameHelp.textContent = isPlayer
+      ? [
+          "Your public name appears on the global Leaderboard.",
+          "Google profile name appears publicly first; email Players get a generated nickname.",
+          "Change it here any time.",
+        ].join(" ")
+      : [
+          "Saving a public name opts your Guest into the global Leaderboard.",
+          "Your cloud Personal Best appears under this name; your email stays private.",
+        ].join(" ");
     for (const button of needUser) button.disabled = busy || !user;
+    for (const button of playerOnly) button.disabled = busy || !isPlayer;
+    signOut.classList.toggle("hidden", !isPlayer);
+    askDelete.classList.toggle("hidden", !isPlayer);
     if (isPlayer) hint.classList.add("hidden");
     else closeDelete();
   };
