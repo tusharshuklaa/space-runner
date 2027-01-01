@@ -360,5 +360,7 @@ export default function startGame3d(): void {
   window.addEventListener("blur", onWindowBlur);
 
   renderer.start();
-  showProfilePanel().catch((error) => console.warn("Sign-in unavailable.", error));
+  showProfilePanel(undefined, (name) => {
+    scoreSystem.setLocalName(name);
+  }).catch((error) => console.warn("Sign-in unavailable.", error));
 }

@@ -1,19 +1,36 @@
 import pendingBest from "./cloud/pending-best";
-import { __LEADERBOARD_KEY__ } from "./constants";
+import { __LEADERBOARD_KEY__, __LOCAL_NAME_KEY__ } from "./constants";
 import readLocalBoard from "./read-local-board";
 import { $, getReadableDate, getSortedScore } from "./util";
+
+const readOrCreateGuestName = (): string => {
+  const existing = localStorage.getItem(__LOCAL_NAME_KEY__)?.trim();
+  if (existing) return existing;
+  const generated = `Guest-${Math.floor(Math.random() * 1_000_000)
+    .toString()
+    .padStart(6, "0")}`;
+  localStorage.setItem(__LOCAL_NAME_KEY__, generated);
+  return generated;
+};
 
 export default class Score {
   private topScores: Array<ITopScore>;
   private lowestScore: number;
+  private localName: string | null;
 
   constructor() {
     this.topScores = [];
     this.lowestScore = 0;
+    this.localName = null;
   }
 
   get best(): number {
     return this.topScores.length ? Object.values(this.topScores[0])[0] : 0;
+  }
+
+  setLocalName(name: string | null): void {
+    this.localName = name?.trim() || null;
+    this.updateLeaderboard();
   }
 
   updateLeaderboard(): void {
@@ -27,17 +44,27 @@ export default class Score {
       this.topScores = getSortedScore(scores);
       this.lowestScore = Object.values(this.topScores[this.topScores.length - 1])[0];
 
-      const listItems = this.topScores.reduce((acc, _score) => {
+      const name = this.localName ?? readOrCreateGuestName();
+      const rows = this.topScores.map((_score) => {
         const timestamp = Number(Object.keys(_score)[0]);
         const scoreVal = Object.values(_score)[0];
-        const date = getReadableDate(timestamp);
-        acc = `${acc}<li class="lbScore"><span>${scoreVal}</span><span class="lbDate">${date}</span></li>`;
-        return acc;
-      }, "");
+        const row = document.createElement("li");
+        row.className = "lbScore";
+        const nameEl = document.createElement("span");
+        nameEl.className = "lbName";
+        nameEl.textContent = name;
+        const scoreEl = document.createElement("span");
+        scoreEl.textContent = `${scoreVal}`;
+        const dateEl = document.createElement("span");
+        dateEl.className = "lbDate";
+        dateEl.textContent = getReadableDate(timestamp);
+        row.append(nameEl, scoreEl, dateEl);
+        return row;
+      });
 
-      leaderboard.innerHTML = listItems;
+      leaderboard.replaceChildren(...rows);
     } else {
-      leaderboard.innerHTML = "";
+      leaderboard.replaceChildren();
       this.lowestScore = 0;
     }
     topScoreElem.textContent = `${this.best}`;
