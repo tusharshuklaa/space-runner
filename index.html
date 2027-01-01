@@ -10,12 +10,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Space Runner</title>
   <meta name='referrer' content='strict-origin'></meta>
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel='icon' href='./dist/assets/images/favicon.png' type='image/png' />
   <link rel='preload' as='font' href='./dist/assets/fonts/PressStart2P-Regular.ttf' type='font/ttf' crossorigin='anonymous' />
   <link rel='preload' href='./dist/styles/essential.css' as='style' />
   <link rel='stylesheet' href='./dist/styles/essential.css' />
   <link rel="stylesheet" href="./dist/styles/style.css" />
   <link rel="stylesheet" href="./dist/styles/motion.css" />
+  <script src="./register-service-worker.js"></script>
   <!-- blocking: the stored Scores are in place before the first paint, so nothing jumps. -->
   <script type='module' src="./dist/game.js" blocking="render"></script>
 </head>
@@ -84,6 +86,7 @@
             <h2 id="profileTitle">Profile</h2>
             <p class="profileChip" id="profileChip"></p>
             <p class="profileBest" id="profileBest"></p>
+            <p>Sign-in and the global Leaderboard need an internet connection.</p>
             <div class="signInOptions" id="signInOptions">
               <p>Sign in to keep your Personal Best. New here? Signing in creates your Player, with a password of 8 characters or more.</p>
               <p>Players appear on the global Leaderboard with their public name and best Score (email sign-ups: once verified). Your email stays private.

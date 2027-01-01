@@ -3,6 +3,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const staticRoot = resolve(root, "dist");
+const appFiles = new Set(
+  ["manifest.webmanifest", "service-worker.js", "register-service-worker.js"].map((path) =>
+    resolve(root, path),
+  ),
+);
 const devHtml = resolve(root, ".dev.html");
 const devCss = resolve(root, ".dev.css");
 const source = await Bun.file(resolve(root, "index.html")).text();
@@ -27,7 +32,7 @@ Bun.serve({
   async fetch(req) {
     const pathname = decodeURIComponent(new URL(req.url).pathname);
     const filePath = resolve(root, `.${pathname}`);
-    if (!filePath.startsWith(staticRoot)) {
+    if (!filePath.startsWith(staticRoot) && !appFiles.has(filePath)) {
       return new Response("Not found", { status: 404 });
     }
 
