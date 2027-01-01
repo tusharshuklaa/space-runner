@@ -36,10 +36,15 @@ const player = {
   isAnonymous: false,
   email: "ace@example.com",
   emailVerified: true,
+  displayName: "Ace Pilot",
   providerData: [{ providerId: "password" }],
 };
 const unverified = { ...player, emailVerified: false };
-const googlePlayer = { ...player, providerData: [{ providerId: "google.com" }] };
+const googlePlayer = {
+  ...player,
+  displayName: "Nova Pilot",
+  providerData: [{ providerId: "google.com" }],
+};
 const offline = () => Promise.reject(new Error("offline"));
 
 let elements: Map<string, FakeElement>;
@@ -69,6 +74,16 @@ const fakeCloud = (user: object | null, savePersonalBest: () => Promise<number>)
     savePersonalBest,
     watchUser: () => () => {},
     upgradeWithEmail: async (): Promise<number> => 0,
+    upgradeWithGoogle: async (): Promise<number> => 0,
+    setDisplayName: async (name: string): Promise<void> => {
+      calls.push(`name ${name.trim()}`);
+      if (cloud.auth.currentUser) {
+        cloud.auth.currentUser = {
+          ...cloud.auth.currentUser,
+          displayName: name.trim(),
+        };
+      }
+    },
     resendVerification: async (): Promise<void> => {
       calls.push("resend");
     },
@@ -129,7 +144,35 @@ describe("showProfilePanel", () => {
 
     expect(chip()).toBe("Player: ace@example.com");
     expect(best()).toBe("Personal Best: 120");
+    expect(el("#displayName").value).toBe("Ace Pilot");
     expect(el("#signInOptions").classList.contains("hidden")).toBe(true);
+  });
+
+  test("shows Google Players that their profile name is public and editable", async () => {
+    const { cloud, load } = fakeCloud(guest, async () => 0);
+    cloud.upgradeWithGoogle = async () => {
+      cloud.auth.currentUser = googlePlayer;
+      return 40;
+    };
+    await showProfilePanel(load);
+
+    await press("#googleSignIn");
+
+    expect(el("#displayName").value).toBe("Nova Pilot");
+    expect(status()).toContain("Google profile name appears publicly");
+    expect(status()).toContain("change it in Settings");
+  });
+
+  test("saves a trimmed public name for a Player", async () => {
+    const { calls, load } = fakeCloud(player, async () => 120);
+    await showProfilePanel(load);
+    el("#displayName").value = "  Star Pilot  ";
+
+    await press("#saveDisplayName");
+
+    expect(calls).toEqual(["name Star Pilot"]);
+    expect(el("#displayName").value).toBe("Star Pilot");
+    expect(status()).toBe("Public name saved.");
   });
 
   test("shows an error when the cloud is unreachable, and retries once online", async () => {
@@ -184,7 +227,9 @@ describe("showProfilePanel", () => {
 
     await submit();
 
-    expect(status()).toBe("Signed in.");
+    expect(status()).toBe(
+      "Signed in. Your public name appears on the Leaderboard; change it in Settings.",
+    );
     expect(best()).toBe("Personal Best: 90");
   });
 

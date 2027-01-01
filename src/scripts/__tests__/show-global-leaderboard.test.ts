@@ -41,7 +41,8 @@ beforeEach(() => {
 
 const rows = () => elements["#globalScores"].children.map((row) => row.textContent);
 const status = () => elements["#globalStatus"].textContent;
-const answer = (...scores: number[]) => Promise.resolve(scores.map((score) => ({ score })));
+const answer = (...scores: number[]) =>
+  Promise.resolve(scores.map((score) => ({ displayName: "Pilot", score })));
 const saved = Promise.resolve();
 
 describe("showGlobalLeaderboard", () => {
@@ -52,7 +53,7 @@ describe("showGlobalLeaderboard", () => {
     expect(status()).toBe("Loading...");
     await shown;
 
-    expect(rows()).toEqual(["90", "50", "50"]);
+    expect(rows()).toEqual(["Pilot — 90", "Pilot — 50", "Pilot — 50"]);
     expect(status()).toBe("");
   });
 
@@ -70,7 +71,7 @@ describe("showGlobalLeaderboard", () => {
     expect(rows()).toEqual([]);
     expect(status()).toBe("Loading...");
     await shown;
-    expect(rows()).toEqual(["20"]);
+    expect(rows()).toEqual(["Pilot — 20"]);
   });
 
   test("reads only after the Personal Best write settles, even if it failed", async () => {
@@ -89,7 +90,7 @@ describe("showGlobalLeaderboard", () => {
     fail(new Error("publish failed"));
     await shown;
 
-    expect(rows()).toEqual(["70"]);
+    expect(rows()).toEqual(["Pilot — 70"]);
   });
 
   test("ignores an older response that arrives last", async () => {
@@ -103,7 +104,7 @@ describe("showGlobalLeaderboard", () => {
     release();
     await older;
 
-    expect(rows()).toEqual(["20"]);
+    expect(rows()).toEqual(["Pilot — 20"]);
   });
 
   test("reports a failed read and leaves the local scores alone", async () => {

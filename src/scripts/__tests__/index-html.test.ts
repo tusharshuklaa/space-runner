@@ -14,6 +14,15 @@ describe("index.html verify notice", () => {
   });
 });
 
+describe("index.html public names", () => {
+  test("explains that signed-in names are public and editable in Settings", () => {
+    expect(html).toContain('id="displayName"');
+    expect(html).toContain('id="saveDisplayName"');
+    expect(html).toContain("Your public name appears on the global Leaderboard");
+    expect(html).toContain("Google profile name appears publicly");
+  });
+});
+
 describe("index.html page", () => {
   test("links a standalone install manifest with standard icon sizes", () => {
     expect(html).toContain('<link rel="manifest" href="./manifest.webmanifest">');
@@ -51,6 +60,15 @@ describe("index.html page", () => {
     expect(legend).toContain("<kbd>R-Click</kbd>");
     expect(legend).toContain("<kbd>Fire</kbd>");
     expect(legend).toContain("<span>Fire</span>");
+  });
+
+  test("documents R in the start overlay and persistent Settings controls", () => {
+    const legend = /<div class="legend">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? "";
+    const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+    expect(legend).toContain("<kbd>R</kbd>");
+    expect(legend).toContain("Start / restart / pause / resume");
+    expect(howToPlay).toContain("to start or restart");
+    expect(howToPlay).toContain("to pause and press it again to resume");
   });
 
   test("explains Boost, Fire, Beams, Debris, and Event Horizon in How to play", () => {

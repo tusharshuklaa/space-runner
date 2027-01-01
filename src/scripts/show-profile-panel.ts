@@ -30,6 +30,8 @@ export default async function showProfilePanel(
   const playerOptions = $("#playerOptions") as HTMLElement;
   const verifyNotice = $("#verifyEmail") as HTMLElement;
   const checkVerified = $("#checkVerified") as HTMLButtonElement;
+  const displayName = $("#displayName") as HTMLInputElement;
+  const saveDisplayName = $("#saveDisplayName") as HTMLButtonElement;
   const resend = $("#resendVerification") as HTMLButtonElement;
   const signOut = $("#signOut") as HTMLButtonElement;
   const askDelete = $("#deleteAccount") as HTMLButtonElement;
@@ -43,6 +45,7 @@ export default async function showProfilePanel(
     submit,
     forgot,
     checkVerified,
+    saveDisplayName,
     resend,
     signOut,
     askDelete,
@@ -50,6 +53,7 @@ export default async function showProfilePanel(
   ];
   let cloud: Cloud | undefined;
   let personalBest: number | undefined;
+  let renderedUser: Cloud["auth"]["currentUser"] | undefined;
   let busy = false;
   let offline = false;
   // Only the newest sync may draw, so a late answer never replaces a sign-in result.
@@ -71,6 +75,10 @@ export default async function showProfilePanel(
     const user = cloud?.auth.currentUser;
     const isPlayer = user?.isAnonymous === false;
 
+    if (user !== renderedUser) {
+      displayName.value = user?.displayName ?? "";
+      renderedUser = user;
+    }
     chip.textContent = describeUser(user);
     best.textContent = isPlayer ? `Personal Best: ${personalBest ?? "-"}` : "";
     options.classList.toggle("hidden", isPlayer);
@@ -163,9 +171,13 @@ export default async function showProfilePanel(
       async () => {
         personalBest = await signIn();
         form.reset();
-        return cloud!.auth.currentUser?.emailVerified
-          ? "Signed in."
-          : "Signed in. Verify your email to make your Score public.";
+        const user = cloud!.auth.currentUser;
+        if (!user?.emailVerified) {
+          return "Signed in. Verify your email to make your Score public.";
+        }
+        return user.providerData.some(({ providerId }) => providerId === "google.com")
+          ? "Google profile name appears publicly on the Leaderboard; change it in Settings."
+          : "Signed in. Your public name appears on the Leaderboard; change it in Settings.";
       },
       (error) =>
         cloud?.auth.currentUser?.isAnonymous === false
@@ -206,6 +218,23 @@ export default async function showProfilePanel(
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     upgrade(submit, () => cloud!.upgradeWithEmail(email.value, password.value, readLocalBest()));
+  });
+
+  saveDisplayName.addEventListener("click", () => {
+    act(
+      saveDisplayName,
+      "Saving public name...",
+      async () => {
+        await cloud!.setDisplayName(displayName.value);
+        displayName.value = cloud!.auth.currentUser?.displayName ?? displayName.value.trim();
+        refreshBoard();
+        return "Public name saved.";
+      },
+      (error) =>
+        error instanceof Error && error.message.startsWith("Choose a public name")
+          ? error.message
+          : "Could not save public name. Try again.",
+    );
   });
 
   forgot.addEventListener("click", () => {
