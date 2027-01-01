@@ -1,4 +1,4 @@
-const cacheName = "space-runner-app-v1";
+const cacheName = "space-runner-app-v2";
 const appShell = [
   "./",
   "./manifest.webmanifest",
