@@ -52,7 +52,7 @@ var __chunks = (base, ids, nodes, entry) => {
   __chunkSeen ||= {};
   __preload(ids[entry], 1);
 };
-__chunks(import.meta.url,["3a6h2mk6","tdqhm4kx","kf79nxhq"],[["./game.js",2],["./chunks/connect-cloud-tdqhm4kx.js",2],["./chunks/app-kf79nxhq.js"]],0);
+__chunks(import.meta.url,["wy8t8n77","tdqhm4kx","kf79nxhq"],[["./game.js",2],["./chunks/connect-cloud-tdqhm4kx.js",2],["./chunks/app-kf79nxhq.js"]],0);
 
 // node_modules/pixelfx/src/fx/impacts/hit-flash.js
 var exports_hit_flash = {};
@@ -30968,7 +30968,7 @@ function getRunShortcutAction({
   blocked,
   repeat
 }) {
-  if (typeof key !== "string" || key.toLowerCase() !== "r" || repeat || blocked)
+  if (typeof key !== "string" || key.toLowerCase() !== "s" || repeat || blocked)
     return;
   if (paused)
     return "resume";

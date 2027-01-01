@@ -15,7 +15,7 @@ export default function getRunShortcutAction({
   blocked,
   repeat,
 }: RunShortcutInput): "start" | "pause" | "resume" | undefined {
-  if (typeof key !== "string" || key.toLowerCase() !== "r" || repeat || blocked) return;
+  if (typeof key !== "string" || key.toLowerCase() !== "s" || repeat || blocked) return;
   if (paused) return "resume";
   if (phase === "idle" || phase === "gameover") return "start";
   if (phase === "countdown" || phase === "playing") return "pause";

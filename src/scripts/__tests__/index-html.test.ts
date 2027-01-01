@@ -94,11 +94,12 @@ describe("index.html page", () => {
     expect(legend).toContain("<span>Fire</span>");
   });
 
-  test("documents R in the start overlay and persistent Settings controls", () => {
+  test("documents S in the start overlay and persistent Settings controls", () => {
     const legend = /<div class="legend">([\s\S]*?)<\/div>\s*<\/div>/.exec(html)?.[1] ?? "";
     const howToPlay = /<section class="howToPlay"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
-    expect(legend).toContain("<kbd>R</kbd>");
+    expect(legend).toContain("<kbd>S</kbd>");
     expect(legend).toContain("Start / restart<br>pause / resume");
+    expect(howToPlay).toContain("<kbd>S</kbd>");
     expect(howToPlay).toContain("to start or restart");
     expect(howToPlay).toContain("to pause and press it again to resume");
   });
