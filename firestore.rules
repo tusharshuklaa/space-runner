@@ -11,6 +11,11 @@ service cloud.firestore {
       return isPlayer() && request.auth.token.email_verified == true;
     }
 
+    function validDisplayName(name) {
+      return name is string && name.size() > 0 && name.size() <= 32
+        && name.matches('^[^\\s]([\\s\\S]*[^\\s])?$');
+    }
+
     // The caller's Profile as it will be once this write lands.
     function hasProfileAfter() {
       return existsAfter(/databases/$(database)/documents/players/$(request.auth.uid));
@@ -70,7 +75,7 @@ service cloud.firestore {
         && profileAfter().publicId == publicId;
     }
 
-    // Public board: a Score and its time, nothing that identifies the Player.
+    // Public board: a chosen name and Score, with no sign-in identity.
     match /leaderboard/{publicId} {
       allow get: if true;
       allow list: if request.query.limit <= 10;
@@ -78,10 +83,11 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/publicIds/$(publicId)).data.uid == request.auth.uid;
       allow create, update: if canPublish()
         && profileAfter().publicId == publicId
-        && request.resource.data.keys().hasOnly(['score', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['displayName', 'score', 'updatedAt'])
+        && validDisplayName(request.resource.data.displayName)
         && request.resource.data.score is int
         && request.resource.data.score == profileAfter().personalBest
-        && (resource == null || request.resource.data.score > resource.data.score)
+        && (resource == null || request.resource.data.score >= resource.data.score)
         && request.resource.data.updatedAt == request.time;
     }
   }

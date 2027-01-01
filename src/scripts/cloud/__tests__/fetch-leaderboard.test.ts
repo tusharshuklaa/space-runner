@@ -20,7 +20,11 @@ describe.skipIf(!emulated)("reading the global top 10", () => {
     env.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore() as unknown as Firestore;
       for (const [id, score] of Object.entries(entries)) {
-        await setDoc(doc(db, "leaderboard", id), { score, updatedAt: serverTimestamp() });
+        await setDoc(doc(db, "leaderboard", id), {
+          displayName: "Pilot",
+          score,
+          updatedAt: serverTimestamp(),
+        });
       }
     });
 
@@ -69,12 +73,16 @@ describe.skipIf(!emulated)("reading the global top 10", () => {
 
     await publish({ alpha: 30 });
 
-    expect(await cloud.fetchLeaderboard()).toEqual([{ id: "alpha", score: 30 }]);
+    expect(await cloud.fetchLeaderboard()).toEqual([
+      { id: "alpha", displayName: "Pilot", score: 30 },
+    ]);
   });
 
   test("drops values that are not a plausible Score", async () => {
     await publish({ text: "<img src=x>", huge: 100_001, half: 1.5, zero: 0, good: 20 });
 
-    expect(await cloud.fetchLeaderboard()).toEqual([{ id: "good", score: 20 }]);
+    expect(await cloud.fetchLeaderboard()).toEqual([
+      { id: "good", displayName: "Pilot", score: 20 },
+    ]);
   });
 });

@@ -80,14 +80,18 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
   });
 
   test("upgrading publishes the Personal Best under a random public ID", async () => {
-    const { cloud } = await newPlayer(70);
+    const { cloud, email } = await newPlayer(70);
 
     const id = await publicId(cloud);
     const entry = (await leaderboard()).get(id);
 
     expect(id).toMatch(/^[A-Za-z0-9]{20}$/);
     expect(id).not.toBe(cloud.auth.currentUser?.uid);
-    expect(Object.keys(entry ?? {}).sort()).toEqual(["score", "updatedAt"]);
+    expect(Object.keys(entry ?? {}).sort()).toEqual(["displayName", "score", "updatedAt"]);
+    expect(entry?.displayName).toBe(cloud.auth.currentUser?.displayName);
+    expect(entry?.displayName).toMatch(/^Runner-[A-Za-z0-9]{6}$/);
+    expect(JSON.stringify(entry)).not.toContain(email);
+    expect(JSON.stringify(entry)).not.toContain(cloud.auth.currentUser?.uid ?? "");
     expect(entry?.score).toBe(70);
   });
 
@@ -98,11 +102,15 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
 
     expect(await cloud.upgradeWithEmail(email, "hunter22", 70)).toBe(70);
     expect(await publicId(cloud)).toBeUndefined();
+    const nickname = cloud.auth.currentUser?.displayName;
+    expect(nickname).toMatch(/^Runner-[A-Za-z0-9]{6}$/);
 
     await verify(email);
     await cloud.savePersonalBest(0);
 
-    expect((await leaderboard()).get(await publicId(cloud))?.score).toBe(70);
+    const entry = (await leaderboard()).get(await publicId(cloud));
+    expect(entry?.displayName).toBe(nickname);
+    expect(entry?.score).toBe(70);
   });
 
   test("an email verified in an earlier session publishes with a stale token", async () => {
@@ -142,7 +150,7 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     const cloud = openBrowser();
     await cloud.savePersonalBest(70);
     const credential = GoogleAuthProvider.credential(
-      JSON.stringify({ sub: unique(), email, email_verified: true }),
+      JSON.stringify({ sub: unique(), email, email_verified: true, name: "Nova Pilot" }),
     );
 
     await upgradeGuest(
@@ -154,7 +162,10 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
       10_000,
     );
 
-    expect((await leaderboard()).get(await publicId(cloud))?.score).toBe(70);
+    const entry = (await leaderboard()).get(await publicId(cloud));
+    expect(cloud.auth.currentUser?.displayName).toBe("Nova Pilot");
+    expect(entry?.displayName).toBe("Nova Pilot");
+    expect(entry?.score).toBe(70);
     expect(await sentEmails(email)).toEqual([]);
   });
 
@@ -182,6 +193,19 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     expect(raised?.score).toBe(120);
     expect(entries.get(id)).toEqual(raised);
     expect(entries.size).toBe(size);
+  });
+
+  test("changing a Player name updates the existing entry at the same Score", async () => {
+    const { cloud } = await newPlayer(70);
+    const id = await publicId(cloud);
+    const size = (await leaderboard()).size;
+
+    await cloud.setDisplayName("  Star Pilot  ");
+
+    const entry = (await leaderboard()).get(id);
+    expect(entry?.displayName).toBe("Star Pilot");
+    expect(entry?.score).toBe(70);
+    expect((await leaderboard()).size).toBe(size);
   });
 
   test("a Player keeps one public ID and one entry across devices", async () => {
