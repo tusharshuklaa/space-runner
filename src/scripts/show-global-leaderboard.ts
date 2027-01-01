@@ -3,7 +3,7 @@ import loadCloud from "./load-cloud";
 import { $ } from "./util";
 import withTimeout from "./with-timeout";
 
-type FetchScores = () => Promise<{ score: number }[]>;
+type FetchScores = () => Promise<{ displayName: string; score: number }[]>;
 
 // Only the newest refresh may draw, so a late answer never replaces a fresher one.
 let latest = 0;
@@ -33,9 +33,9 @@ export default async function showGlobalLeaderboard(
     if (run !== latest) return;
 
     list.replaceChildren(
-      ...scores.map(({ score }) => {
+      ...scores.map(({ displayName, score }) => {
         const row = document.createElement("li");
-        row.textContent = `${score}`;
+        row.textContent = `${displayName} — ${score}`;
         return row;
       }),
     );

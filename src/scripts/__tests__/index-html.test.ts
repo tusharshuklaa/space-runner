@@ -11,6 +11,15 @@ describe("index.html verify notice", () => {
   });
 });
 
+describe("index.html public names", () => {
+  test("explains that signed-in names are public and editable in Settings", () => {
+    expect(html).toContain('id="displayName"');
+    expect(html).toContain('id="saveDisplayName"');
+    expect(html).toContain("Your public name appears on the global Leaderboard");
+    expect(html).toContain("Google profile name appears publicly");
+  });
+});
+
 describe("index.html page", () => {
   test("leaves pinch-zoom enabled", () => {
     expect(html).toContain('name="viewport"');

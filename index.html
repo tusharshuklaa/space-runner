@@ -86,7 +86,7 @@
             <p class="profileBest" id="profileBest"></p>
             <div class="signInOptions" id="signInOptions">
               <p>Sign in to keep your Personal Best. New here? Signing in creates your Player, with a password of 8 characters or more.</p>
-              <p>Your best Score then shows on the public Leaderboard (email sign-ups: once verified), without your name or email.
+              <p>Players appear on the global Leaderboard with their public name and best Score (email sign-ups: once verified). Your email stays private.
                 <a class="textLink" href="https://github.com/tusharshuklaa/space-runner#privacy" target="_blank" rel="noopener">Privacy</a></p>
               <button type="button" class="btn btnPrimary" id="googleSignIn" disabled>Sign in with Google</button>
               <form class="emailSignIn" id="emailSignIn">
@@ -99,6 +99,10 @@
               </form>
             </div>
             <div class="signInOptions hidden" id="playerOptions">
+              <p>Your public name appears on the global Leaderboard. Google profile name appears publicly first; email Players get a generated nickname. Change it here any time.</p>
+              <label for="displayName">Public name</label>
+              <input id="displayName" type="text" autocomplete="nickname" maxlength="32" required>
+              <button type="button" class="btn" id="saveDisplayName" disabled>Save public name</button>
               <div class="verifyEmail hidden" id="verifyEmail">
                 <p>Unverified: public Score won't update. Press Resend email.</p>
                 <button type="button" class="btn" id="checkVerified" disabled>I have verified</button>
