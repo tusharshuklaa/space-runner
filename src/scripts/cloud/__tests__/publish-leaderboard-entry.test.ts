@@ -169,7 +169,7 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
     expect(await sentEmails(email)).toEqual([]);
   });
 
-  test("a Guest is never published", async () => {
+  test("a Guest stays private before choosing a public name", async () => {
     const before = (await leaderboard()).size;
     const cloud = openBrowser();
 
@@ -177,6 +177,34 @@ describe.skipIf(!emulated)("publishing a Player to the Leaderboard", () => {
 
     expect(await publicId(cloud)).toBeUndefined();
     expect((await leaderboard()).size).toBe(before);
+  });
+
+  test("a Guest opts in with their cloud best and keeps the same public entry", async () => {
+    const before = (await leaderboard()).size;
+    const cloud = openBrowser();
+    await cloud.savePersonalBest(80);
+
+    await cloud.setDisplayName("  Star Pilot  ");
+
+    const id = await publicId(cloud);
+    const first = (await leaderboard()).get(id);
+    expect(id).toMatch(/^[A-Za-z0-9]{20}$/);
+    expect(id).not.toBe(cloud.auth.currentUser?.uid);
+    expect(Object.keys(first ?? {}).sort()).toEqual(["displayName", "score", "updatedAt"]);
+    expect(first?.displayName).toBe("Star Pilot");
+    expect(first?.score).toBe(80);
+    expect((await leaderboard()).size).toBe(before + 1);
+
+    await cloud.setDisplayName("Nova Pilot");
+    const renamed = (await leaderboard()).get(id);
+    expect(renamed?.displayName).toBe("Nova Pilot");
+    expect(renamed?.score).toBe(80);
+
+    await cloud.savePersonalBest(90);
+    const raised = (await leaderboard()).get(id);
+    expect(raised?.displayName).toBe("Nova Pilot");
+    expect(raised?.score).toBe(90);
+    expect((await leaderboard()).size).toBe(before + 1);
   });
 
   test("a higher Personal Best updates the same entry, a lower Score or retry does not", async () => {

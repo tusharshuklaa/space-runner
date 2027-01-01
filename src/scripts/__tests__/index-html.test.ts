@@ -15,11 +15,10 @@ describe("index.html verify notice", () => {
 });
 
 describe("index.html public names", () => {
-  test("explains that signed-in names are public and editable in Settings", () => {
+  test("provides public name settings for signed-in Players and Guests", () => {
     expect(html).toContain('id="displayName"');
+    expect(html).toContain('id="publicNameHelp"');
     expect(html).toContain('id="saveDisplayName"');
-    expect(html).toContain("Your public name appears on the global Leaderboard");
-    expect(html).toContain("Google profile name appears publicly");
   });
 });
 

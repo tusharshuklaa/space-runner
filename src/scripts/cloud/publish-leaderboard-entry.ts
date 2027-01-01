@@ -13,19 +13,19 @@ const validDisplayName = (name: string) => Boolean(name) && Array.from(name).len
 
 // Publishes the stored Personal Best and chosen public name under the Player's random ID.
 export default async function publishLeaderboardEntry(db: Firestore, user: User): Promise<void> {
-  if (user.isAnonymous) return;
-
   const googleName = user.providerData.find(({ providerId }) => providerId === "google.com")
     ?.displayName;
   const source = user.displayName ?? googleName ?? "";
   let displayName = source.trim();
+  // An anonymous profile only has a display name after the Guest opts in from Settings.
+  if (user.isAnonymous && !validDisplayName(displayName)) return;
   if (!validDisplayName(displayName)) {
     displayName = `Runner-${doc(collection(db, "leaderboard")).id.slice(0, 6)}`;
   }
   if (user.displayName !== displayName) {
     await updateProfile(user, { displayName });
   }
-  if (!(await hasVerifiedEmail(user))) return;
+  if (!user.isAnonymous && !(await hasVerifiedEmail(user))) return;
   const profile = doc(db, "players", user.uid);
 
   return retryIfDenied(() =>

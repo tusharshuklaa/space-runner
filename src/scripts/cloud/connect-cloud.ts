@@ -55,7 +55,7 @@ export default function connectCloud(
     setDisplayName: async (value: string) => {
       const user = auth.currentUser;
       const displayName = value.trim();
-      if (!user || user.isAnonymous) throw new Error("Sign in before setting a public name.");
+      if (!user) throw new Error("Connect to the cloud before setting a public name.");
       if (!displayName || Array.from(displayName).length > 32) {
         throw new Error("Choose a public name from 1 to 32 characters.");
       }
